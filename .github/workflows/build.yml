@@ -25,6 +25,9 @@ jobs:
         with:
           gradle-version: '8.13'
 
+      - name: Show dependency tree
+        run: gradle :app:dependencies --configuration debugRuntimeClasspath
+
       - name: Build debug APK
         run: gradle assembleDebug
 
