@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
-
     <application
         android:theme="@style/AppTheme"
         android:label="Screenshot Test"
@@ -28,11 +25,6 @@
             </intent-filter>
 
         </activity>
-
-        <service
-            android:name=".ScreenshotService"
-            android:exported="false"
-            android:foregroundServiceType="mediaProjection" />
 
     </application>
 
