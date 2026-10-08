@@ -59,10 +59,6 @@ public class MainActivity extends AppCompatActivity {
                         ComponentName componentName) {
 
                     screenshotUserService = null;
-
-                    captureText.setText(
-                            "Screenshot: UserService disconnected"
-                    );
                 }
             };
 
