@@ -11,6 +11,11 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     }
 
     @Override
+    public void destroy() {
+        System.exit(0);
+    }
+
+    @Override
     public String takeScreenshot(String path) throws RemoteException {
         try {
             Process mkdir = new ProcessBuilder(
