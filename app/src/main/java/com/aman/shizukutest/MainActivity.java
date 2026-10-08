@@ -289,7 +289,7 @@ public class MainActivity extends AppCompatActivity {
                         size,
                         size,
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_SPLIT_TOUCH,
                         PixelFormat.TRANSLUCENT
                 );
 
