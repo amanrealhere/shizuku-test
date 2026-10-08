@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -30,6 +31,8 @@ public class MainActivity extends AppCompatActivity {
     private TextView statusText;
     private TextView uidText;
     private TextView captureText;
+
+    private long screenshotStartNanos;
 
     private final Handler mainHandler =
             new Handler(Looper.getMainLooper());
@@ -140,7 +143,11 @@ public class MainActivity extends AppCompatActivity {
         Button screenshotButton = new Button(this);
         screenshotButton.setText("Take Screenshot");
         screenshotButton.setOnClickListener(
-                v -> scheduleScreenshot()
+                v -> {
+                    screenshotStartNanos =
+                            SystemClock.elapsedRealtimeNanos();
+                    scheduleScreenshot();
+                }
         );
         layout.addView(screenshotButton);
 
@@ -319,9 +326,20 @@ public class MainActivity extends AppCompatActivity {
 
                 if ("SUCCESS".equals(finalResult)) {
 
+                    long elapsedNanos =
+                            SystemClock.elapsedRealtimeNanos()
+                                    - screenshotStartNanos;
+
+                    double elapsedMilliseconds =
+                            elapsedNanos / 1_000_000.0;
+
                     captureText.setText(
-                            "Screenshot: SAVED\n"
-                                    + path
+                            String.format(
+                                    Locale.US,
+                                    "Screenshot: SAVED\n%s\nTime: %.3f ms",
+                                    path,
+                                    elapsedMilliseconds
+                            )
                     );
 
                     MediaScannerConnection.scanFile(
