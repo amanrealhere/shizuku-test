@@ -58,6 +58,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                         0,
                         mkdirExit,
                         -1,
+                        -1,
                         0,
                         "mkdir failed"
                 );
