@@ -241,7 +241,11 @@ public class MainActivity extends AppCompatActivity {
                 "Screenshot: capturing..."
         );
 
-        startUserService();
+        if (screenshotUserService != null) {
+            runScreenshot();
+        } else {
+            startUserService();
+        }
     }
 
     private void startUserService() {
@@ -432,7 +436,6 @@ public class MainActivity extends AppCompatActivity {
                     );
                 }
 
-                disconnectUserService();
             });
 
         }).start();
