@@ -32,7 +32,12 @@ public class MainActivity extends AppCompatActivity {
     private TextView uidText;
     private TextView captureText;
 
-    private long screenshotStartNanos;
+    private volatile long screenshotStartNanos;
+    private volatile long scheduleStartNanos;
+    private volatile long bindStartNanos;
+    private volatile long userServiceConnectedNanos;
+    private volatile long screenshotCallStartNanos;
+    private volatile long screenshotReturnNanos;
 
     private final Handler mainHandler =
             new Handler(Looper.getMainLooper());
@@ -50,6 +55,9 @@ public class MainActivity extends AppCompatActivity {
                     screenshotUserService =
                             IScreenshotUserService.Stub
                                     .asInterface(binder);
+
+                    userServiceConnectedNanos =
+                            SystemClock.elapsedRealtimeNanos();
 
                     runScreenshot();
                 }
@@ -150,6 +158,7 @@ public class MainActivity extends AppCompatActivity {
         captureText = new TextView(this);
         captureText.setTextSize(18);
         captureText.setPadding(0, 24, 0, 0);
+        captureText.setTextIsSelectable(true);
         captureText.setText("Screenshot: READY");
         layout.addView(captureText);
 
@@ -207,6 +216,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void scheduleScreenshot() {
 
+        scheduleStartNanos =
+                SystemClock.elapsedRealtimeNanos();
+
         if (!Shizuku.pingBinder()) {
             captureText.setText(
                     "Screenshot: Shizuku unavailable"
@@ -255,6 +267,9 @@ public class MainActivity extends AppCompatActivity {
         );
 
         try {
+            bindStartNanos =
+                    SystemClock.elapsedRealtimeNanos();
+
             Shizuku.bindUserService(
                     userServiceArgs,
                     userServiceConnection
@@ -302,11 +317,20 @@ public class MainActivity extends AppCompatActivity {
             String result;
 
             try {
+                screenshotCallStartNanos =
+                        SystemClock.elapsedRealtimeNanos();
+
                 result =
                         screenshotUserService
                                 .takeScreenshot(path);
 
+                screenshotReturnNanos =
+                        SystemClock.elapsedRealtimeNanos();
+
             } catch (Exception e) {
+
+                screenshotReturnNanos =
+                        SystemClock.elapsedRealtimeNanos();
 
                 result =
                         "Exception: "
@@ -320,23 +344,78 @@ public class MainActivity extends AppCompatActivity {
 
             mainHandler.post(() -> {
 
-                if ("SUCCESS".equals(finalResult)) {
+                if (finalResult.startsWith("SUCCESS\n")) {
 
-                    long elapsedNanos =
-                            SystemClock.elapsedRealtimeNanos()
+                    long uiReceivedNanos =
+                            SystemClock.elapsedRealtimeNanos();
+
+                    long buttonToSchedule =
+                            scheduleStartNanos
                                     - screenshotStartNanos;
 
-                    double elapsedMilliseconds =
-                            elapsedNanos / 1_000_000.0;
+                    long buttonToBind =
+                            bindStartNanos
+                                    - screenshotStartNanos;
 
-                    captureText.setText(
-                            String.format(
-                                    Locale.US,
-                                    "Screenshot: SAVED\n%s\nTime: %.3f ms",
-                                    path,
-                                    elapsedMilliseconds
-                            )
-                    );
+                    long buttonToConnected =
+                            userServiceConnectedNanos
+                                    - screenshotStartNanos;
+
+                    long connectedToCall =
+                            screenshotCallStartNanos
+                                    - userServiceConnectedNanos;
+
+                    long callToReturn =
+                            screenshotReturnNanos
+                                    - screenshotCallStartNanos;
+
+                    long buttonToReturn =
+                            screenshotReturnNanos
+                                    - screenshotStartNanos;
+
+                    long returnToUi =
+                            uiReceivedNanos
+                                    - screenshotReturnNanos;
+
+                    long buttonToUi =
+                            uiReceivedNanos
+                                    - screenshotStartNanos;
+
+                    String report =
+                            "===== SCREENSHOT TIMING REPORT =====\n"
+                                    + "File: " + path + "\n"
+                                    + "Result: SUCCESS\n\n"
+                                    + "MAIN APP TIMING\n"
+                                    + "Button → scheduleScreenshot(): "
+                                    + formatMilliseconds(buttonToSchedule)
+                                    + " ms\n"
+                                    + "Button → bindUserService(): "
+                                    + formatMilliseconds(buttonToBind)
+                                    + " ms\n"
+                                    + "Button → UserService connected: "
+                                    + formatMilliseconds(buttonToConnected)
+                                    + " ms\n"
+                                    + "UserService connected → IPC call: "
+                                    + formatMilliseconds(connectedToCall)
+                                    + " ms\n"
+                                    + "IPC call → UserService return: "
+                                    + formatMilliseconds(callToReturn)
+                                    + " ms\n"
+                                    + "Button → SUCCESS returned: "
+                                    + formatMilliseconds(buttonToReturn)
+                                    + " ms\n"
+                                    + "SUCCESS → UI update: "
+                                    + formatMilliseconds(returnToUi)
+                                    + " ms\n"
+                                    + "Button → UI result: "
+                                    + formatMilliseconds(buttonToUi)
+                                    + " ms\n\n"
+                                    + "USER SERVICE REPORT\n"
+                                    + finalResult
+                                    + "\n"
+                                    + "====================================";
+
+                    captureText.setText(report);
 
                     MediaScannerConnection.scanFile(
                             this,
@@ -357,6 +436,14 @@ public class MainActivity extends AppCompatActivity {
             });
 
         }).start();
+    }
+
+    private static String formatMilliseconds(long nanos) {
+        return String.format(
+                Locale.US,
+                "%.3f",
+                nanos / 1_000_000.0
+        );
     }
 
     private void disconnectUserService() {
