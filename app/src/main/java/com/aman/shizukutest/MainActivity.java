@@ -1,14 +1,24 @@
 package com.aman.shizukutest;
 
 import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
 import android.content.ServiceConnection;
 import android.media.MediaScannerConnection;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -31,6 +41,14 @@ public class MainActivity extends AppCompatActivity {
     private TextView statusText;
     private TextView uidText;
     private TextView captureText;
+
+    private WindowManager windowManager;
+    private View floatingButton;
+    private WindowManager.LayoutParams floatingButtonParams;
+
+    private boolean screenshotPending;
+    private boolean userServiceBinding;
+    private boolean overlayPermissionRequested;
 
     private volatile long screenshotStartNanos;
     private volatile long scheduleStartNanos;
@@ -56,10 +74,15 @@ public class MainActivity extends AppCompatActivity {
                             IScreenshotUserService.Stub
                                     .asInterface(binder);
 
+                    userServiceBinding = false;
+
                     userServiceConnectedNanos =
                             SystemClock.elapsedRealtimeNanos();
 
-                    runScreenshot();
+                    if (screenshotPending) {
+                        screenshotPending = false;
+                        runScreenshot();
+                    }
                 }
 
                 @Override
@@ -67,6 +90,7 @@ public class MainActivity extends AppCompatActivity {
                         ComponentName componentName) {
 
                     screenshotUserService = null;
+                    userServiceBinding = false;
                 }
             };
 
@@ -78,14 +102,16 @@ public class MainActivity extends AppCompatActivity {
                     updateStatus();
 
                     if (grantResult == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                        scheduleScreenshot();
+                        warmUserService();
                     }
                 }
             };
 
     private final Shizuku.OnBinderReceivedListener
-            binderReceivedListener =
-            this::updateStatus;
+            binderReceivedListener = () -> {
+                updateStatus();
+                warmUserService();
+            };
 
     private final Shizuku.OnBinderDeadListener
             binderDeadListener =
@@ -165,6 +191,25 @@ public class MainActivity extends AppCompatActivity {
         setContentView(layout);
 
         updateStatus();
+
+        if (!Settings.canDrawOverlays(this)) {
+            statusText.append("\nFloating button: overlay permission required");
+        } else {
+            showFloatingButton();
+        }
+
+        warmUserService();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        overlayPermissionRequested = false;
+
+        if (Settings.canDrawOverlays(this)) {
+            showFloatingButton();
+        }
     }
 
     private void updateStatus() {
@@ -186,6 +231,225 @@ public class MainActivity extends AppCompatActivity {
 
             uidText.setText(
                     "Shizuku UID: unavailable"
+            );
+        }
+    }
+
+    private void requestOverlayPermission() {
+        if (overlayPermissionRequested) {
+            return;
+        }
+
+        overlayPermissionRequested = true;
+
+        Intent intent = new Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + getPackageName())
+        );
+
+        startActivity(intent);
+    }
+
+    private void showFloatingButton() {
+        if (!Settings.canDrawOverlays(this)) {
+            requestOverlayPermission();
+            return;
+        }
+
+        if (floatingButton != null) {
+            return;
+        }
+
+        windowManager =
+                (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+
+        final int size =
+                (int) (64 * getResources().getDisplayMetrics().density);
+
+        GradientDrawable background = new GradientDrawable();
+        background.setShape(GradientDrawable.OVAL);
+        background.setColor(Color.rgb(35, 35, 35));
+        background.setStroke(
+                (int) (2 * getResources().getDisplayMetrics().density),
+                Color.WHITE
+        );
+
+        android.widget.TextView button = new android.widget.TextView(this);
+        button.setText("●");
+        button.setTextColor(Color.WHITE);
+        button.setTextSize(22);
+        button.setGravity(Gravity.CENTER);
+        button.setBackground(background);
+        button.setContentDescription("Take screenshot");
+
+        floatingButton = button;
+
+        floatingButtonParams =
+                new WindowManager.LayoutParams(
+                        size,
+                        size,
+                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        PixelFormat.TRANSLUCENT
+                );
+
+        floatingButtonParams.gravity = Gravity.TOP | Gravity.START;
+        floatingButtonParams.x = 24;
+        floatingButtonParams.y = 300;
+
+        button.setOnTouchListener(new View.OnTouchListener() {
+
+            private int initialX;
+            private int initialY;
+            private float initialTouchX;
+            private float initialTouchY;
+            private boolean moved;
+
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+
+                switch (event.getActionMasked()) {
+
+                    case MotionEvent.ACTION_DOWN:
+                        initialX = floatingButtonParams.x;
+                        initialY = floatingButtonParams.y;
+                        initialTouchX = event.getRawX();
+                        initialTouchY = event.getRawY();
+                        moved = false;
+                        return true;
+
+                    case MotionEvent.ACTION_MOVE:
+                        float dx =
+                                event.getRawX() - initialTouchX;
+                        float dy =
+                                event.getRawY() - initialTouchY;
+
+                        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+                            moved = true;
+                        }
+
+                        floatingButtonParams.x =
+                                initialX + (int) dx;
+                        floatingButtonParams.y =
+                                initialY + (int) dy;
+
+                        try {
+                            windowManager.updateViewLayout(
+                                    floatingButton,
+                                    floatingButtonParams
+                            );
+                        } catch (Exception ignored) {
+                        }
+
+                        return true;
+
+                    case MotionEvent.ACTION_UP:
+                        if (!moved) {
+                            screenshotStartNanos =
+                                    SystemClock.elapsedRealtimeNanos();
+
+                            hideFloatingButton();
+
+                            // Give WindowManager/SurfaceFlinger a chance
+                            // to commit the overlay removal before screencap.
+                            mainHandler.postDelayed(
+                                    this::startFloatingScreenshot,
+                                    50
+                            );
+                        }
+                        return true;
+
+                    case MotionEvent.ACTION_CANCEL:
+                        return true;
+
+                    default:
+                        return true;
+                }
+            }
+
+            private void startFloatingScreenshot() {
+                scheduleScreenshot();
+            }
+        });
+
+        try {
+            windowManager.addView(
+                    floatingButton,
+                    floatingButtonParams
+            );
+        } catch (Exception e) {
+            floatingButton = null;
+            statusText.setText(
+                    "Floating button failed: "
+                            + e.getClass().getSimpleName()
+                            + ": "
+                            + e.getMessage()
+            );
+        }
+    }
+
+    private void hideFloatingButton() {
+        if (floatingButton == null || windowManager == null) {
+            return;
+        }
+
+        try {
+            windowManager.removeView(floatingButton);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void restoreFloatingButton() {
+        if (floatingButton == null) {
+            showFloatingButton();
+            return;
+        }
+
+        if (!Settings.canDrawOverlays(this)) {
+            return;
+        }
+
+        try {
+            windowManager.addView(
+                    floatingButton,
+                    floatingButtonParams
+            );
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void warmUserService() {
+        if (!Shizuku.pingBinder()) {
+            return;
+        }
+
+        if (Shizuku.checkSelfPermission()
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+
+        if (screenshotUserService != null || userServiceBinding) {
+            if (Settings.canDrawOverlays(this)) {
+                showFloatingButton();
+            }
+            return;
+        }
+
+        try {
+            userServiceBinding = true;
+
+            Shizuku.bindUserService(
+                    userServiceArgs,
+                    userServiceConnection
+            );
+        } catch (Exception e) {
+            userServiceBinding = false;
+
+            captureText.setText(
+                    "UserService warm-up failed: "
+                            + e.getClass().getSimpleName()
+                            + ": "
+                            + e.getMessage()
             );
         }
     }
@@ -219,6 +483,8 @@ public class MainActivity extends AppCompatActivity {
         scheduleStartNanos =
                 SystemClock.elapsedRealtimeNanos();
 
+        screenshotPending = true;
+
         if (!Shizuku.pingBinder()) {
             captureText.setText(
                     "Screenshot: Shizuku unavailable"
@@ -242,6 +508,7 @@ public class MainActivity extends AppCompatActivity {
         );
 
         if (screenshotUserService != null) {
+            screenshotPending = false;
             runScreenshot();
         } else {
             startUserService();
@@ -274,6 +541,8 @@ public class MainActivity extends AppCompatActivity {
             bindStartNanos =
                     SystemClock.elapsedRealtimeNanos();
 
+            userServiceBinding = true;
+
             Shizuku.bindUserService(
                     userServiceArgs,
                     userServiceConnection
@@ -281,12 +550,17 @@ public class MainActivity extends AppCompatActivity {
 
         } catch (Exception e) {
 
+            screenshotPending = false;
+            userServiceBinding = false;
+
             captureText.setText(
                     "Screenshot: bind failed: "
                             + e.getClass().getSimpleName()
                             + ": "
                             + e.getMessage()
             );
+
+            restoreFloatingButton();
         }
     }
 
@@ -428,12 +702,16 @@ public class MainActivity extends AppCompatActivity {
                             null
                     );
 
+                    restoreFloatingButton();
+
                 } else {
 
                     captureText.setText(
                             "Screenshot: FAILED\n"
                                     + finalResult
                     );
+
+                    restoreFloatingButton();
                 }
 
             });
@@ -490,6 +768,14 @@ public class MainActivity extends AppCompatActivity {
         Shizuku.removeBinderDeadListener(
                 binderDeadListener
         );
+
+        if (floatingButton != null && windowManager != null) {
+            try {
+                windowManager.removeView(floatingButton);
+            } catch (Exception ignored) {
+            }
+            floatingButton = null;
+        }
 
         super.onDestroy();
     }
