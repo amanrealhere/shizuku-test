@@ -23,7 +23,6 @@ import rikka.shizuku.Shizuku;
 public class MainActivity extends AppCompatActivity {
 
     private static final int SHIZUKU_REQUEST_CODE = 100;
-    private static final long SCREENSHOT_DELAY_MS = 1000;
 
     private static final String SCREENSHOT_DIRECTORY =
             "/storage/emulated/0/Pictures/Screenshot Test";
@@ -70,6 +69,10 @@ public class MainActivity extends AppCompatActivity {
 
                 if (requestCode == SHIZUKU_REQUEST_CODE) {
                     updateStatus();
+
+                    if (grantResult == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        scheduleScreenshot();
+                    }
                 }
             };
 
@@ -220,13 +223,10 @@ public class MainActivity extends AppCompatActivity {
         }
 
         captureText.setText(
-                "Screenshot: capturing in 1 second..."
+                "Screenshot: capturing..."
         );
 
-        mainHandler.postDelayed(
-                this::startUserService,
-                SCREENSHOT_DELAY_MS
-        );
+        startUserService();
     }
 
     private void startUserService() {
@@ -319,17 +319,16 @@ public class MainActivity extends AppCompatActivity {
 
                 if ("SUCCESS".equals(finalResult)) {
 
+                    captureText.setText(
+                            "Screenshot: SAVED\n"
+                                    + path
+                    );
+
                     MediaScannerConnection.scanFile(
                             this,
                             new String[]{path},
                             new String[]{"image/png"},
-                            (scannedPath, uri) -> {
-
-                                captureText.setText(
-                                        "Screenshot: SAVED\n"
-                                                + scannedPath
-                                );
-                            }
+                            null
                     );
 
                 } else {
