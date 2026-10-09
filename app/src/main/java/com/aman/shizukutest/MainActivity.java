@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
@@ -203,6 +204,39 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         layout.addView(nativeTestButton);
+
+        Button exiv2TestButton = new Button(this);
+        exiv2TestButton.setText("Test Exiv2 XMP");
+        exiv2TestButton.setOnClickListener(v -> {
+            Bitmap bitmap = null;
+            try {
+                bitmap = Bitmap.createBitmap(
+                        128, 128, Bitmap.Config.ARGB_8888);
+                java.io.File testImage =
+                        new java.io.File(getFilesDir(), "exiv2-test.png");
+
+                try (java.io.FileOutputStream output =
+                             new java.io.FileOutputStream(testImage)) {
+                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                        throw new java.io.IOException("PNG compression failed");
+                    }
+                }
+
+                String result =
+                        MetadataNative.nativeTestXmp(testImage.getAbsolutePath());
+                captureText.setText(result);
+            } catch (Throwable e) {
+                captureText.setText(
+                        "EXIV2 TEST FAILED\\n"
+                                + e.getClass().getSimpleName()
+                                + ": " + e.getMessage());
+            } finally {
+                if (bitmap != null) {
+                    bitmap.recycle();
+                }
+            }
+        });
+        layout.addView(exiv2TestButton);
 
         setContentView(layout);
 

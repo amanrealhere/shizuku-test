@@ -8,4 +8,6 @@ public final class MetadataNative {
     private MetadataNative() {}
 
     public static native String nativeVersion();
+
+    public static native String nativeTestXmp(String path);
 }
