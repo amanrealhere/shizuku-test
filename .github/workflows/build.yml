@@ -28,6 +28,46 @@ jobs:
       - name: Install Android native build tools
         run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
 
+      - name: Prepare Android dependency build
+        run: |
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_DEPS_PREFIX=$RUNNER_TEMP/android-deps" >> "$GITHUB_ENV"
+          echo "CMAKE_PREFIX_PATH=$RUNNER_TEMP/android-deps" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/android-deps"
+
+      - name: Build zlib for Android ARM64
+        run: |
+          curl -fsSL https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz -o "$RUNNER_TEMP/zlib.tar.gz"
+          mkdir -p "$RUNNER_TEMP/zlib-src"
+          tar -xzf "$RUNNER_TEMP/zlib.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/zlib-src"
+          cmake -S "$RUNNER_TEMP/zlib-src" -B "$RUNNER_TEMP/zlib-build" \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_INSTALL_PREFIX="$ANDROID_DEPS_PREFIX" \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DZLIB_BUILD_EXAMPLES=OFF
+          cmake --build "$RUNNER_TEMP/zlib-build" --parallel 2
+          cmake --install "$RUNNER_TEMP/zlib-build"
+
+      - name: Build Expat for Android ARM64
+        run: |
+          curl -fsSL https://github.com/libexpat/libexpat/archive/refs/tags/R_2_7_1.tar.gz -o "$RUNNER_TEMP/expat.tar.gz"
+          mkdir -p "$RUNNER_TEMP/expat-src"
+          tar -xzf "$RUNNER_TEMP/expat.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/expat-src"
+          cmake -S "$RUNNER_TEMP/expat-src/expat" -B "$RUNNER_TEMP/expat-build" \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_INSTALL_PREFIX="$ANDROID_DEPS_PREFIX" \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DEXPAT_SHARED_LIBS=OFF \
+            -DEXPAT_BUILD_TOOLS=OFF \
+            -DEXPAT_BUILD_EXAMPLES=OFF \
+            -DEXPAT_BUILD_TESTS=OFF
+          cmake --build "$RUNNER_TEMP/expat-build" --parallel 2
+          cmake --install "$RUNNER_TEMP/expat-build"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
