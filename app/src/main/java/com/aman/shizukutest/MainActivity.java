@@ -188,6 +188,22 @@ public class MainActivity extends AppCompatActivity {
         captureText.setText("Screenshot: READY");
         layout.addView(captureText);
 
+        Button nativeTestButton = new Button(this);
+        nativeTestButton.setText("Test Native C++");
+        nativeTestButton.setOnClickListener(v -> {
+            try {
+                String result = MetadataNative.nativeVersion();
+                captureText.setText("JNI TEST: SUCCESS\n" + result);
+            } catch (Throwable e) {
+                captureText.setText(
+                        "JNI TEST: FAILED\n"
+                                + e.getClass().getSimpleName()
+                                + ": " + e.getMessage()
+                );
+            }
+        });
+        layout.addView(nativeTestButton);
+
         setContentView(layout);
 
         updateStatus();
