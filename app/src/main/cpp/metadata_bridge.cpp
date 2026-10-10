@@ -34,7 +34,7 @@ Java_com_aman_shizukutest_MetadataNative_nativeTestXmp(
         image->readMetadata();
 
         Exiv2::XmpData xmp = image->xmpData();
-        xmp["Xmp.aman.TestValue"] = "Exiv2 XMP runtime test";
+        xmp["Xmp.aman.Qorvex"] = "V7-kL92-PLUME";
         image->setXmpData(xmp);
         image->writeMetadata();
 
@@ -47,7 +47,7 @@ Java_com_aman_shizukutest_MetadataNative_nativeTestXmp(
         verify->readMetadata();
 
         auto it = verify->xmpData().findKey(
-                Exiv2::XmpKey("Xmp.aman.TestValue"));
+                Exiv2::XmpKey("Xmp.aman.Qorvex"));
 
         if (it == verify->xmpData().end()) {
             return env->NewStringUTF(
@@ -55,7 +55,7 @@ Java_com_aman_shizukutest_MetadataNative_nativeTestXmp(
         }
 
         const std::string value = it->toString();
-        if (value != "Exiv2 XMP runtime test") {
+        if (value != "V7-kL92-PLUME") {
             return env->NewStringUTF(
                     "EXIV2 TEST FAILED: Stored value does not match");
         }
@@ -63,7 +63,7 @@ Java_com_aman_shizukutest_MetadataNative_nativeTestXmp(
         return env->NewStringUTF(
                 "EXIV2 XMP TEST: SUCCESS\n"
                 "Custom property written and read back:\n"
-                "Xmp.aman.TestValue = Exiv2 XMP runtime test");
+                "Xmp.aman.Qorvex = V7-kL92-PLUME");
     } catch (const std::exception& e) {
         const std::string message =
                 std::string("EXIV2 TEST FAILED: ") + e.what();

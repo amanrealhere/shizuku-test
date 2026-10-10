@@ -1,11 +1,14 @@
 package com.aman.shizukutest;
 
+import android.content.ContentValues;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.media.MediaScannerConnection;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -15,6 +18,7 @@ import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -26,6 +30,10 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -218,16 +226,30 @@ public class MainActivity extends AppCompatActivity {
                 try (java.io.FileOutputStream output =
                              new java.io.FileOutputStream(testImage)) {
                     if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
-                        throw new java.io.IOException("PNG compression failed");
+                        throw new IOException("PNG compression failed");
                     }
                 }
 
                 String result =
                         MetadataNative.nativeTestXmp(testImage.getAbsolutePath());
-                captureText.setText(result);
+
+                if (!result.startsWith("EXIV2 XMP TEST: SUCCESS")) {
+                    captureText.setText(result);
+                    return;
+                }
+
+                String exportName =
+                        "exiv2-qorvex-test-" + System.currentTimeMillis() + ".png";
+                Uri exportedImage =
+                        exportTestImageToDownloads(testImage, exportName);
+
+                captureText.setText(
+                        result
+                                + "\n\nExported PNG: Download/" + exportName
+                                + "\nURI: " + exportedImage);
             } catch (Throwable e) {
                 captureText.setText(
-                        "EXIV2 TEST FAILED\\n"
+                        "EXIV2 TEST FAILED\n"
                                 + e.getClass().getSimpleName()
                                 + ": " + e.getMessage());
             } finally {
@@ -249,6 +271,61 @@ public class MainActivity extends AppCompatActivity {
         }
 
         warmUserService();
+    }
+
+    private Uri exportTestImageToDownloads(
+            java.io.File source, String displayName) throws IOException {
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            throw new IOException(
+                    "Test export requires Android 10 or newer");
+        }
+
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, displayName);
+        values.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
+        values.put(
+                MediaStore.MediaColumns.RELATIVE_PATH,
+                Environment.DIRECTORY_DOWNLOADS);
+        values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+        Uri destination = getContentResolver().insert(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+
+        if (destination == null) {
+            throw new IOException("Could not create the exported PNG");
+        }
+
+        try {
+            try (InputStream input = new FileInputStream(source);
+                 OutputStream output =
+                         getContentResolver().openOutputStream(destination, "w")) {
+
+                if (output == null) {
+                    throw new IOException("Could not open the exported PNG");
+                }
+
+                byte[] buffer = new byte[8192];
+                int count;
+
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                }
+            }
+
+            ContentValues completed = new ContentValues();
+            completed.put(MediaStore.MediaColumns.IS_PENDING, 0);
+
+            if (getContentResolver().update(
+                    destination, completed, null, null) != 1) {
+                throw new IOException("Could not finalize the exported PNG");
+            }
+
+            return destination;
+        } catch (IOException | RuntimeException e) {
+            getContentResolver().delete(destination, null, null);
+            throw e;
+        }
     }
 
     @Override
