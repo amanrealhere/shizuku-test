@@ -3,6 +3,7 @@ package com.aman.shizukutest;
 import android.content.ContentValues;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.media.MediaScannerConnection;
@@ -34,8 +35,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.Locale;
 
 import rikka.shizuku.Shizuku;
@@ -704,22 +703,10 @@ public class MainActivity extends AppCompatActivity {
                 "Screenshot: capturing..."
         );
 
-        final String filename =
-                "Screenshot_"
-                        + new SimpleDateFormat(
-                                "yyyyMMdd_HHmmss_SSS",
-                                Locale.US
-                        ).format(new Date())
-                        + ".png";
-
-        final String path =
-                SCREENSHOT_DIRECTORY
-                        + "/"
-                        + filename;
-
         new Thread(() -> {
 
             String result;
+            String screenshotPath = null;
 
             try {
                 screenshotCallStartNanos =
@@ -727,10 +714,80 @@ public class MainActivity extends AppCompatActivity {
 
                 result =
                         screenshotUserService
-                                .takeScreenshot(path);
+                                .takeScreenshot(SCREENSHOT_DIRECTORY);
 
                 screenshotReturnNanos =
                         SystemClock.elapsedRealtimeNanos();
+
+                if (result.startsWith("SUCCESS\n")) {
+                    String capturePath =
+                            reportValue(result, "CAPTURE_PATH");
+
+                    String captureTimestamp =
+                            reportValue(result, "CAPTURE_TIMESTAMP");
+
+                    String packageName =
+                            reportValue(result, "PACKAGE_NAME");
+
+                    screenshotPath = capturePath;
+
+                    if (capturePath != null
+                            && !capturePath.isEmpty()
+                            && captureTimestamp != null
+                            && !captureTimestamp.isEmpty()
+                            && packageName != null
+                            && !packageName.isEmpty()) {
+
+                        try {
+                            String appLabel =
+                                    resolveApplicationLabel(packageName);
+
+                            String renameResult =
+                                    screenshotUserService.renameScreenshot(
+                                            capturePath,
+                                            captureTimestamp,
+                                            appLabel,
+                                            packageName
+                                    );
+
+                            if (renameResult != null
+                                    && renameResult.startsWith("RENAME_SUCCESS\n")) {
+
+                                String renamedPath =
+                                        reportValue(renameResult, "FINAL_PATH");
+
+                                if (renamedPath != null
+                                        && !renamedPath.isEmpty()) {
+                                    screenshotPath = renamedPath;
+                                } else {
+                                    screenshotPath = null;
+                                    result += "\nFilename warning: "
+                                            + "rename reported success, but returned no final path. "
+                                            + "The final path cannot be verified.";
+                                }
+
+                                result += "\n" + renameResult;
+
+                            } else {
+                                result += "\nFilename warning: "
+                                        + (renameResult == null
+                                        ? "rename returned null"
+                                        : renameResult);
+                            }
+
+                        } catch (Exception renameException) {
+                            screenshotPath = null;
+                            result += "\nFilename warning: "
+                                    + "rename outcome is uncertain; final path cannot be verified. "
+                                    + renameException.getClass().getSimpleName()
+                                    + ": "
+                                    + renameException.getMessage();
+                        }
+
+                    } else {
+                        result += "\nFilename warning: capture details were missing.";
+                    }
+                }
 
             } catch (Exception e) {
 
@@ -746,6 +803,7 @@ public class MainActivity extends AppCompatActivity {
             }
 
             final String finalResult = result;
+            final String finalPath = screenshotPath;
 
             mainHandler.post(() -> {
 
@@ -788,7 +846,7 @@ public class MainActivity extends AppCompatActivity {
 
                     String report =
                             "===== SCREENSHOT TIMING REPORT =====\n"
-                                    + "File: " + path + "\n"
+                                    + "File: " + (finalPath != null ? finalPath : "unavailable") + "\n"
                                     + "Result: SUCCESS\n\n"
                                     + "MAIN APP TIMING\n"
                                     + "Button → scheduleScreenshot(): "
@@ -822,12 +880,14 @@ public class MainActivity extends AppCompatActivity {
 
                     captureText.setText(report);
 
-                    MediaScannerConnection.scanFile(
-                            this,
-                            new String[]{path},
-                            new String[]{"image/png"},
-                            null
-                    );
+                    if (finalPath != null) {
+                        MediaScannerConnection.scanFile(
+                                this,
+                                new String[]{finalPath},
+                                new String[]{"image/png"},
+                                null
+                        );
+                    }
 
                     restoreFloatingButton();
 
@@ -844,6 +904,46 @@ public class MainActivity extends AppCompatActivity {
             });
 
         }).start();
+    }
+
+    private String resolveApplicationLabel(String packageName) {
+        if (packageName == null || packageName.trim().isEmpty()) {
+            return "unknown";
+        }
+
+        try {
+            PackageManager packageManager = getPackageManager();
+
+            android.content.pm.ApplicationInfo applicationInfo =
+                    packageManager.getApplicationInfo(packageName, 0);
+
+            CharSequence label =
+                    packageManager.getApplicationLabel(applicationInfo);
+
+            if (label != null && !label.toString().trim().isEmpty()) {
+                return label.toString();
+            }
+        } catch (Exception ignored) {
+            // Fall back to the stable package ID if lookup fails.
+        }
+
+        return packageName;
+    }
+
+    private static String reportValue(String report, String key) {
+        if (report == null || key == null) {
+            return null;
+        }
+
+        String prefix = key + "=";
+
+        for (String line : report.split("\\n")) {
+            if (line.startsWith(prefix)) {
+                return line.substring(prefix.length()).trim();
+            }
+        }
+
+        return null;
     }
 
     private static String formatMilliseconds(long nanos) {

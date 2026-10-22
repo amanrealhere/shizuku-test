@@ -29,7 +29,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     }
 
     @Override
-    public String takeScreenshot(String path) throws RemoteException {
+    public String takeScreenshot(String directory) throws RemoteException {
 
         final long callStartNanos =
                 SystemClock.elapsedRealtimeNanos();
@@ -41,7 +41,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             Process mkdir = new ProcessBuilder(
                     "mkdir",
                     "-p",
-                    "/storage/emulated/0/Pictures/Screenshot Test"
+                    directory
             ).start();
 
             int mkdirExit = mkdir.waitFor();
@@ -77,11 +77,25 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             final String activityName =
                     foreground[1];
 
+            final Date captureDate = new Date();
+
+            final String captureTimestamp =
+                    new SimpleDateFormat(
+                            "yyyyMMdd_HHmmss_SSS",
+                            Locale.US
+                    ).format(captureDate);
+
             final String captureDateTime =
                     new SimpleDateFormat(
                             "yyyy-MM-dd HH:mm:ss XXX",
                             Locale.US
-                    ).format(new Date());
+                    ).format(captureDate);
+
+            final String path =
+                    directory
+                            + "/Screenshot_"
+                            + captureTimestamp
+                            + ".png";
 
             final long screencapStartNanos =
                     SystemClock.elapsedRealtimeNanos();
@@ -158,7 +172,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                             ? error.toString().trim()
                             : "";
 
-            return buildReport(
+            String report = buildReport(
                     callStartNanos,
                     mkdirStartNanos,
                     mkdirEndNanos,
@@ -171,6 +185,16 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     errorText
             );
 
+            if (exitCode == 0) {
+                return report
+                        + "\nCAPTURE_PATH=" + path
+                        + "\nCAPTURE_TIMESTAMP=" + captureTimestamp
+                        + "\nPACKAGE_NAME=" + packageName
+                        + "\nACTIVITY_NAME=" + activityName;
+            }
+
+            return report;
+
         } catch (Exception e) {
 
             return "USER_SERVICE_EXCEPTION\n"
@@ -179,6 +203,100 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     + ": "
                     + e.getMessage();
         }
+    }
+
+    public String renameScreenshot(
+            String path,
+            String captureTimestamp,
+            String appLabel,
+            String packageName) throws RemoteException {
+
+        try {
+            if (path == null || path.isEmpty()
+                    || captureTimestamp == null
+                    || !captureTimestamp.matches("[0-9]{8}_[0-9]{6}_[0-9]{3}")) {
+                return "RENAME_FAILED\nReason: Invalid path or timestamp";
+            }
+
+            File source = new File(path);
+            File parent = source.getParentFile();
+
+            if (parent == null || !source.isFile()) {
+                return "RENAME_FAILED\nReason: Source screenshot not found";
+            }
+
+            String safeLabel = sanitizeFileComponent(appLabel);
+
+            if (safeLabel.isEmpty()
+                    || safeLabel.equals(".")
+                    || safeLabel.equals("..")) {
+                safeLabel = sanitizeFileComponent(packageName);
+            }
+
+            if (safeLabel.isEmpty()
+                    || safeLabel.equals(".")
+                    || safeLabel.equals("..")) {
+                safeLabel = "UnknownApp";
+            }
+
+            File target = new File(
+                    parent,
+                    "Screenshot_"
+                            + captureTimestamp
+                            + "_"
+                            + safeLabel
+                            + ".png"
+            );
+
+            if (target.exists()) {
+                return "RENAME_FAILED\nReason: Target filename already exists";
+            }
+
+            if (!source.renameTo(target)) {
+                return "RENAME_FAILED\nReason: File.renameTo returned false";
+            }
+
+            return "RENAME_SUCCESS\nFINAL_PATH="
+                    + target.getAbsolutePath();
+
+        } catch (Exception e) {
+            return "RENAME_FAILED\nReason: "
+                    + e.getClass().getSimpleName()
+                    + ": "
+                    + e.getMessage();
+        }
+    }
+
+    private static String sanitizeFileComponent(String value) {
+        if (value == null) {
+            return "";
+        }
+
+        StringBuilder result = new StringBuilder();
+
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+
+            if (c == '/' || c == '\\'
+                    || c == ':' || c == '*'
+                    || c == '?' || c == '"'
+                    || c == '<' || c == '>'
+                    || c == '|'
+                    || Character.isISOControl(c)) {
+                result.append('-');
+            } else {
+                result.append(c);
+            }
+        }
+
+        String safe = result.toString().trim();
+
+        while (!safe.isEmpty()
+                && (safe.endsWith(".") || safe.endsWith(" "))) {
+            safe = safe.substring(0, safe.length() - 1);
+        }
+
+        return safe;
     }
 
     private String[] getTopResumedActivity()
