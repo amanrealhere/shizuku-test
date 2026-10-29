@@ -11,6 +11,9 @@ public final class MetadataNative {
 
     public static native String nativeTestXmp(String path);
 
+    public static native String nativeEncodeRawRgbaToPng(
+            String rawPath, String pngPath, int compressionLevel);
+
     public static native String nativeWriteScreenshotMetadata(
             String path,
             String appName,

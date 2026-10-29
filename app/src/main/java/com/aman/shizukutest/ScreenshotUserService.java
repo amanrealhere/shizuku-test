@@ -28,6 +28,132 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         System.exit(0);
     }
 
+
+    @Override
+    public String takeScreenshot(
+            String directory, int compressionLevel) throws RemoteException {
+        File rawFile = null;
+        File stderrFile = null;
+        File pngFile = null;
+        long captureStart = 0;
+        long captureEnd = 0;
+        long encodeStart = 0;
+        long encodeEnd = 0;
+        long rawBytes = 0;
+
+        try {
+            if (compressionLevel < 0 || compressionLevel > 9) {
+                return "RAW_RGBA_PNG_FAILED\nInvalid compression level";
+            }
+
+            Process mkdir = new ProcessBuilder("mkdir", "-p", directory).start();
+            int mkdirExit = mkdir.waitFor();
+            if (mkdirExit != 0) {
+                return "RAW_RGBA_PNG_FAILED\nmkdir failed: " + mkdirExit;
+            }
+
+            String[] foreground = getTopResumedActivity();
+            String packageName = foreground[0];
+            String activityName = foreground[1];
+            Date captureDate = new Date();
+
+            String timestamp = new SimpleDateFormat(
+                    "yyyyMMdd_HHmmss_SSS", Locale.US).format(captureDate);
+            String captureDateTime = new SimpleDateFormat(
+                    "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US)
+                    .format(captureDate);
+
+            String path = directory + "/Screenshot_" + timestamp + ".png";
+            pngFile = new File(path);
+            rawFile = new File(path + ".rgba.tmp");
+
+            stderrFile = new File(path + ".screencap.stderr.tmp");
+            captureStart = SystemClock.elapsedRealtimeNanos();
+            Process process = new ProcessBuilder("screencap")
+                    .redirectError(stderrFile)
+                    .start();
+
+            try (java.io.InputStream input = new java.io.BufferedInputStream(
+                         process.getInputStream());
+                 FileOutputStream output = new FileOutputStream(rawFile)) {
+                byte[] buffer = new byte[65536];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                    rawBytes += count;
+                }
+            }
+
+            int captureExit = process.waitFor();
+            captureEnd = SystemClock.elapsedRealtimeNanos();
+
+            String errorText = "";
+            if (captureExit != 0 && stderrFile.isFile()) {
+                byte[] errorBytes = new byte[
+                        (int) Math.min(stderrFile.length(), 8192)];
+                try (FileInputStream errorInput =
+                             new FileInputStream(stderrFile)) {
+                    int errorLength = errorInput.read(errorBytes);
+                    if (errorLength > 0) {
+                        errorText = new String(errorBytes, 0, errorLength,
+                                StandardCharsets.UTF_8).trim();
+                    }
+                } catch (Exception ignored) {
+                    errorText = "Could not read screencap error output";
+                }
+            }
+            stderrFile.delete();
+
+            if (captureExit != 0) {
+                rawFile.delete();
+                return "RAW_CAPTURE_FAILED\nscreencap exit code: " + captureExit
+                        + (errorText.isEmpty() ? ""
+                        : "\nscreencap stderr: " + errorText)
+                        + "\nRaw capture duration: "
+                        + ((captureEnd - captureStart) / 1_000_000.0) + " ms";
+            }
+
+            encodeStart = SystemClock.elapsedRealtimeNanos();
+            String encodeResult = MetadataNative.nativeEncodeRawRgbaToPng(
+                    rawFile.getAbsolutePath(), pngFile.getAbsolutePath(),
+                    compressionLevel);
+            encodeEnd = SystemClock.elapsedRealtimeNanos();
+            rawFile.delete();
+
+            if (encodeResult == null
+                    || !encodeResult.startsWith("PNG_ENCODE_SUCCESS:")) {
+                if (pngFile.exists()) pngFile.delete();
+                return "PNG_ENCODING_FAILED\n"
+                        + "Raw RGBA bytes: " + rawBytes
+                        + "\nPNG encoding duration: "
+                        + ((encodeEnd - encodeStart) / 1_000_000.0) + " ms"
+                        + "\nCompression level: " + compressionLevel
+                        + "\nEncoder result: " + encodeResult;
+            }
+
+            return "SUCCESS\nCAPTURE_PATH=" + path
+                    + "\nCAPTURE_TIMESTAMP=" + timestamp
+                    + "\nCAPTURE_DATETIME=" + captureDateTime
+                    + "\nPACKAGE_NAME=" + packageName
+                    + "\nACTIVITY_NAME=" + activityName
+                    + "\nRaw capture duration: "
+                    + ((captureEnd - captureStart) / 1_000_000.0) + " ms"
+                    + "\nPNG encoding duration: "
+                    + ((encodeEnd - encodeStart) / 1_000_000.0) + " ms"
+                    + "\nRaw RGBA bytes: " + rawBytes
+                    + "\nPNG bytes: " + pngFile.length()
+                    + "\nPNG compression level: " + compressionLevel
+                    + "\nPNG encoder: " + encodeResult;
+
+        } catch (Exception e) {
+            if (rawFile != null && rawFile.exists()) rawFile.delete();
+            if (pngFile != null && pngFile.exists()) pngFile.delete();
+            if (stderrFile != null && stderrFile.exists()) stderrFile.delete();
+            return "RAW_RGBA_PNG_FAILED\n"
+                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+    }
+
     @Override
     public String takeScreenshot(String directory) throws RemoteException {
 

@@ -17,6 +17,12 @@ if(ANDROID_DEPS_PREFIX)
     set(EXPAT_ROOT "${ANDROID_DEPS_PREFIX}" CACHE PATH "" FORCE)
     set(EXPAT_INCLUDE_DIR "${ANDROID_DEPS_PREFIX}/include" CACHE PATH "" FORCE)
     set(EXPAT_LIBRARY "${ANDROID_DEPS_PREFIX}/lib/libexpat.a" CACHE FILEPATH "" FORCE)
+
+    # Select the Android-built static libpng library explicitly.
+    set(PNG_PNG_INCLUDE_DIR "${ANDROID_DEPS_PREFIX}/include" CACHE PATH "" FORCE)
+    set(PNG_LIBRARY "${ANDROID_DEPS_PREFIX}/lib/libpng16.a" CACHE FILEPATH "" FORCE)
+    set(PNG_LIBRARY_RELEASE "${ANDROID_DEPS_PREFIX}/lib/libpng16.a" CACHE FILEPATH "" FORCE)
+    set(PNG_LIBRARY_DEBUG "${ANDROID_DEPS_PREFIX}/lib/libpng16.a" CACHE FILEPATH "" FORCE)
 endif()
 
 # Configure Exiv2 for XMP and our target image formats.
@@ -36,6 +42,8 @@ set(EXIV2_BUILD_UNIT_TESTS OFF CACHE BOOL "" FORCE)
 set(EXIV2_BUILD_FUZZ_TESTS OFF CACHE BOOL "" FORCE)
 set(EXIV2_BUILD_DOC OFF CACHE BOOL "" FORCE)
 
+find_package(PNG REQUIRED)
+
 include(FetchContent)
 
 FetchContent_Declare(
@@ -48,4 +56,4 @@ FetchContent_MakeAvailable(exiv2)
 add_library(metadata_bridge SHARED metadata_bridge.cpp)
 target_include_directories(metadata_bridge PRIVATE "${CMAKE_BINARY_DIR}")
 target_compile_features(metadata_bridge PRIVATE cxx_std_17)
-target_link_libraries(metadata_bridge PRIVATE Exiv2::exiv2lib)
+target_link_libraries(metadata_bridge PRIVATE Exiv2::exiv2lib PNG::PNG)

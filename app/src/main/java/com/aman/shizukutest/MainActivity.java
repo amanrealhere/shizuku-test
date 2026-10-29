@@ -27,6 +27,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -49,6 +50,8 @@ public class MainActivity extends AppCompatActivity {
     private TextView statusText;
     private TextView uidText;
     private TextView captureText;
+    private TextView compressionText;
+    private SeekBar compressionSeekBar;
 
     private WindowManager windowManager;
     private View floatingButton;
@@ -188,6 +191,34 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
         layout.addView(screenshotButton);
+
+        compressionText = new TextView(this);
+        compressionText.setTextSize(16);
+        compressionText.setPadding(0, 16, 0, 0);
+        compressionText.setText("PNG compression level: 1");
+        layout.addView(compressionText);
+
+        compressionSeekBar = new SeekBar(this);
+        compressionSeekBar.setMax(9);
+        compressionSeekBar.setProgress(1);
+        compressionSeekBar.setContentDescription(
+                "PNG compression level from 0 to 9");
+        compressionSeekBar.setOnSeekBarChangeListener(
+                new SeekBar.OnSeekBarChangeListener() {
+                    @Override
+                    public void onProgressChanged(
+                            SeekBar seekBar, int progress, boolean fromUser) {
+                        compressionText.setText(
+                                "PNG compression level: " + progress);
+                    }
+
+                    @Override
+                    public void onStartTrackingTouch(SeekBar seekBar) {}
+
+                    @Override
+                    public void onStopTrackingTouch(SeekBar seekBar) {}
+                });
+        layout.addView(compressionSeekBar);
 
         captureText = new TextView(this);
         captureText.setTextSize(18);
@@ -703,6 +734,9 @@ public class MainActivity extends AppCompatActivity {
                 "Screenshot: capturing..."
         );
 
+        final int selectedCompressionLevel =
+                compressionSeekBar == null ? 1 : compressionSeekBar.getProgress();
+
         new Thread(() -> {
 
             String result;
@@ -714,7 +748,7 @@ public class MainActivity extends AppCompatActivity {
 
                 result =
                         screenshotUserService
-                                .takeScreenshot(SCREENSHOT_DIRECTORY);
+                                .takeScreenshot(SCREENSHOT_DIRECTORY, selectedCompressionLevel);
 
                 screenshotReturnNanos =
                         SystemClock.elapsedRealtimeNanos();
@@ -909,6 +943,12 @@ public class MainActivity extends AppCompatActivity {
                             "Screenshot: FAILED\n"
                                     + finalResult
                     );
+
+                    android.widget.Toast.makeText(
+                            MainActivity.this,
+                            "Screenshot failed — see details below",
+                            android.widget.Toast.LENGTH_LONG
+                    ).show();
 
                     restoreFloatingButton();
                 }
