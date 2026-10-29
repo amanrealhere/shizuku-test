@@ -70,7 +70,7 @@ Java_com_aman_shizukutest_MetadataNative_nativeWriteScreenshotMetadata(
         }
 
         Exiv2::XmpProperties::registerNs(
-                "https://amanrealhere.github.io/ns/1.0/", "aman");
+                "https://amanrealhere.github.io/ns/1.0/", "CustomMetadata");
 
         auto image = Exiv2::ImageFactory::open(imagePath);
         if (!image) {
@@ -82,10 +82,10 @@ Java_com_aman_shizukutest_MetadataNative_nativeWriteScreenshotMetadata(
 
         // Preserve existing XMP fields and update only our four properties.
         Exiv2::XmpData xmp = image->xmpData();
-        xmp["Xmp.aman.AppName"] = app;
-        xmp["Xmp.aman.PackageName"] = packageId;
-        xmp["Xmp.aman.ActivityName"] = activity;
-        xmp["Xmp.aman.CaptureDateTime"] = captureTime;
+        xmp["Xmp.CustomMetadata.AppName"] = app;
+        xmp["Xmp.CustomMetadata.PackageName"] = packageId;
+        xmp["Xmp.CustomMetadata.ActivityName"] = activity;
+        xmp["Xmp.CustomMetadata.CaptureDateTime"] = captureTime;
 
         image->setXmpData(xmp);
         image->writeMetadata();
@@ -100,13 +100,13 @@ Java_com_aman_shizukutest_MetadataNative_nativeWriteScreenshotMetadata(
         verify->readMetadata();
         const Exiv2::XmpData& stored = verify->xmpData();
 
-        if (!xmpValueMatches(stored, "Xmp.aman.AppName", app)
+        if (!xmpValueMatches(stored, "Xmp.CustomMetadata.AppName", app)
                 || !xmpValueMatches(
-                        stored, "Xmp.aman.PackageName", packageId)
+                        stored, "Xmp.CustomMetadata.PackageName", packageId)
                 || !xmpValueMatches(
-                        stored, "Xmp.aman.ActivityName", activity)
+                        stored, "Xmp.CustomMetadata.ActivityName", activity)
                 || !xmpValueMatches(
-                        stored, "Xmp.aman.CaptureDateTime", captureTime)) {
+                        stored, "Xmp.CustomMetadata.CaptureDateTime", captureTime)) {
             return env->NewStringUTF(
                     "XMP_METADATA_FAILED: Stored values did not verify");
         }

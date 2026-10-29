@@ -59,7 +59,6 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                         mkdirExit,
                         -1,
                         -1,
-                        0,
                         "mkdir failed"
                 );
             }
@@ -125,46 +124,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     SystemClock.elapsedRealtimeNanos();
 
             long fileSize = -1;
-            long metadataDurationNanos = 0;
 
             if (exitCode == 0) {
                 fileSize = new File(path).length();
-
-                /*
-                 * Add metadata without decoding or recompressing
-                 * the screenshot pixels.
-                 */
-                final long metadataStartNanos =
-                        SystemClock.elapsedRealtimeNanos();
-
-                try {
-                    addPngMetadata(
-                            path,
-                            captureDateTime,
-                            packageName,
-                            activityName
-                    );
-
-                    fileSize = new File(path).length();
-
-                } catch (Exception metadataException) {
-
-                    error.append(
-                            "PNG metadata warning: "
-                    ).append(
-                            metadataException
-                                    .getClass()
-                                    .getSimpleName()
-                    ).append(
-                            ": "
-                    ).append(
-                            metadataException.getMessage()
-                    ).append('\n');
-                }
-
-                metadataDurationNanos =
-                        SystemClock.elapsedRealtimeNanos()
-                                - metadataStartNanos;
             }
 
             String errorText =
@@ -181,7 +143,6 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     mkdirExit,
                     exitCode,
                     fileSize,
-                    metadataDurationNanos,
                     errorText
             );
 
@@ -435,258 +396,6 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         };
     }
 
-    private void addPngMetadata(
-            String path,
-            String captureDateTime,
-            String packageName,
-            String activityName)
-            throws Exception {
-
-        File source =
-                new File(path);
-
-        byte[] original =
-                readAllBytes(source);
-
-        /*
-         * PNG signature = 8 bytes.
-         */
-        if (original.length < 33
-                || original[0] != (byte) 0x89
-                || original[1] != 0x50
-                || original[2] != 0x4E
-                || original[3] != 0x47
-                || original[4] != 0x0D
-                || original[5] != 0x0A
-                || original[6] != 0x1A
-                || original[7] != 0x0A) {
-
-            throw new IllegalArgumentException(
-                    "Not a PNG file"
-            );
-        }
-
-        /*
-         * First PNG chunk must be IHDR.
-         */
-        int firstChunkType =
-                12;
-
-        if (original[firstChunkType] != 'I'
-                || original[firstChunkType + 1] != 'H'
-                || original[firstChunkType + 2] != 'D'
-                || original[firstChunkType + 3] != 'R') {
-
-            throw new IllegalArgumentException(
-                    "PNG does not begin with IHDR"
-            );
-        }
-
-        int ihdrLength =
-                readInt(original, 8);
-
-        int insertPosition =
-                8 + 12 + ihdrLength;
-
-        if (insertPosition > original.length) {
-            throw new IllegalArgumentException(
-                    "Invalid PNG IHDR"
-            );
-        }
-
-        ByteArrayOutputStream output =
-                new ByteArrayOutputStream(
-                        original.length + 256
-                );
-
-        output.write(
-                original,
-                0,
-                insertPosition
-        );
-
-        writeTextChunk(
-                output,
-                "CaptureDateTime",
-                captureDateTime
-        );
-
-        writeTextChunk(
-                output,
-                "PackageName",
-                packageName
-        );
-
-        writeTextChunk(
-                output,
-                "ActivityName",
-                activityName
-        );
-
-        output.write(
-                original,
-                insertPosition,
-                original.length - insertPosition
-        );
-
-        File temporary =
-                new File(
-                        path + ".metadata.tmp"
-                );
-
-        try (FileOutputStream stream =
-                     new FileOutputStream(temporary)) {
-
-            stream.write(
-                    output.toByteArray()
-            );
-
-            stream.getFD().sync();
-        }
-
-        if (!temporary.renameTo(source)) {
-            throw new IllegalStateException(
-                    "Could not replace PNG with metadata version"
-            );
-        }
-    }
-
-    private static void writeTextChunk(
-            ByteArrayOutputStream output,
-            String keyword,
-            String value)
-            throws Exception {
-
-        byte[] keywordBytes =
-                keyword.getBytes(
-                        StandardCharsets.ISO_8859_1
-                );
-
-        byte[] valueBytes =
-                value.getBytes(
-                        StandardCharsets.ISO_8859_1
-                );
-
-        byte[] data =
-                new byte[
-                        keywordBytes.length
-                                + 1
-                                + valueBytes.length
-                ];
-
-        System.arraycopy(
-                keywordBytes,
-                0,
-                data,
-                0,
-                keywordBytes.length
-        );
-
-        data[keywordBytes.length] =
-                0;
-
-        System.arraycopy(
-                valueBytes,
-                0,
-                data,
-                keywordBytes.length + 1,
-                valueBytes.length
-        );
-
-        writeInt(
-                output,
-                data.length
-        );
-
-        byte[] type =
-                new byte[]{
-                        't',
-                        'E',
-                        'X',
-                        't'
-                };
-
-        output.write(
-                type
-        );
-
-        output.write(
-                data
-        );
-
-        CRC32 crc =
-                new CRC32();
-
-        crc.update(type);
-        crc.update(data);
-
-        writeInt(
-                output,
-                (int) crc.getValue()
-        );
-    }
-
-    private static int readInt(
-            byte[] data,
-            int offset) {
-
-        return ((data[offset] & 0xFF) << 24)
-                | ((data[offset + 1] & 0xFF) << 16)
-                | ((data[offset + 2] & 0xFF) << 8)
-                | (data[offset + 3] & 0xFF);
-    }
-
-    private static void writeInt(
-            ByteArrayOutputStream output,
-            int value) {
-
-        output.write(
-                (value >>> 24) & 0xFF
-        );
-
-        output.write(
-                (value >>> 16) & 0xFF
-        );
-
-        output.write(
-                (value >>> 8) & 0xFF
-        );
-
-        output.write(
-                value & 0xFF
-        );
-    }
-
-    private static byte[] readAllBytes(
-            File file)
-            throws Exception {
-
-        try (FileInputStream input =
-                     new FileInputStream(file);
-             ByteArrayOutputStream output =
-                     new ByteArrayOutputStream(
-                             (int) file.length()
-                     )) {
-
-            byte[] buffer =
-                    new byte[8192];
-
-            int count;
-
-            while ((count =
-                    input.read(buffer)) != -1) {
-
-                output.write(
-                        buffer,
-                        0,
-                        count
-                );
-            }
-
-            return output.toByteArray();
-        }
-    }
-
     private String buildReport(
             long callStartNanos,
             long mkdirStartNanos,
@@ -696,7 +405,6 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             int mkdirExit,
             int screencapExit,
             long fileSize,
-            long metadataDurationNanos,
             String errorText) {
 
         long serviceToCall =
@@ -752,16 +460,6 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             report.append("screencap exit code: ")
                     .append(screencapExit)
                     .append('\n');
-        }
-
-        if (metadataDurationNanos > 0) {
-            report.append("PNG metadata duration: ")
-                    .append(
-                            formatMilliseconds(
-                                    metadataDurationNanos
-                            )
-                    )
-                    .append(" ms\n");
         }
 
         if (fileSize >= 0) {
