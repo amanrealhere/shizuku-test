@@ -87,7 +87,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
             final String captureDateTime =
                     new SimpleDateFormat(
-                            "yyyy-MM-dd HH:mm:ss XXX",
+                            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
                             Locale.US
                     ).format(captureDate);
 
@@ -189,6 +189,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 return report
                         + "\nCAPTURE_PATH=" + path
                         + "\nCAPTURE_TIMESTAMP=" + captureTimestamp
+                        + "\nCAPTURE_DATETIME=" + captureDateTime
                         + "\nPACKAGE_NAME=" + packageName
                         + "\nACTIVITY_NAME=" + activityName;
             }
@@ -209,7 +210,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             String path,
             String captureTimestamp,
             String appLabel,
-            String packageName) throws RemoteException {
+            String packageName,
+            String activityName,
+            String captureDateTime) throws RemoteException {
 
         try {
             if (path == null || path.isEmpty()
@@ -252,12 +255,39 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 return "RENAME_FAILED\nReason: Target filename already exists";
             }
 
+            String xmpResult;
+            long xmpStartNanos = System.nanoTime();
+            try {
+                xmpResult = MetadataNative.nativeWriteScreenshotMetadata(
+                        source.getAbsolutePath(),
+                        appLabel,
+                        packageName,
+                        activityName,
+                        captureDateTime
+                );
+            } catch (Throwable e) {
+                xmpResult = "XMP_METADATA_FAILED: "
+                        + e.getClass().getSimpleName()
+                        + ": " + e.getMessage();
+            }
+            long xmpDurationNanos = System.nanoTime() - xmpStartNanos;
+
             if (!source.renameTo(target)) {
-                return "RENAME_FAILED\nReason: File.renameTo returned false";
+                return "RENAME_FAILED\nReason: File.renameTo returned false"
+                        + "\n" + xmpResult;
             }
 
+            boolean xmpVerified =
+                    xmpResult != null
+                            && xmpResult.startsWith("XMP_METADATA_SUCCESS:");
+
             return "RENAME_SUCCESS\nFINAL_PATH="
-                    + target.getAbsolutePath();
+                    + target.getAbsolutePath()
+                    + "\nFINAL_FILE_SIZE_BYTES=" + target.length()
+                    + "\nXMP_DURATION_NANOS=" + xmpDurationNanos
+                    + "\nXMP_VERIFICATION_STATUS="
+                    + (xmpVerified ? "SUCCESS" : "FAILED")
+                    + "\n" + xmpResult;
 
         } catch (Exception e) {
             return "RENAME_FAILED\nReason: "

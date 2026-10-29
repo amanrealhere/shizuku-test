@@ -729,6 +729,12 @@ public class MainActivity extends AppCompatActivity {
                     String packageName =
                             reportValue(result, "PACKAGE_NAME");
 
+                    String activityName =
+                            reportValue(result, "ACTIVITY_NAME");
+
+                    String captureDateTime =
+                            reportValue(result, "CAPTURE_DATETIME");
+
                     screenshotPath = capturePath;
 
                     if (capturePath != null
@@ -736,7 +742,11 @@ public class MainActivity extends AppCompatActivity {
                             && captureTimestamp != null
                             && !captureTimestamp.isEmpty()
                             && packageName != null
-                            && !packageName.isEmpty()) {
+                            && !packageName.isEmpty()
+                            && activityName != null
+                            && !activityName.isEmpty()
+                            && captureDateTime != null
+                            && !captureDateTime.isEmpty()) {
 
                         try {
                             String appLabel =
@@ -747,7 +757,9 @@ public class MainActivity extends AppCompatActivity {
                                             capturePath,
                                             captureTimestamp,
                                             appLabel,
-                                            packageName
+                                            packageName,
+                                            activityName,
+                                            captureDateTime
                                     );
 
                             if (renameResult != null

@@ -10,4 +10,12 @@ public final class MetadataNative {
     public static native String nativeVersion();
 
     public static native String nativeTestXmp(String path);
+
+    public static native String nativeWriteScreenshotMetadata(
+            String path,
+            String appName,
+            String packageName,
+            String activityName,
+            String captureDateTime
+    );
 }

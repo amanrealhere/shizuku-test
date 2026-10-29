@@ -2,12 +2,125 @@
 #include <exiv2/exiv2.hpp>
 #include <exception>
 #include <string>
+#include <stdexcept>
 
 extern "C"
 JNIEXPORT jstring JNICALL
 Java_com_aman_shizukutest_MetadataNative_nativeVersion(
         JNIEnv* env, jclass) {
     return env->NewStringUTF("Native bridge ready");
+}
+
+static std::string fromJString(JNIEnv* env, jstring value) {
+    if (value == nullptr) {
+        return "";
+    }
+
+    const char* raw = env->GetStringUTFChars(value, nullptr);
+    if (raw == nullptr) {
+        throw std::runtime_error("Could not read Java string");
+    }
+
+    std::string result;
+    try {
+        result.assign(raw);
+    } catch (...) {
+        env->ReleaseStringUTFChars(value, raw);
+        throw;
+    }
+
+    env->ReleaseStringUTFChars(value, raw);
+    return result;
+}
+
+static bool xmpValueMatches(
+        const Exiv2::XmpData& data,
+        const char* key,
+        const std::string& expected) {
+    auto it = data.findKey(Exiv2::XmpKey(key));
+    return it != data.end() && it->toString() == expected;
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_aman_shizukutest_MetadataNative_nativeWriteScreenshotMetadata(
+        JNIEnv* env,
+        jclass,
+        jstring path,
+        jstring appName,
+        jstring packageName,
+        jstring activityName,
+        jstring captureDateTime) {
+    try {
+        const std::string imagePath = fromJString(env, path);
+        std::string app = fromJString(env, appName);
+        const std::string packageId = fromJString(env, packageName);
+        const std::string activity = fromJString(env, activityName);
+        const std::string captureTime = fromJString(env, captureDateTime);
+
+        if (imagePath.empty() || packageId.empty()
+                || activity.empty() || captureTime.empty()) {
+            return env->NewStringUTF(
+                    "XMP_METADATA_FAILED: Required value is empty");
+        }
+
+        // Store the real display label, not its filename-sanitized version.
+        if (app.empty()) {
+            app = packageId;
+        }
+
+        Exiv2::XmpProperties::registerNs(
+                "https://amanrealhere.github.io/ns/1.0/", "aman");
+
+        auto image = Exiv2::ImageFactory::open(imagePath);
+        if (!image) {
+            return env->NewStringUTF(
+                    "XMP_METADATA_FAILED: Cannot open screenshot");
+        }
+
+        image->readMetadata();
+
+        // Preserve existing XMP fields and update only our four properties.
+        Exiv2::XmpData xmp = image->xmpData();
+        xmp["Xmp.aman.AppName"] = app;
+        xmp["Xmp.aman.PackageName"] = packageId;
+        xmp["Xmp.aman.ActivityName"] = activity;
+        xmp["Xmp.aman.CaptureDateTime"] = captureTime;
+
+        image->setXmpData(xmp);
+        image->writeMetadata();
+
+        // Reopen the file and verify every stored value.
+        auto verify = Exiv2::ImageFactory::open(imagePath);
+        if (!verify) {
+            return env->NewStringUTF(
+                    "XMP_METADATA_FAILED: Cannot reopen screenshot");
+        }
+
+        verify->readMetadata();
+        const Exiv2::XmpData& stored = verify->xmpData();
+
+        if (!xmpValueMatches(stored, "Xmp.aman.AppName", app)
+                || !xmpValueMatches(
+                        stored, "Xmp.aman.PackageName", packageId)
+                || !xmpValueMatches(
+                        stored, "Xmp.aman.ActivityName", activity)
+                || !xmpValueMatches(
+                        stored, "Xmp.aman.CaptureDateTime", captureTime)) {
+            return env->NewStringUTF(
+                    "XMP_METADATA_FAILED: Stored values did not verify");
+        }
+
+        return env->NewStringUTF(
+                "XMP_METADATA_SUCCESS: All four properties written and verified");
+    } catch (const std::exception& e) {
+        const std::string message =
+                std::string("XMP_METADATA_FAILED: ") + e.what();
+        return env->NewStringUTF(message.c_str());
+    } catch (...) {
+        return env->NewStringUTF(
+                "XMP_METADATA_FAILED: Unknown native exception");
+    }
 }
 
 extern "C"
