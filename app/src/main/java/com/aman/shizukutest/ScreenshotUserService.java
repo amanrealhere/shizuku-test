@@ -30,7 +30,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
 
     @Override
-    public String takeScreenshot(
+    public String takeScreenshotRawRgba(
             String directory, int compressionLevel) throws RemoteException {
         File rawFile = null;
         File stderrFile = null;

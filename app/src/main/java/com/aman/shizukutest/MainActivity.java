@@ -748,7 +748,7 @@ public class MainActivity extends AppCompatActivity {
 
                 result =
                         screenshotUserService
-                                .takeScreenshot(SCREENSHOT_DIRECTORY, selectedCompressionLevel);
+                                .takeScreenshotRawRgba(SCREENSHOT_DIRECTORY, selectedCompressionLevel);
 
                 screenshotReturnNanos =
                         SystemClock.elapsedRealtimeNanos();
