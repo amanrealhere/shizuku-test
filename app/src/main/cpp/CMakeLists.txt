@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(metadata_bridge LANGUAGES C CXX)
 
+# Export actual compiler invocations for diagnostics.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 # Locate the Android-built zlib and Expat dependencies.
 set(ANDROID_DEPS_PREFIX "$ENV{ANDROID_DEPS_PREFIX}")
 if(ANDROID_DEPS_PREFIX)

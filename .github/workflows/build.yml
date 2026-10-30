@@ -46,6 +46,7 @@ jobs:
             -DANDROID_PLATFORM=android-24 \
             -DCMAKE_INSTALL_PREFIX="$ANDROID_DEPS_PREFIX" \
             -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DZLIB_BUILD_EXAMPLES=OFF
           cmake --build "$RUNNER_TEMP/zlib-build" --parallel 2
           cmake --install "$RUNNER_TEMP/zlib-build"
@@ -62,6 +63,7 @@ jobs:
             -DCMAKE_INSTALL_PREFIX="$ANDROID_DEPS_PREFIX" \
             -DCMAKE_PREFIX_PATH="$ANDROID_DEPS_PREFIX" \
             -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DPNG_SHARED=OFF \
             -DPNG_STATIC=ON \
             -DPNG_TESTS=OFF \
@@ -90,6 +92,7 @@ jobs:
             -DANDROID_PLATFORM=android-24 \
             -DCMAKE_INSTALL_PREFIX="$ANDROID_DEPS_PREFIX" \
             -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DEXPAT_SHARED_LIBS=OFF \
             -DEXPAT_BUILD_TOOLS=OFF \
             -DEXPAT_BUILD_EXAMPLES=OFF \
@@ -107,6 +110,95 @@ jobs:
 
       - name: Build debug APK
         run: gradle assembleDebug
+
+      - name: Report native compiler configuration
+        shell: bash
+        run: |
+          python3 - <<'PYDIAG'
+          import json
+          from pathlib import Path
+
+          roots = [
+              Path("app/.cxx"),
+              Path("app/build"),
+              Path("${{ runner.temp }}/zlib-build"),
+              Path("${{ runner.temp }}/libpng-build"),
+              Path("${{ runner.temp }}/expat-build"),
+          ]
+
+          cache_keys = {
+              "CMAKE_BUILD_TYPE",
+              "CMAKE_C_COMPILER",
+              "CMAKE_CXX_COMPILER",
+              "CMAKE_C_COMPILER_VERSION",
+              "CMAKE_CXX_COMPILER_VERSION",
+              "CMAKE_C_FLAGS",
+              "CMAKE_CXX_FLAGS",
+              "CMAKE_C_FLAGS_DEBUG",
+              "CMAKE_CXX_FLAGS_DEBUG",
+              "CMAKE_GENERATOR",
+              "ANDROID_ABI",
+          }
+
+          print("===== CMAKE CACHE CONFIGURATION =====")
+
+          for root in roots:
+              if not root.exists():
+                  continue
+
+              for cache in root.rglob("CMakeCache.txt"):
+                  print(f"\n--- {cache} ---")
+
+                  for line in cache.read_text(errors="replace").splitlines():
+                      if line.startswith("//") or line.startswith("#"):
+                          continue
+
+                      key = line.split(":", 1)[0]
+                      if key in cache_keys:
+                          print(line)
+
+          print("\n===== RELEVANT COMPILER COMMANDS =====")
+
+          wanted = (
+              "metadata_bridge.cpp",
+              "/zlib-src/",
+              "/libpng-src/",
+              "/expat-src/",
+          )
+
+          found = 0
+
+          for root in roots:
+              if not root.exists():
+                  continue
+
+              for database in root.rglob("compile_commands.json"):
+                  try:
+                      entries = json.loads(database.read_text())
+                  except Exception as exc:
+                      print(f"Could not read {database}: {exc}")
+                      continue
+
+                  for entry in entries:
+                      source = entry.get("file", "")
+
+                      if not any(item in source for item in wanted):
+                          continue
+
+                      command = entry.get("command")
+                      if not command:
+                          command = " ".join(entry.get("arguments", []))
+
+                      print(f"\nDatabase: {database}")
+                      print(f"Source:   {source}")
+                      print(f"Command:  {command}")
+                      found += 1
+
+          if found == 0:
+              print("No matching compile commands found.")
+
+          print(f"\nTotal relevant compile commands: {found}")
+          PYDIAG
 
       - name: Verify native library is packaged
         run: |
