@@ -57,6 +57,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(exiv2)
 
 add_library(metadata_bridge SHARED metadata_bridge.cpp)
+target_compile_options(metadata_bridge PRIVATE -O2)
 target_include_directories(metadata_bridge PRIVATE "${CMAKE_BINARY_DIR}")
 target_compile_features(metadata_bridge PRIVATE cxx_std_17)
 target_link_libraries(metadata_bridge PRIVATE Exiv2::exiv2lib PNG::PNG)
