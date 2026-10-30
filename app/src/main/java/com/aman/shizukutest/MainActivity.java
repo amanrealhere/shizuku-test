@@ -1,6 +1,5 @@
 package com.aman.shizukutest;
 
-import android.content.ContentValues;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.app.AlertDialog;
@@ -10,9 +9,7 @@ import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.media.MediaScannerConnection;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -21,8 +18,6 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
-import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -36,14 +31,15 @@ import android.widget.TextView;
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.io.FileInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.Locale;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.UUID;
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 import rikka.shizuku.Shizuku;
 
@@ -79,7 +75,9 @@ public class MainActivity extends AppCompatActivity {
             new Handler(Looper.getMainLooper());
 
     private IScreenshotUserService screenshotUserService;
-    private CaptureReportStore reportStore;
+    private CaptureReportStore legacyReportStore;
+    private boolean legacyMigrationInProgress;
+    private boolean legacyMigrationComplete;
     private String activeCaptureId;
     private long activeCaptureCreatedAtMillis;
     private int activeCompressionLevel = 1;
@@ -99,12 +97,10 @@ public class MainActivity extends AppCompatActivity {
 
                     userServiceBinding = false;
 
-                    if (screenshotPending) {
-                        userServiceConnectedNanos =
-                                SystemClock.elapsedRealtimeNanos();
-                        screenshotPending = false;
-                        runScreenshot();
-                    }
+                    userServiceConnectedNanos =
+                            SystemClock.elapsedRealtimeNanos();
+
+                    ensureLegacyHistoryMigrated();
                 }
 
                 @Override
@@ -160,14 +156,11 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         try {
-            reportStore = new CaptureReportStore(this);
-            int recovered = reportStore.recoverInterruptedCaptures();
-            if (recovered > 0) {
-                android.util.Log.i("ScreenshotTest",
-                        "Recovered " + recovered + " interrupted capture(s)");
-            }
+            // Read-only source for the one-time migration to Shizuku storage.
+            legacyReportStore = new CaptureReportStore(this);
         } catch (Exception e) {
-            android.util.Log.e("ScreenshotTest", "Report store initialization failed", e);
+            android.util.Log.e(
+                    "ScreenshotTest", "Legacy report store unavailable", e);
         }
 
         Shizuku.addRequestPermissionResultListener(
@@ -301,13 +294,13 @@ public class MainActivity extends AppCompatActivity {
 
                 String exportName =
                         "exiv2-qorvex-test-" + System.currentTimeMillis() + ".png";
-                Uri exportedImage =
+                String exportedPath =
                         exportTestImageToDownloads(testImage, exportName);
 
                 captureText.setText(
                         result
                                 + "\n\nExported PNG: Download/" + exportName
-                                + "\nURI: " + exportedImage);
+                                + "\nPath: " + exportedPath);
             } catch (Throwable e) {
                 captureText.setText(
                         "EXIV2 TEST FAILED\n"
@@ -334,59 +327,52 @@ public class MainActivity extends AppCompatActivity {
         warmUserService();
     }
 
-    private Uri exportTestImageToDownloads(
-            java.io.File source, String displayName) throws IOException {
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+    private String exportTestImageToDownloads(
+            java.io.File source, String displayName) throws Exception {
+
+        final IScreenshotUserService service = screenshotUserService;
+
+        if (service == null) {
+            throw new IOException("Shizuku UserService is unavailable");
+        }
+
+        byte[] data;
+
+        try (InputStream input = new FileInputStream(source);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+
+            byte[] buffer = new byte[8192];
+            int count;
+
+            while ((count = input.read(buffer)) != -1) {
+                output.write(buffer, 0, count);
+            }
+
+            data = output.toByteArray();
+        }
+
+        String result = service.writeSharedFile(
+                "Download", displayName, data);
+
+        if (result == null || !result.startsWith("FILE_WRITE_SUCCESS")) {
             throw new IOException(
-                    "Test export requires Android 10 or newer");
+                    result == null ? "Service returned null" : result);
         }
 
-        ContentValues values = new ContentValues();
-        values.put(MediaStore.MediaColumns.DISPLAY_NAME, displayName);
-        values.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
-        values.put(
-                MediaStore.MediaColumns.RELATIVE_PATH,
-                Environment.DIRECTORY_DOWNLOADS);
-        values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        String path = reportValue(result, "PATH");
 
-        Uri destination = getContentResolver().insert(
-                MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-
-        if (destination == null) {
-            throw new IOException("Could not create the exported PNG");
+        if (path == null || path.isEmpty()) {
+            throw new IOException("Service returned no output path");
         }
 
-        try {
-            try (InputStream input = new FileInputStream(source);
-                 OutputStream output =
-                         getContentResolver().openOutputStream(destination, "w")) {
+        MediaScannerConnection.scanFile(
+                this,
+                new String[]{path},
+                new String[]{"image/png"},
+                null);
 
-                if (output == null) {
-                    throw new IOException("Could not open the exported PNG");
-                }
-
-                byte[] buffer = new byte[8192];
-                int count;
-
-                while ((count = input.read(buffer)) != -1) {
-                    output.write(buffer, 0, count);
-                }
-            }
-
-            ContentValues completed = new ContentValues();
-            completed.put(MediaStore.MediaColumns.IS_PENDING, 0);
-
-            if (getContentResolver().update(
-                    destination, completed, null, null) != 1) {
-                throw new IOException("Could not finalize the exported PNG");
-            }
-
-            return destination;
-        } catch (IOException | RuntimeException e) {
-            getContentResolver().delete(destination, null, null);
-            throw e;
-        }
+        return path;
     }
 
     @Override
@@ -616,6 +602,10 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (screenshotUserService != null || userServiceBinding) {
+            if (screenshotUserService != null) {
+                ensureLegacyHistoryMigrated();
+            }
+
             if (Settings.canDrawOverlays(this)) {
                 showFloatingButton();
             }
@@ -665,25 +655,91 @@ public class MainActivity extends AppCompatActivity {
         );
     }
 
+
+    /*
+     * The app-private store is now read-only. Its old records are
+     * transferred once to the shell-owned shared-storage store.
+     *
+     * The service writes a completion marker, so this remains safe
+     * across app restarts and service reconnections.
+     */
+    private void ensureLegacyHistoryMigrated() {
+        if (screenshotUserService == null) {
+            return;
+        }
+
+        if (legacyMigrationComplete) {
+            if (screenshotPending) {
+                screenshotPending = false;
+                runScreenshot();
+            }
+            return;
+        }
+
+        if (legacyMigrationInProgress) {
+            return;
+        }
+
+        legacyMigrationInProgress = true;
+
+        final IScreenshotUserService service = screenshotUserService;
+
+        new Thread(() -> {
+            String result;
+
+            try {
+                JSONArray reports = new JSONArray();
+
+                if (legacyReportStore != null) {
+                    for (JSONObject report : legacyReportStore.listReports()) {
+                        reports.put(report);
+                    }
+                }
+
+                String events = legacyReportStore == null
+                        ? ""
+                        : legacyReportStore.readAllDiagnosticEvents();
+
+                result = service.importLegacyHistory(
+                        reports.toString(), events);
+
+            } catch (Exception e) {
+                result = "LEGACY_IMPORT_FAILED\n"
+                        + e.getClass().getSimpleName() + ": " + e.getMessage();
+            }
+
+            final String finalResult = result;
+
+            mainHandler.post(() -> {
+                legacyMigrationInProgress = false;
+
+                legacyMigrationComplete =
+                        finalResult != null
+                                && finalResult.startsWith("LEGACY_IMPORT_SUCCESS");
+
+                if (!legacyMigrationComplete) {
+                    android.util.Log.e(
+                            "ScreenshotTest",
+                            "Legacy history migration failed: " + finalResult);
+                }
+
+                if (screenshotPending && screenshotUserService != null) {
+                    screenshotPending = false;
+                    runScreenshot();
+                }
+            });
+        }).start();
+    }
+
     private void beginCaptureTiming() {
         activeCaptureId = UUID.randomUUID().toString();
         activeCaptureCreatedAtMillis = System.currentTimeMillis();
+
         activeCompressionLevel = compressionSeekBar == null
                 ? 1 : compressionSeekBar.getProgress();
+
         activeReportSaved = false;
-        if (reportStore != null) {
-            try {
-                reportStore.beginCapture(
-                        activeCaptureId,
-                        activeCaptureCreatedAtMillis,
-                        activeCompressionLevel);
-                recordDiagnosticEvent(
-                        "CAPTURE_STARTED", "Capture attempt started");
-            } catch (Exception e) {
-                android.util.Log.e("ScreenshotTest",
-                        "Could not journal capture start", e);
-            }
-        }
+
         screenshotStartNanos = SystemClock.elapsedRealtimeNanos();
         scheduleStartNanos = 0;
         bindStartNanos = 0;
@@ -752,13 +808,16 @@ public class MainActivity extends AppCompatActivity {
     private void showFailureTimingReport(String failure) {
         screenshotPending = false;
         String report = buildFailureTimingReport(failure);
+        captureText.setText(report);
+
         persistActiveReport(
+                activeCaptureId,
+                activeCaptureCreatedAtMillis,
                 failure != null && failure.startsWith("RAW_CAPTURE_INTERRUPTED")
                         ? "INTERRUPTED" : "FAILED",
                 null,
                 activeCompressionLevel,
                 report);
-        captureText.setText(report);
         restoreFloatingButton();
     }
 
@@ -790,8 +849,7 @@ public class MainActivity extends AppCompatActivity {
         );
 
         if (screenshotUserService != null) {
-            screenshotPending = false;
-            runScreenshot();
+            ensureLegacyHistoryMigrated();
         } else {
             startUserService();
         }
@@ -855,6 +913,9 @@ public class MainActivity extends AppCompatActivity {
         final int selectedCompressionLevel =
                 compressionSeekBar == null ? 1 : compressionSeekBar.getProgress();
 
+        final String captureId = activeCaptureId;
+        final long captureCreatedAtMillis = activeCaptureCreatedAtMillis;
+
         new Thread(() -> {
 
             String result;
@@ -866,7 +927,11 @@ public class MainActivity extends AppCompatActivity {
 
                 result =
                         screenshotUserService
-                                .takeScreenshotRawRgba(SCREENSHOT_DIRECTORY, selectedCompressionLevel);
+                                .takeScreenshotRawRgba(
+                                        SCREENSHOT_DIRECTORY,
+                                        selectedCompressionLevel,
+                                        captureId,
+                                        captureCreatedAtMillis);
 
                 screenshotReturnNanos =
                         SystemClock.elapsedRealtimeNanos();
@@ -1035,8 +1100,12 @@ public class MainActivity extends AppCompatActivity {
                                     + "====================================";
 
                     persistActiveReport(
-                            "SUCCESS", finalPath,
-                            selectedCompressionLevel, report);
+                            captureId,
+                            captureCreatedAtMillis,
+                            "SUCCESS",
+                            finalPath,
+                            selectedCompressionLevel,
+                            report);
                     captureText.setText(report);
 
                     if (finalPath != null) {
@@ -1066,108 +1135,142 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
+
     private void persistActiveReport(
+            String captureId,
+            long createdAtMillis,
             String status,
             String screenshotPath,
             int compressionLevel,
             String reportText) {
 
-        if (activeReportSaved || activeCaptureId == null) {
+        if (activeReportSaved || captureId == null) {
             return;
         }
 
-        if (reportStore == null) {
-            captureText.append("\n\nWARNING: Persistent report store is unavailable.");
-            return;
-        }
+        final IScreenshotUserService service = screenshotUserService;
 
-        try {
-            reportStore.saveReport(
-                    activeCaptureId,
-                    activeCaptureCreatedAtMillis,
-                    status,
-                    screenshotPath,
-                    compressionLevel,
-                    reportText);
-
-            activeReportSaved = true;
-
-            recordDiagnosticEvent(
-                    "CAPTURE_" + status,
-                    "Report saved. Screenshot path: "
-                            + (screenshotPath == null ? "unavailable" : screenshotPath));
-
-        } catch (Exception e) {
+        if (service == null) {
             captureText.append(
-                    "\n\nWARNING: Could not save persistent report: "
-                            + e.getClass().getSimpleName()
-                            + ": " + e.getMessage());
-
-            android.util.Log.e(
-                    "ScreenshotTest", "Could not save capture report", e);
-        }
-    }
-
-    private void recordDiagnosticEvent(String event, String details) {
-        if (reportStore == null) {
+                    "\n\nWARNING: Shizuku UserService unavailable; "
+                            + "this report could not be persisted.");
             return;
         }
 
-        try {
-            reportStore.appendEvent(activeCaptureId, event, details);
-        } catch (Exception e) {
-            android.util.Log.e(
-                    "ScreenshotTest", "Could not append diagnostic event", e);
-        }
+        activeReportSaved = true;
+
+        new Thread(() -> {
+            String result;
+
+            try {
+                result = service.saveCaptureReport(
+                        captureId,
+                        createdAtMillis,
+                        status,
+                        screenshotPath,
+                        compressionLevel,
+                        reportText);
+
+            } catch (Exception e) {
+                result = "REPORT_SAVE_FAILED\n"
+                        + e.getClass().getSimpleName() + ": " + e.getMessage();
+            }
+
+            if (result == null || !result.startsWith("REPORT_SAVE_SUCCESS")) {
+                final String failure = result;
+
+                mainHandler.post(() -> {
+                    if (captureId.equals(activeCaptureId)) {
+                        captureText.append(
+                                "\n\nWARNING: Shizuku could not save the report:\n"
+                                        + failure);
+                    }
+                });
+            }
+        }).start();
     }
 
     private void showReportsDialog() {
-        if (reportStore == null) {
+        final IScreenshotUserService service = screenshotUserService;
+
+        if (service == null) {
             new AlertDialog.Builder(this)
                     .setTitle("Reports unavailable")
-                    .setMessage("Persistent report storage could not be initialized.")
+                    .setMessage(
+                            "Connect to Shizuku and wait for the UserService to start.")
+                    .setPositiveButton("OK", null)
+                    .show();
+
+            warmUserService();
+            return;
+        }
+
+        if (legacyMigrationInProgress) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Migration in progress")
+                    .setMessage("Please open Reports and Exports again in a moment.")
                     .setPositiveButton("OK", null)
                     .show();
             return;
         }
 
-        try {
-            List<JSONObject> reports = reportStore.listReports();
+        new Thread(() -> {
+            try {
+                String json = service.listCaptureReports();
+                JSONArray array = new JSONArray(json);
 
-            List<String> labels = new ArrayList<>();
-            List<JSONObject> validReports = new ArrayList<>();
+                List<JSONObject> reports = new ArrayList<>();
 
-            for (JSONObject report : reports) {
-                String id = report.optString("captureId");
-                String status = report.optString("status", "UNKNOWN");
-                long created = report.optLong("createdAtMillis");
+                for (int i = 0; i < array.length(); i++) {
+                    reports.add(array.getJSONObject(i));
+                }
 
-                labels.add(status + "  •  " + id.substring(0, 8)
-                        + "  •  " + android.text.format.DateFormat
-                        .format("yyyy-MM-dd HH:mm:ss", created));
-                validReports.add(report);
+                mainHandler.post(() -> showReportListDialog(reports));
+
+            } catch (Exception e) {
+                mainHandler.post(() ->
+                        new AlertDialog.Builder(this)
+                                .setTitle("Could not load reports")
+                                .setMessage(
+                                        e.getClass().getSimpleName()
+                                                + ": " + e.getMessage())
+                                .setPositiveButton("OK", null)
+                                .show());
             }
+        }).start();
+    }
 
-            String[] items = labels.toArray(new String[0]);
+    private void showReportListDialog(List<JSONObject> reports) {
+        List<String> labels = new ArrayList<>();
+        List<JSONObject> validReports = new ArrayList<>();
 
-            new AlertDialog.Builder(this)
-                    .setTitle("Saved Capture Reports (" + items.length + ")")
-                    .setItems(items, (dialog, which) ->
-                            showReportDetail(validReports.get(which)))
-                    .setPositiveButton("Export All Reports", (dialog, which) ->
-                            exportAllReports())
-                    .setNeutralButton("Export All Logs", (dialog, which) ->
-                            exportAllLogs())
-                    .setNegativeButton("Close", null)
-                    .show();
+        for (JSONObject report : reports) {
+            String id = report.optString("captureId");
+            String status = report.optString("status", "UNKNOWN");
+            long created = report.optLong("createdAtMillis");
 
-        } catch (Exception e) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Could not load reports")
-                    .setMessage(e.getClass().getSimpleName() + ": " + e.getMessage())
-                    .setPositiveButton("OK", null)
-                    .show();
+            String shortId = id.length() > 8
+                    ? id.substring(0, 8) : id;
+
+            labels.add(status + "  •  " + shortId
+                    + "  •  " + android.text.format.DateFormat
+                    .format("yyyy-MM-dd HH:mm:ss", created));
+
+            validReports.add(report);
         }
+
+        String[] items = labels.toArray(new String[0]);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Saved Capture Reports (" + items.length + ")")
+                .setItems(items, (dialog, which) ->
+                        showReportDetail(validReports.get(which)))
+                .setPositiveButton("Export All Reports", (dialog, which) ->
+                        exportAllReports())
+                .setNeutralButton("Export All Logs", (dialog, which) ->
+                        exportAllLogs())
+                .setNegativeButton("Close", null)
+                .show();
     }
 
     private void showReportDetail(JSONObject report) {
@@ -1193,105 +1296,62 @@ public class MainActivity extends AppCompatActivity {
                 (int) (getResources().getDisplayMetrics().heightPixels * 0.75));
     }
 
+
     private void exportAllReports() {
-        try {
-            String content = reportStore.buildAllReportsLog();
-            String name = "All_Reports_" + exportTimestamp() + "_"+ UUID.randomUUID().toString().substring(0, 8) + ".log";
-            Uri uri = exportTextLog(name, content);
-
-            android.widget.Toast.makeText(
-                    this, "All reports exported", android.widget.Toast.LENGTH_LONG).show();
-
-            MediaScannerConnection.scanFile(
-                    this, new String[]{uri.toString()},
-                    new String[]{"text/plain"}, null);
-
-        } catch (Exception e) {
-            showExportError("Export All Reports", e);
-        }
+        runLogExport(false);
     }
 
     private void exportAllLogs() {
-        try {
-            String content =
-                    "SCREENSHOT TEST — COMPLETE DIAGNOSTIC LOG\n"
-                    + "Exported: " + System.currentTimeMillis() + "\n"
-                    + "========================================\n\n"
-                    + "DIAGNOSTIC EVENTS\n"
-                    + "----------------------------------------\n"
-                    + reportStore.readAllDiagnosticEvents()
-                    + "\n\nALL CAPTURE REPORTS\n"
-                    + "========================================\n"
-                    + reportStore.buildAllReportsLog();
-
-            String name = "All_Logs_" + exportTimestamp() + "_"+ UUID.randomUUID().toString().substring(0, 8) + ".log";
-            Uri uri = exportTextLog(name, content);
-
-            android.widget.Toast.makeText(
-                    this, "All logs exported", android.widget.Toast.LENGTH_LONG).show();
-
-            MediaScannerConnection.scanFile(
-                    this, new String[]{uri.toString()},
-                    new String[]{"text/plain"}, null);
-
-        } catch (Exception e) {
-            showExportError("Export All Logs", e);
-        }
+        runLogExport(true);
     }
 
-    private String exportTimestamp() {
-        return new java.text.SimpleDateFormat(
-                "yyyyMMdd_HHmmss_SSS", Locale.US)
-                .format(new java.util.Date());
-    }
+    private void runLogExport(boolean allLogs) {
+        final IScreenshotUserService service = screenshotUserService;
 
-    private Uri exportTextLog(String displayName, String content)
-            throws IOException {
-
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            throw new IOException(
-                    "This export implementation requires Android 10 or newer.");
+        if (service == null) {
+            showExportError(
+                    allLogs ? "Export All Logs" : "Export All Reports",
+                    new IOException("Shizuku UserService is unavailable"));
+            return;
         }
 
-        ContentValues values = new ContentValues();
-        values.put(MediaStore.MediaColumns.DISPLAY_NAME, displayName);
-        values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
-        values.put(
-                MediaStore.MediaColumns.RELATIVE_PATH,
-                Environment.DIRECTORY_PICTURES + "/Screenshot Test");
-        values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        final String operation =
+                allLogs ? "Export All Logs" : "Export All Reports";
 
-        Uri destination = getContentResolver().insert(
-                MediaStore.Files.getContentUri("external"), values);
+        new Thread(() -> {
+            try {
+                String result = allLogs
+                        ? service.exportAllLogs()
+                        : service.exportAllReports();
 
-        if (destination == null) {
-            throw new IOException("MediaStore could not create the log file.");
-        }
-
-        try {
-            try (OutputStream output =
-                         getContentResolver().openOutputStream(destination, "w")) {
-                if (output == null) {
-                    throw new IOException("Could not open the exported log.");
+                if (result == null || !result.startsWith("EXPORT_SUCCESS")) {
+                    throw new IOException(
+                            result == null ? "Service returned null" : result);
                 }
-                output.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                output.flush();
+
+                String path = reportValue(result, "PATH");
+
+                if (path == null || path.isEmpty()) {
+                    throw new IOException("Export returned no file path");
+                }
+
+                mainHandler.post(() -> {
+                    android.widget.Toast.makeText(
+                            this,
+                            operation + " saved: " + path,
+                            android.widget.Toast.LENGTH_LONG).show();
+
+                    MediaScannerConnection.scanFile(
+                            this,
+                            new String[]{path},
+                            new String[]{"text/plain"},
+                            null);
+                });
+
+            } catch (Exception e) {
+                mainHandler.post(() -> showExportError(operation, e));
             }
-
-            ContentValues completed = new ContentValues();
-            completed.put(MediaStore.MediaColumns.IS_PENDING, 0);
-
-            if (getContentResolver().update(
-                    destination, completed, null, null) != 1) {
-                throw new IOException("Could not finalize the exported log.");
-            }
-
-            return destination;
-
-        } catch (IOException | RuntimeException e) {
-            getContentResolver().delete(destination, null, null);
-            throw e;
-        }
+        }).start();
     }
 
     private void showExportError(String operation, Exception e) {

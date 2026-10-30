@@ -3,6 +3,7 @@ package com.aman.shizukutest;
 import android.content.Context;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -18,17 +19,50 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.HashSet;
+import java.util.Set;
 
 public final class CaptureReportStore {
 
+    private final File rootDirectory;
     private final File reportsDirectory;
     private final File diagnosticEventsFile;
 
+    /*
+     * Legacy constructor. MainActivity uses this only to read the
+     * old private report history for one-time migration.
+     */
     public CaptureReportStore(Context context) throws IOException {
-        File root = new File(context.getFilesDir(), "screenshot-history");
+        this(new File(context.getFilesDir(), "screenshot-history"));
+    }
 
-        reportsDirectory = new File(root, "reports");
-        diagnosticEventsFile = new File(root, "diagnostic-events.ndjson");
+    /*
+     * The UserService supplies the shared-storage root.
+     *
+     * For the Shizuku instance this is:
+     * Pictures/Screenshot Test/
+     *
+     * For the legacy instance it remains:
+     * app-private/files/screenshot-history/
+     */
+    public CaptureReportStore(File root) throws IOException {
+        if (root == null) {
+            throw new IOException("Report root is null");
+        }
+
+        rootDirectory = root.getCanonicalFile();
+
+        if (!rootDirectory.exists() && !rootDirectory.mkdirs()) {
+            throw new IOException("Could not create report root: " + rootDirectory);
+        }
+
+        if (!rootDirectory.isDirectory()) {
+            throw new IOException("Report root is not a directory");
+        }
+
+        reportsDirectory = new File(rootDirectory, "reports");
+        diagnosticEventsFile =
+                new File(rootDirectory, "diagnostic-events.ndjson");
 
         if (!reportsDirectory.exists() && !reportsDirectory.mkdirs()) {
             throw new IOException("Could not create reports directory");
@@ -36,10 +70,6 @@ public final class CaptureReportStore {
 
         if (!reportsDirectory.isDirectory()) {
             throw new IOException("Reports path is not a directory");
-        }
-
-        if (!root.exists() && !root.mkdirs()) {
-            throw new IOException("Could not create history directory");
         }
     }
 
@@ -372,6 +402,170 @@ public final class CaptureReportStore {
         }
 
         return output.toString();
+    }
+
+
+    /*
+     * Import the previous app-private history exactly once.
+     *
+     * The operation is retry-safe:
+     * - Existing report IDs are not overwritten.
+     * - Diagnostic lines are deduplicated.
+     * - The completion marker is written only after the import succeeds.
+     */
+    public synchronized int importLegacyHistory(
+            String reportsJson,
+            String legacyEvents) throws Exception {
+
+        File marker = new File(
+                reportsDirectory, ".legacy-import-v1.done");
+
+        if (marker.isFile()) {
+            return 0;
+        }
+
+        JSONArray array = new JSONArray(
+                reportsJson == null || reportsJson.trim().isEmpty()
+                        ? "[]" : reportsJson);
+
+        int imported = 0;
+
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject object = array.getJSONObject(i);
+
+            String id = object.optString("captureId", "");
+
+            if (!id.matches("[a-fA-F0-9-]{36}")) {
+                throw new IOException("Invalid legacy capture ID at index " + i);
+            }
+
+            File destination = new File(
+                    reportsDirectory, "capture_" + id + ".json");
+
+            if (destination.exists()) {
+                continue;
+            }
+
+            saveReport(
+                    id,
+                    object.optLong("createdAtMillis"),
+                    object.optString("status", "UNKNOWN"),
+                    object.isNull("screenshotPath")
+                            ? null : object.optString("screenshotPath"),
+                    object.optInt("compressionLevel", 1),
+                    object.optString("reportText", ""));
+
+            imported++;
+        }
+
+        importLegacyEvents(legacyEvents);
+
+        File temporary = new File(
+                reportsDirectory,
+                ".legacy-import-" + UUID.randomUUID() + ".tmp");
+
+        try {
+            try (FileOutputStream output = new FileOutputStream(temporary)) {
+                output.write(
+                        Long.toString(System.currentTimeMillis())
+                                .getBytes(StandardCharsets.UTF_8));
+                output.getFD().sync();
+            }
+
+            if (!temporary.renameTo(marker)) {
+                throw new IOException("Could not finalize legacy migration marker");
+            }
+        } catch (Exception e) {
+            temporary.delete();
+            throw e;
+        }
+
+        return imported;
+    }
+
+    private void importLegacyEvents(String events) throws IOException {
+        if (events == null || events.isEmpty()) {
+            return;
+        }
+
+        Set<String> existing = new HashSet<>();
+
+        if (diagnosticEventsFile.isFile()) {
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(
+                            new FileInputStream(diagnosticEventsFile),
+                            StandardCharsets.UTF_8))) {
+
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    existing.add(line);
+                }
+            }
+        }
+
+        try (FileOutputStream output =
+                     new FileOutputStream(diagnosticEventsFile, true)) {
+
+            for (String line : events.split("\\r?\\n")) {
+                if (line.isEmpty() || !existing.add(line)) {
+                    continue;
+                }
+
+                output.write(line.getBytes(StandardCharsets.UTF_8));
+                output.write('\n');
+            }
+
+            output.getFD().sync();
+        }
+    }
+
+    /*
+     * Export files are written directly into the shared screenshot
+     * directory by the UserService. No MediaStore insertion is used.
+     */
+    public synchronized File exportTextFile(
+            String displayName,
+            String content) throws IOException {
+
+        if (displayName == null
+                || !displayName.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,180}")) {
+            throw new IOException("Invalid export filename");
+        }
+
+        File destination = new File(rootDirectory, displayName);
+
+        if (destination.exists()) {
+            throw new IOException("Export already exists: " + displayName);
+        }
+
+        File temporary = new File(
+                rootDirectory,
+                "." + displayName + "." + UUID.randomUUID() + ".tmp");
+
+        try {
+            byte[] data = (content == null ? "" : content)
+                    .getBytes(StandardCharsets.UTF_8);
+
+            try (FileOutputStream output = new FileOutputStream(temporary)) {
+                output.write(data);
+                output.getFD().sync();
+            }
+
+            if (!temporary.renameTo(destination)) {
+                throw new IOException("Could not finalize export file");
+            }
+
+            return destination;
+
+        } catch (Exception e) {
+            temporary.delete();
+
+            if (e instanceof IOException) {
+                throw (IOException) e;
+            }
+
+            throw new IOException("Export failed", e);
+        }
     }
 
     public File getReportsDirectory() {

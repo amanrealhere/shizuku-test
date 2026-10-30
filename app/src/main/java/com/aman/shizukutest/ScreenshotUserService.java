@@ -3,10 +3,14 @@ package com.aman.shizukutest;
 import android.os.RemoteException;
 import android.os.SystemClock;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -16,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.zip.CRC32;
 
 public class ScreenshotUserService extends IScreenshotUserService.Stub {
@@ -26,6 +31,50 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     public ScreenshotUserService() {
     }
 
+    private static final String DEFAULT_SCREENSHOT_DIRECTORY =
+            "/storage/emulated/0/Pictures/Screenshot Test";
+
+    private CaptureReportStore reportStore;
+    private String reportStoreRoot;
+
+    private synchronized CaptureReportStore getReportStore(
+            String screenshotDirectory) throws Exception {
+
+        File requested = new File(
+                screenshotDirectory == null
+                        ? DEFAULT_SCREENSHOT_DIRECTORY
+                        : screenshotDirectory).getCanonicalFile();
+
+        File expected = new File(
+                DEFAULT_SCREENSHOT_DIRECTORY).getCanonicalFile();
+
+        if (!requested.equals(expected)) {
+            throw new IOException("Unexpected screenshot/report directory: " + requested);
+        }
+
+        if (reportStore == null) {
+            CaptureReportStore candidate =
+                    new CaptureReportStore(requested);
+
+            int recovered = candidate.recoverInterruptedCaptures();
+
+            if (recovered > 0) {
+                candidate.appendEvent(
+                        null,
+                        "INTERRUPTION_RECOVERY",
+                        "Recovered " + recovered + " interrupted capture(s)");
+            }
+
+            reportStore = candidate;
+            reportStoreRoot = requested.getAbsolutePath();
+
+        } else if (!requested.getAbsolutePath().equals(reportStoreRoot)) {
+            throw new IOException("Report store root changed unexpectedly");
+        }
+
+        return reportStore;
+    }
+
     @Override
     public void destroy() {
         System.exit(0);
@@ -34,7 +83,10 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
     @Override
     public String takeScreenshotRawRgba(
-            String directory, int compressionLevel) throws RemoteException {
+            String directory,
+            int compressionLevel,
+            String captureId,
+            long createdAtMillis) throws RemoteException {
 
         Process process = null;
         File stderrFile = null;
@@ -47,11 +99,34 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         long rawBytes = 0;
 
         final String nl = System.lineSeparator();
+        String journalWarning = null;
 
         try {
             if (compressionLevel < 0 || compressionLevel > 9) {
                 return "RAW_RGBA_PNG_FAILED" + nl
                         + "Invalid compression level";
+            }
+
+            /*
+             * Journal the attempt under the Shizuku shell identity.
+             * A failure to journal must not prevent an otherwise valid
+             * screenshot from being captured.
+             */
+            try {
+                CaptureReportStore store = getReportStore(directory);
+
+                store.beginCapture(
+                        captureId, createdAtMillis, compressionLevel);
+
+                store.appendEvent(
+                        captureId,
+                        "CAPTURE_STARTED",
+                        "Capture attempt started");
+
+            } catch (Exception journalException) {
+                journalWarning =
+                        journalException.getClass().getSimpleName()
+                                + ": " + journalException.getMessage();
             }
 
             Process mkdir = new ProcessBuilder(
@@ -249,7 +324,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                         + nl + "Encoder result: " + encodeResult;
             }
 
-            return "SUCCESS"
+            String successReport =
+                    "SUCCESS"
                     + nl + "CAPTURE_PATH=" + path
                     + nl + "CAPTURE_TIMESTAMP=" + timestamp
                     + nl + "CAPTURE_DATETIME=" + captureDateTime
@@ -265,6 +341,12 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     + nl + "PNG bytes: " + pngFile.length()
                     + nl + "PNG compression level: " + compressionLevel
                     + nl + "PNG encoder: " + encodeResult;
+
+            if (journalWarning != null) {
+                successReport += nl + "REPORT_JOURNAL_WARNING=" + journalWarning;
+            }
+
+            return successReport;
 
         } catch (InterruptedException e) {
             if (process != null) {
@@ -542,6 +624,210 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     + e.getClass().getSimpleName()
                     + ": "
                     + e.getMessage();
+        }
+    }
+
+
+    @Override
+    public String saveCaptureReport(
+            String captureId,
+            long createdAtMillis,
+            String status,
+            String screenshotPath,
+            int compressionLevel,
+            String reportText) throws RemoteException {
+
+        try {
+            if (!"SUCCESS".equals(status)
+                    && !"FAILED".equals(status)
+                    && !"INTERRUPTED".equals(status)) {
+                throw new IOException("Invalid capture report status");
+            }
+
+            CaptureReportStore store =
+                    getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
+
+            store.saveReport(
+                    captureId,
+                    createdAtMillis,
+                    status,
+                    screenshotPath,
+                    compressionLevel,
+                    reportText);
+
+            store.appendEvent(
+                    captureId,
+                    "CAPTURE_" + status,
+                    "Report saved. Screenshot path: "
+                            + (screenshotPath == null
+                            ? "unavailable" : screenshotPath));
+
+            return "REPORT_SAVE_SUCCESS";
+
+        } catch (Exception e) {
+            return "REPORT_SAVE_FAILED\n"
+                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+    }
+
+    @Override
+    public String listCaptureReports() throws RemoteException {
+        try {
+            CaptureReportStore store =
+                    getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
+
+            JSONArray array = new JSONArray();
+
+            for (JSONObject report : store.listReports()) {
+                array.put(report);
+            }
+
+            return array.toString();
+
+        } catch (Exception e) {
+            return "REPORT_LIST_FAILED\n"
+                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+    }
+
+    @Override
+    public String exportAllReports() throws RemoteException {
+        try {
+            CaptureReportStore store =
+                    getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
+
+            String name = "All_Reports_"
+                    + new SimpleDateFormat(
+                            "yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date())
+                    + "_" + UUID.randomUUID().toString().substring(0, 8)
+                    + ".log";
+
+            File output = store.exportTextFile(
+                    name, store.buildAllReportsLog());
+
+            return "EXPORT_SUCCESS\nPATH=" + output.getAbsolutePath();
+
+        } catch (Exception e) {
+            return "EXPORT_FAILED\n"
+                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+    }
+
+    @Override
+    public String exportAllLogs() throws RemoteException {
+        try {
+            CaptureReportStore store =
+                    getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
+
+            String content =
+                    "SCREENSHOT TEST — COMPLETE DIAGNOSTIC LOG\n"
+                    + "Exported: " + System.currentTimeMillis() + "\n"
+                    + "========================================\n\n"
+                    + "DIAGNOSTIC EVENTS\n"
+                    + "----------------------------------------\n"
+                    + store.readAllDiagnosticEvents()
+                    + "\n\nALL CAPTURE REPORTS\n"
+                    + "========================================\n"
+                    + store.buildAllReportsLog();
+
+            String name = "All_Logs_"
+                    + new SimpleDateFormat(
+                            "yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date())
+                    + "_" + UUID.randomUUID().toString().substring(0, 8)
+                    + ".log";
+
+            File output = store.exportTextFile(name, content);
+
+            return "EXPORT_SUCCESS\nPATH=" + output.getAbsolutePath();
+
+        } catch (Exception e) {
+            return "EXPORT_FAILED\n"
+                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+    }
+
+    @Override
+    public String importLegacyHistory(
+            String reportsJson,
+            String diagnosticEvents) throws RemoteException {
+
+        try {
+            CaptureReportStore store =
+                    getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
+
+            int imported = store.importLegacyHistory(
+                    reportsJson, diagnosticEvents);
+
+            return "LEGACY_IMPORT_SUCCESS\nIMPORTED_REPORTS=" + imported;
+
+        } catch (Exception e) {
+            return "LEGACY_IMPORT_FAILED\n"
+                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+    }
+
+    /*
+     * Used for the small Exiv2 test PNG.
+     * The app sends its bytes over Binder; the shell-UID service
+     * performs the actual shared-storage write.
+     */
+    @Override
+    public String writeSharedFile(
+            String relativeDirectory,
+            String displayName,
+            byte[] data) throws RemoteException {
+
+        File temporary = null;
+
+        try {
+            if (!"Download".equals(relativeDirectory)) {
+                throw new IOException("Only the Download directory is allowed");
+            }
+
+            if (displayName == null
+                    || !displayName.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,180}")) {
+                throw new IOException("Invalid filename");
+            }
+
+            if (data == null || data.length == 0 || data.length > 524288) {
+                throw new IOException("Invalid or oversized file data");
+            }
+
+            File directory = new File(
+                    "/storage/emulated/0/Download").getCanonicalFile();
+
+            if (!directory.exists() && !directory.mkdirs()) {
+                throw new IOException("Could not create Download directory");
+            }
+
+            File destination = new File(directory, displayName);
+
+            if (destination.exists()) {
+                throw new IOException("Destination already exists");
+            }
+
+            temporary = new File(
+                    directory,
+                    "." + displayName + "." + UUID.randomUUID() + ".tmp");
+
+            try (FileOutputStream output = new FileOutputStream(temporary)) {
+                output.write(data);
+                output.getFD().sync();
+            }
+
+            if (!temporary.renameTo(destination)) {
+                throw new IOException("Could not finalize shared file");
+            }
+
+            return "FILE_WRITE_SUCCESS\nPATH=" + destination.getAbsolutePath();
+
+        } catch (Exception e) {
+            if (temporary != null) {
+                temporary.delete();
+            }
+
+            return "FILE_WRITE_FAILED\n"
+                    + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
     }
 
