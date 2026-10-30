@@ -87,10 +87,9 @@ public class MainActivity extends AppCompatActivity {
 
                     userServiceBinding = false;
 
-                    userServiceConnectedNanos =
-                            SystemClock.elapsedRealtimeNanos();
-
                     if (screenshotPending) {
+                        userServiceConnectedNanos =
+                                SystemClock.elapsedRealtimeNanos();
                         screenshotPending = false;
                         runScreenshot();
                     }
@@ -102,6 +101,12 @@ public class MainActivity extends AppCompatActivity {
 
                     screenshotUserService = null;
                     userServiceBinding = false;
+
+                    if (screenshotPending) {
+                        showFailureTimingReport(
+                                "UserService disconnected while a screenshot was pending."
+                        );
+                    }
                 }
             };
 
@@ -185,8 +190,7 @@ public class MainActivity extends AppCompatActivity {
         screenshotButton.setText("Take Screenshot");
         screenshotButton.setOnClickListener(
                 v -> {
-                    screenshotStartNanos =
-                            SystemClock.elapsedRealtimeNanos();
+                    beginCaptureTiming();
                     scheduleScreenshot();
                 }
         );
@@ -502,8 +506,7 @@ public class MainActivity extends AppCompatActivity {
 
                     case MotionEvent.ACTION_UP:
                         if (!moved) {
-                            screenshotStartNanos =
-                                    SystemClock.elapsedRealtimeNanos();
+                            beginCaptureTiming();
 
                             hideFloatingButton();
 
@@ -635,6 +638,78 @@ public class MainActivity extends AppCompatActivity {
         );
     }
 
+    private void beginCaptureTiming() {
+        screenshotStartNanos = SystemClock.elapsedRealtimeNanos();
+        scheduleStartNanos = 0;
+        bindStartNanos = 0;
+        userServiceConnectedNanos = 0;
+        screenshotCallStartNanos = 0;
+        screenshotReturnNanos = 0;
+    }
+
+    private static long safeDurationNanos(long start, long end) {
+        if (start <= 0 || end <= 0 || end < start) {
+            return -1;
+        }
+        return end - start;
+    }
+
+    private String buildFailureTimingReport(String failure) {
+        long uiReceivedNanos = SystemClock.elapsedRealtimeNanos();
+
+        long buttonToSchedule =
+                safeDurationNanos(screenshotStartNanos, scheduleStartNanos);
+        long buttonToBind =
+                safeDurationNanos(screenshotStartNanos, bindStartNanos);
+        long buttonToConnected =
+                safeDurationNanos(screenshotStartNanos, userServiceConnectedNanos);
+        long connectedToCall =
+                safeDurationNanos(userServiceConnectedNanos, screenshotCallStartNanos);
+        long callToReturn =
+                safeDurationNanos(screenshotCallStartNanos, screenshotReturnNanos);
+        long buttonToReturn =
+                safeDurationNanos(screenshotStartNanos, screenshotReturnNanos);
+        long returnToUi =
+                safeDurationNanos(screenshotReturnNanos, uiReceivedNanos);
+        long buttonToUi =
+                safeDurationNanos(screenshotStartNanos, uiReceivedNanos);
+
+        String resultStatus =
+                failure != null && failure.startsWith("RAW_CAPTURE_INTERRUPTED")
+                        ? "INTERRUPTED"
+                        : "FAILED";
+
+        return "===== SCREENSHOT TIMING REPORT =====\n"
+                + "File: unavailable\n"
+                + "Result: " + resultStatus + "\n\n"
+                + "MAIN APP TIMING\n"
+                + "Button → scheduleScreenshot(): "
+                + formatMilliseconds(buttonToSchedule) + " ms\n"
+                + "Button → bindUserService(): "
+                + formatMilliseconds(buttonToBind) + " ms\n"
+                + "Button → UserService connected: "
+                + formatMilliseconds(buttonToConnected) + " ms\n"
+                + "UserService connected → IPC call: "
+                + formatMilliseconds(connectedToCall) + " ms\n"
+                + "IPC call → UserService return: "
+                + formatMilliseconds(callToReturn) + " ms\n"
+                + "Button → return: "
+                + formatMilliseconds(buttonToReturn) + " ms\n"
+                + "Return → UI update: "
+                + formatMilliseconds(returnToUi) + " ms\n"
+                + "Button → UI result: "
+                + formatMilliseconds(buttonToUi) + " ms\n\n"
+                + "FAILURE DETAILS\n"
+                + failure + "\n"
+                + "====================================";
+    }
+
+    private void showFailureTimingReport(String failure) {
+        screenshotPending = false;
+        captureText.setText(buildFailureTimingReport(failure));
+        restoreFloatingButton();
+    }
+
     private void scheduleScreenshot() {
 
         scheduleStartNanos =
@@ -643,17 +718,15 @@ public class MainActivity extends AppCompatActivity {
         screenshotPending = true;
 
         if (!Shizuku.pingBinder()) {
-            captureText.setText(
-                    "Screenshot: Shizuku unavailable"
-            );
+            showFailureTimingReport("Shizuku unavailable.");
             return;
         }
 
         if (Shizuku.checkSelfPermission()
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
 
-            captureText.setText(
-                    "Screenshot: Shizuku permission required"
+            showFailureTimingReport(
+                    "Shizuku permission required; requesting permission."
             );
 
             requestShizukuPermission();
@@ -675,8 +748,8 @@ public class MainActivity extends AppCompatActivity {
     private void startUserService() {
 
         if (!Shizuku.pingBinder()) {
-            captureText.setText(
-                    "Screenshot: Shizuku unavailable"
+            showFailureTimingReport(
+                    "Shizuku became unavailable before service binding."
             );
             return;
         }
@@ -684,8 +757,8 @@ public class MainActivity extends AppCompatActivity {
         if (Shizuku.checkSelfPermission()
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) {
 
-            captureText.setText(
-                    "Screenshot: Shizuku permission lost"
+            showFailureTimingReport(
+                    "Shizuku permission was lost before service binding."
             );
             return;
         }
@@ -706,27 +779,20 @@ public class MainActivity extends AppCompatActivity {
             );
 
         } catch (Exception e) {
-
-            screenshotPending = false;
             userServiceBinding = false;
-
-            captureText.setText(
-                    "Screenshot: bind failed: "
+            showFailureTimingReport(
+                    "Service binding failed: "
                             + e.getClass().getSimpleName()
                             + ": "
                             + e.getMessage()
             );
-
-            restoreFloatingButton();
         }
     }
 
     private void runScreenshot() {
 
         if (screenshotUserService == null) {
-            captureText.setText(
-                    "Screenshot: UserService unavailable"
-            );
+            showFailureTimingReport("UserService unavailable before capture.");
             return;
         }
 
@@ -859,36 +925,28 @@ public class MainActivity extends AppCompatActivity {
                             SystemClock.elapsedRealtimeNanos();
 
                     long buttonToSchedule =
-                            scheduleStartNanos
-                                    - screenshotStartNanos;
+                            safeDurationNanos(screenshotStartNanos, scheduleStartNanos);
 
                     long buttonToBind =
-                            bindStartNanos
-                                    - screenshotStartNanos;
+                            safeDurationNanos(screenshotStartNanos, bindStartNanos);
 
                     long buttonToConnected =
-                            userServiceConnectedNanos
-                                    - screenshotStartNanos;
+                            safeDurationNanos(screenshotStartNanos, userServiceConnectedNanos);
 
                     long connectedToCall =
-                            screenshotCallStartNanos
-                                    - userServiceConnectedNanos;
+                            safeDurationNanos(userServiceConnectedNanos, screenshotCallStartNanos);
 
                     long callToReturn =
-                            screenshotReturnNanos
-                                    - screenshotCallStartNanos;
+                            safeDurationNanos(screenshotCallStartNanos, screenshotReturnNanos);
 
                     long buttonToReturn =
-                            screenshotReturnNanos
-                                    - screenshotStartNanos;
+                            safeDurationNanos(screenshotStartNanos, screenshotReturnNanos);
 
                     long returnToUi =
-                            uiReceivedNanos
-                                    - screenshotReturnNanos;
+                            safeDurationNanos(screenshotReturnNanos, uiReceivedNanos);
 
                     long buttonToUi =
-                            uiReceivedNanos
-                                    - screenshotStartNanos;
+                            safeDurationNanos(screenshotStartNanos, uiReceivedNanos);
 
                     String report =
                             "===== SCREENSHOT TIMING REPORT =====\n"
@@ -939,10 +997,7 @@ public class MainActivity extends AppCompatActivity {
 
                 } else {
 
-                    captureText.setText(
-                            "Screenshot: FAILED\n"
-                                    + finalResult
-                    );
+                    captureText.setText(buildFailureTimingReport(finalResult));
 
                     android.widget.Toast.makeText(
                             MainActivity.this,
@@ -999,6 +1054,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private static String formatMilliseconds(long nanos) {
+        if (nanos < 0) {
+            return "N/A";
+        }
         return String.format(
                 Locale.US,
                 "%.3f",

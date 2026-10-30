@@ -33,6 +33,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     public String takeScreenshotRawRgba(
             String directory, int compressionLevel) throws RemoteException {
         File rawFile = null;
+        Process process = null;
         File stderrFile = null;
         File pngFile = null;
         long captureStart = 0;
@@ -69,7 +70,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
             stderrFile = new File(path + ".screencap.stderr.tmp");
             captureStart = SystemClock.elapsedRealtimeNanos();
-            Process process = new ProcessBuilder("screencap")
+            process = new ProcessBuilder("screencap")
                     .redirectError(stderrFile)
                     .start();
 
@@ -145,10 +146,32 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     + "\nPNG compression level: " + compressionLevel
                     + "\nPNG encoder: " + encodeResult;
 
-        } catch (Exception e) {
+        } catch (InterruptedException e) {
+            if (process != null) {
+                process.destroyForcibly();
+            }
+
             if (rawFile != null && rawFile.exists()) rawFile.delete();
             if (pngFile != null && pngFile.exists()) pngFile.delete();
             if (stderrFile != null && stderrFile.exists()) stderrFile.delete();
+
+            captureEnd = SystemClock.elapsedRealtimeNanos();
+            Thread.currentThread().interrupt();
+
+            return "RAW_CAPTURE_INTERRUPTED\n"
+                    + "Screenshot capture was interrupted."
+                    + "\nRaw capture duration: "
+                    + (captureStart > 0
+                    ? ((captureEnd - captureStart) / 1_000_000.0) + " ms"
+                    : "N/A");
+        } catch (Exception e) {
+            if (process != null && process.isAlive()) {
+                process.destroyForcibly();
+            }
+            if (rawFile != null && rawFile.exists()) rawFile.delete();
+            if (pngFile != null && pngFile.exists()) pngFile.delete();
+            if (stderrFile != null && stderrFile.exists()) stderrFile.delete();
+
             return "RAW_RGBA_PNG_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
@@ -343,7 +366,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             }
 
             String xmpResult;
-            long xmpStartNanos = System.nanoTime();
+            long xmpStartNanos = SystemClock.elapsedRealtimeNanos();
             try {
                 xmpResult = MetadataNative.nativeWriteScreenshotMetadata(
                         source.getAbsolutePath(),
@@ -357,7 +380,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                         + e.getClass().getSimpleName()
                         + ": " + e.getMessage();
             }
-            long xmpDurationNanos = System.nanoTime() - xmpStartNanos;
+            long xmpDurationNanos =
+                    SystemClock.elapsedRealtimeNanos() - xmpStartNanos;
 
             if (!source.renameTo(target)) {
                 return "RENAME_FAILED\nReason: File.renameTo returned false"
