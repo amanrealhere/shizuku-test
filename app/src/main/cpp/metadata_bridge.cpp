@@ -173,6 +173,129 @@ Java_com_aman_shizukutest_MetadataNative_nativeEncodeRawRgbaToPng(
 }
 
 
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_com_aman_shizukutest_MetadataNative_nativeEncodeRawRgbaBufferToPng(
+        JNIEnv* env, jclass, jobject rawBuffer, jstring pngPath,
+        jint compressionLevel) {
+
+    if (compressionLevel < 0 || compressionLevel > 9) {
+        return env->NewStringUTF(
+                "PNG_ENCODE_FAILED: Compression must be 0-9");
+    }
+
+    if (rawBuffer == nullptr || pngPath == nullptr) {
+        return env->NewStringUTF(
+                "PNG_ENCODE_FAILED: Buffer or output path is null");
+    }
+
+    auto* raw = static_cast<unsigned char*>(
+            env->GetDirectBufferAddress(rawBuffer));
+    jlong capacity = env->GetDirectBufferCapacity(rawBuffer);
+
+    if (raw == nullptr || capacity < 16) {
+        return env->NewStringUTF(
+                "PNG_ENCODE_FAILED: Expected a direct buffer with a header");
+    }
+
+    uint32_t width = readLe32(raw);
+    uint32_t height = readLe32(raw + 4);
+    uint32_t format = readLe32(raw + 8);
+    uint64_t payloadSize = (uint64_t) width * height * 4ULL;
+    uint64_t expectedSize = 16ULL + payloadSize;
+
+    if (!width || !height || width > 32768 || height > 32768
+            || format != 1 || payloadSize > SIZE_MAX
+            || expectedSize != (uint64_t) capacity) {
+        return env->NewStringUTF(
+                "PNG_ENCODE_FAILED: Header, format, dimensions, or buffer length invalid");
+    }
+
+    std::string outPath;
+    try {
+        outPath = fromJString(env, pngPath);
+    } catch (const std::exception&) {
+        return env->NewStringUTF(
+                "PNG_ENCODE_FAILED: Could not read output path");
+    }
+
+    FILE* out = fopen(outPath.c_str(), "wb");
+    if (!out) {
+        return env->NewStringUTF(
+                "PNG_ENCODE_FAILED: Cannot open PNG output");
+    }
+
+    png_structp png = png_create_write_struct(
+            PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
+    if (!png) {
+        fclose(out);
+        remove(outPath.c_str());
+        return env->NewStringUTF(
+                "PNG_ENCODE_FAILED: libpng init failed");
+    }
+
+    png_infop info = png_create_info_struct(png);
+    if (!info) {
+        png_destroy_write_struct(&png, nullptr);
+        fclose(out);
+        remove(outPath.c_str());
+        return env->NewStringUTF(
+                "PNG_ENCODE_FAILED: libpng info init failed");
+    }
+
+    if (setjmp(png_jmpbuf(png))) {
+        png_destroy_write_struct(&png, &info);
+        fclose(out);
+        remove(outPath.c_str());
+        return env->NewStringUTF(
+                "PNG_ENCODE_FAILED: libpng write error");
+    }
+
+    const unsigned char* pixels = raw + 16;
+
+    png_init_io(png, out);
+    png_set_compression_level(png, compressionLevel);
+    png_set_filter(png, PNG_FILTER_TYPE_BASE, PNG_FILTER_NONE);
+    png_set_IHDR(png, info, width, height, 8, PNG_COLOR_TYPE_RGBA,
+            PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_BASE,
+            PNG_FILTER_TYPE_BASE);
+    png_write_info(png, info);
+
+    size_t stride = (size_t) width * 4U;
+    for (uint32_t y = 0; y < height; ++y) {
+        png_write_row(png, pixels + (size_t) y * stride);
+    }
+
+    png_write_end(png, info);
+    png_destroy_write_struct(&png, &info);
+
+    bool closeOk = fclose(out) == 0;
+    if (!closeOk) {
+        remove(outPath.c_str());
+        return env->NewStringUTF(
+                "PNG_ENCODE_FAILED: Output close failed");
+    }
+
+    FILE* check = fopen(outPath.c_str(), "rb");
+    unsigned char sig[8];
+    bool valid = check && fread(sig, 1, 8, check) == 8
+            && png_sig_cmp(sig, 0, 8) == 0;
+    if (check) fclose(check);
+
+    if (!valid) {
+        remove(outPath.c_str());
+        return env->NewStringUTF(
+                "PNG_ENCODE_FAILED: PNG signature check failed");
+    }
+
+    char result[192];
+    snprintf(result, sizeof(result),
+            "PNG_ENCODE_SUCCESS: width=%u height=%u compression_level=%d",
+            width, height, compressionLevel);
+    return env->NewStringUTF(result);
+}
+
 static bool xmpValueMatches(
         const Exiv2::XmpData& data,
         const char* key,

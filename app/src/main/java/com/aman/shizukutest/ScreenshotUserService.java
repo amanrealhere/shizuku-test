@@ -7,6 +7,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.io.InputStreamReader;
 import java.io.BufferedReader;
 import java.nio.charset.StandardCharsets;
@@ -32,56 +35,146 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     @Override
     public String takeScreenshotRawRgba(
             String directory, int compressionLevel) throws RemoteException {
-        File rawFile = null;
+
         Process process = null;
         File stderrFile = null;
         File pngFile = null;
+
         long captureStart = 0;
         long captureEnd = 0;
         long encodeStart = 0;
         long encodeEnd = 0;
         long rawBytes = 0;
 
+        final String nl = System.lineSeparator();
+
         try {
             if (compressionLevel < 0 || compressionLevel > 9) {
-                return "RAW_RGBA_PNG_FAILED\nInvalid compression level";
+                return "RAW_RGBA_PNG_FAILED" + nl
+                        + "Invalid compression level";
             }
 
-            Process mkdir = new ProcessBuilder("mkdir", "-p", directory).start();
+            Process mkdir = new ProcessBuilder(
+                    "mkdir", "-p", directory).start();
             int mkdirExit = mkdir.waitFor();
+
             if (mkdirExit != 0) {
-                return "RAW_RGBA_PNG_FAILED\nmkdir failed: " + mkdirExit;
+                return "RAW_RGBA_PNG_FAILED" + nl
+                        + "mkdir failed: " + mkdirExit;
             }
 
             String[] foreground = getTopResumedActivity();
             String packageName = foreground[0];
             String activityName = foreground[1];
+
             Date captureDate = new Date();
 
             String timestamp = new SimpleDateFormat(
                     "yyyyMMdd_HHmmss_SSS", Locale.US).format(captureDate);
+
             String captureDateTime = new SimpleDateFormat(
                     "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US)
                     .format(captureDate);
 
             String path = directory + "/Screenshot_" + timestamp + ".png";
             pngFile = new File(path);
-            rawFile = new File(path + ".rgba.tmp");
-
             stderrFile = new File(path + ".screencap.stderr.tmp");
+
             captureStart = SystemClock.elapsedRealtimeNanos();
+
             process = new ProcessBuilder("screencap")
                     .redirectError(stderrFile)
                     .start();
 
-            try (java.io.InputStream input = new java.io.BufferedInputStream(
-                         process.getInputStream());
-                 FileOutputStream output = new FileOutputStream(rawFile)) {
-                byte[] buffer = new byte[65536];
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    output.write(buffer, 0, count);
-                    rawBytes += count;
+            ByteBuffer rawBuffer = null;
+            String captureError = null;
+
+            try (InputStream input = new java.io.BufferedInputStream(
+                    process.getInputStream())) {
+
+                // Read the complete 16-byte screencap header.
+                byte[] header = new byte[16];
+                int headerOffset = 0;
+
+                while (headerOffset < header.length) {
+                    int count = input.read(
+                            header, headerOffset, header.length - headerOffset);
+
+                    if (count < 0) {
+                        throw new java.io.IOException(
+                                "Incomplete screencap header: "
+                                + headerOffset + "/16 bytes");
+                    }
+
+                    if (count == 0) continue;
+                    headerOffset += count;
+                }
+
+                ByteBuffer headerView = ByteBuffer.wrap(header)
+                        .order(ByteOrder.LITTLE_ENDIAN);
+
+                long width = headerView.getInt() & 0xffffffffL;
+                long height = headerView.getInt() & 0xffffffffL;
+                long format = headerView.getInt() & 0xffffffffL;
+
+                if (width == 0 || height == 0
+                        || width > 32768 || height > 32768
+                        || format != 1) {
+                    throw new java.io.IOException(
+                            "Invalid screencap header: width=" + width
+                            + " height=" + height + " format=" + format);
+                }
+
+                long payloadSize = width * height * 4L;
+                long totalSize = 16L + payloadSize;
+
+                if (totalSize > Integer.MAX_VALUE) {
+                    throw new java.io.IOException(
+                            "RGBA frame too large for direct ByteBuffer: "
+                            + totalSize + " bytes");
+                }
+
+                // Allocate one direct buffer for header plus RGBA pixels.
+                rawBuffer = ByteBuffer.allocateDirect((int) totalSize);
+                rawBuffer.put(header);
+
+                byte[] chunk = new byte[65536];
+                long remaining = payloadSize;
+
+                while (remaining > 0) {
+                    int requested = (int) Math.min(
+                            chunk.length, remaining);
+
+                    int count = input.read(chunk, 0, requested);
+
+                    if (count < 0) {
+                        throw new java.io.IOException(
+                                "Incomplete RGBA payload: "
+                                + (payloadSize - remaining)
+                                + "/" + payloadSize + " bytes");
+                    }
+
+                    if (count == 0) continue;
+
+                    rawBuffer.put(chunk, 0, count);
+                    remaining -= count;
+                }
+
+                // Reject unexpected trailing bytes.
+                if (input.read() != -1) {
+                    throw new java.io.IOException(
+                            "Unexpected bytes after RGBA payload");
+                }
+
+                rawBytes = totalSize;
+                rawBuffer.flip();
+
+            } catch (java.io.IOException e) {
+                captureError = e.getMessage();
+
+                // Do not wait on a process whose output is no longer drained.
+                if (process.isAlive()) {
+                    process.destroyForcibly();
                 }
             }
 
@@ -89,90 +182,134 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             captureEnd = SystemClock.elapsedRealtimeNanos();
 
             String errorText = "";
-            if (captureExit != 0 && stderrFile.isFile()) {
+
+            if (stderrFile.isFile()) {
                 byte[] errorBytes = new byte[
                         (int) Math.min(stderrFile.length(), 8192)];
+
                 try (FileInputStream errorInput =
                              new FileInputStream(stderrFile)) {
                     int errorLength = errorInput.read(errorBytes);
+
                     if (errorLength > 0) {
-                        errorText = new String(errorBytes, 0, errorLength,
+                        errorText = new String(
+                                errorBytes, 0, errorLength,
                                 StandardCharsets.UTF_8).trim();
                     }
                 } catch (Exception ignored) {
                     errorText = "Could not read screencap error output";
                 }
             }
+
             stderrFile.delete();
 
+            if (captureError != null) {
+                return "RAW_CAPTURE_FAILED" + nl
+                        + captureError
+                        + nl + "Raw capture duration: "
+                        + ((captureEnd - captureStart) / 1_000_000.0)
+                        + " ms";
+            }
+
             if (captureExit != 0) {
-                rawFile.delete();
-                return "RAW_CAPTURE_FAILED\nscreencap exit code: " + captureExit
-                        + (errorText.isEmpty() ? ""
-                        : "\nscreencap stderr: " + errorText)
-                        + "\nRaw capture duration: "
-                        + ((captureEnd - captureStart) / 1_000_000.0) + " ms";
+                return "RAW_CAPTURE_FAILED" + nl
+                        + "screencap exit code: " + captureExit
+                        + (errorText.isEmpty()
+                        ? "" : nl + "screencap stderr: " + errorText)
+                        + nl + "Raw capture duration: "
+                        + ((captureEnd - captureStart) / 1_000_000.0)
+                        + " ms";
+            }
+
+            if (rawBuffer == null) {
+                return "RAW_CAPTURE_FAILED" + nl
+                        + "RGBA buffer was not created";
             }
 
             encodeStart = SystemClock.elapsedRealtimeNanos();
-            String encodeResult = MetadataNative.nativeEncodeRawRgbaToPng(
-                    rawFile.getAbsolutePath(), pngFile.getAbsolutePath(),
-                    compressionLevel);
+
+            String encodeResult =
+                    MetadataNative.nativeEncodeRawRgbaBufferToPng(
+                            rawBuffer,
+                            pngFile.getAbsolutePath(),
+                            compressionLevel);
+
             encodeEnd = SystemClock.elapsedRealtimeNanos();
-            rawFile.delete();
 
             if (encodeResult == null
                     || !encodeResult.startsWith("PNG_ENCODE_SUCCESS:")) {
                 if (pngFile.exists()) pngFile.delete();
-                return "PNG_ENCODING_FAILED\n"
+
+                return "PNG_ENCODING_FAILED" + nl
                         + "Raw RGBA bytes: " + rawBytes
-                        + "\nPNG encoding duration: "
-                        + ((encodeEnd - encodeStart) / 1_000_000.0) + " ms"
-                        + "\nCompression level: " + compressionLevel
-                        + "\nEncoder result: " + encodeResult;
+                        + nl + "PNG encoding duration: "
+                        + ((encodeEnd - encodeStart) / 1_000_000.0)
+                        + " ms"
+                        + nl + "Compression level: " + compressionLevel
+                        + nl + "Encoder result: " + encodeResult;
             }
 
-            return "SUCCESS\nCAPTURE_PATH=" + path
-                    + "\nCAPTURE_TIMESTAMP=" + timestamp
-                    + "\nCAPTURE_DATETIME=" + captureDateTime
-                    + "\nPACKAGE_NAME=" + packageName
-                    + "\nACTIVITY_NAME=" + activityName
-                    + "\nRaw capture duration: "
-                    + ((captureEnd - captureStart) / 1_000_000.0) + " ms"
-                    + "\nPNG encoding duration: "
-                    + ((encodeEnd - encodeStart) / 1_000_000.0) + " ms"
-                    + "\nRaw RGBA bytes: " + rawBytes
-                    + "\nPNG bytes: " + pngFile.length()
-                    + "\nPNG compression level: " + compressionLevel
-                    + "\nPNG encoder: " + encodeResult;
+            return "SUCCESS"
+                    + nl + "CAPTURE_PATH=" + path
+                    + nl + "CAPTURE_TIMESTAMP=" + timestamp
+                    + nl + "CAPTURE_DATETIME=" + captureDateTime
+                    + nl + "PACKAGE_NAME=" + packageName
+                    + nl + "ACTIVITY_NAME=" + activityName
+                    + nl + "Raw capture duration: "
+                    + ((captureEnd - captureStart) / 1_000_000.0)
+                    + " ms"
+                    + nl + "PNG encoding duration: "
+                    + ((encodeEnd - encodeStart) / 1_000_000.0)
+                    + " ms"
+                    + nl + "Raw RGBA bytes: " + rawBytes
+                    + nl + "PNG bytes: " + pngFile.length()
+                    + nl + "PNG compression level: " + compressionLevel
+                    + nl + "PNG encoder: " + encodeResult;
 
         } catch (InterruptedException e) {
             if (process != null) {
                 process.destroyForcibly();
             }
 
-            if (rawFile != null && rawFile.exists()) rawFile.delete();
             if (pngFile != null && pngFile.exists()) pngFile.delete();
-            if (stderrFile != null && stderrFile.exists()) stderrFile.delete();
+            if (stderrFile != null && stderrFile.exists()) {
+                stderrFile.delete();
+            }
 
             captureEnd = SystemClock.elapsedRealtimeNanos();
             Thread.currentThread().interrupt();
 
-            return "RAW_CAPTURE_INTERRUPTED\n"
+            return "RAW_CAPTURE_INTERRUPTED" + nl
                     + "Screenshot capture was interrupted."
-                    + "\nRaw capture duration: "
+                    + nl + "Raw capture duration: "
                     + (captureStart > 0
                     ? ((captureEnd - captureStart) / 1_000_000.0) + " ms"
                     : "N/A");
+
+        } catch (OutOfMemoryError e) {
+            if (process != null && process.isAlive()) {
+                process.destroyForcibly();
+            }
+
+            if (pngFile != null && pngFile.exists()) pngFile.delete();
+            if (stderrFile != null && stderrFile.exists()) {
+                stderrFile.delete();
+            }
+
+            return "RAW_RGBA_PNG_FAILED" + nl
+                    + "Direct RGBA buffer allocation failed: " + e;
+
         } catch (Exception e) {
             if (process != null && process.isAlive()) {
                 process.destroyForcibly();
             }
-            if (rawFile != null && rawFile.exists()) rawFile.delete();
-            if (pngFile != null && pngFile.exists()) pngFile.delete();
-            if (stderrFile != null && stderrFile.exists()) stderrFile.delete();
 
-            return "RAW_RGBA_PNG_FAILED\n"
+            if (pngFile != null && pngFile.exists()) pngFile.delete();
+            if (stderrFile != null && stderrFile.exists()) {
+                stderrFile.delete();
+            }
+
+            return "RAW_RGBA_PNG_FAILED" + nl
                     + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
     }

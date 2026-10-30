@@ -14,6 +14,11 @@ public final class MetadataNative {
     public static native String nativeEncodeRawRgbaToPng(
             String rawPath, String pngPath, int compressionLevel);
 
+    public static native String nativeEncodeRawRgbaBufferToPng(
+            java.nio.ByteBuffer rawBuffer,
+            String pngPath,
+            int compressionLevel);
+
     public static native String nativeWriteScreenshotMetadata(
             String path,
             String appName,
