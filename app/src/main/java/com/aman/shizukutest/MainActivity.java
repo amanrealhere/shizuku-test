@@ -1,6 +1,9 @@
 package com.aman.shizukutest;
 
 import android.content.ContentValues;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -37,6 +40,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Locale;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.UUID;
+import org.json.JSONObject;
 
 import rikka.shizuku.Shizuku;
 
@@ -72,6 +79,11 @@ public class MainActivity extends AppCompatActivity {
             new Handler(Looper.getMainLooper());
 
     private IScreenshotUserService screenshotUserService;
+    private CaptureReportStore reportStore;
+    private String activeCaptureId;
+    private long activeCaptureCreatedAtMillis;
+    private int activeCompressionLevel = 1;
+    private boolean activeReportSaved;
 
     private final ServiceConnection userServiceConnection =
             new ServiceConnection() {
@@ -147,6 +159,16 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        try {
+            reportStore = new CaptureReportStore(this);
+            int recovered = reportStore.recoverInterruptedCaptures();
+            if (recovered > 0) {
+                android.util.Log.i("ScreenshotTest",
+                        "Recovered " + recovered + " interrupted capture(s)");
+            }
+        } catch (Exception e) {
+            android.util.Log.e("ScreenshotTest", "Report store initialization failed", e);
+        }
 
         Shizuku.addRequestPermissionResultListener(
                 permissionResultListener
@@ -195,6 +217,11 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
         layout.addView(screenshotButton);
+
+        Button reportsButton = new Button(this);
+        reportsButton.setText("Reports and Exports");
+        reportsButton.setOnClickListener(v -> showReportsDialog());
+        layout.addView(reportsButton);
 
         compressionText = new TextView(this);
         compressionText.setTextSize(16);
@@ -639,6 +666,24 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void beginCaptureTiming() {
+        activeCaptureId = UUID.randomUUID().toString();
+        activeCaptureCreatedAtMillis = System.currentTimeMillis();
+        activeCompressionLevel = compressionSeekBar == null
+                ? 1 : compressionSeekBar.getProgress();
+        activeReportSaved = false;
+        if (reportStore != null) {
+            try {
+                reportStore.beginCapture(
+                        activeCaptureId,
+                        activeCaptureCreatedAtMillis,
+                        activeCompressionLevel);
+                recordDiagnosticEvent(
+                        "CAPTURE_STARTED", "Capture attempt started");
+            } catch (Exception e) {
+                android.util.Log.e("ScreenshotTest",
+                        "Could not journal capture start", e);
+            }
+        }
         screenshotStartNanos = SystemClock.elapsedRealtimeNanos();
         scheduleStartNanos = 0;
         bindStartNanos = 0;
@@ -706,7 +751,14 @@ public class MainActivity extends AppCompatActivity {
 
     private void showFailureTimingReport(String failure) {
         screenshotPending = false;
-        captureText.setText(buildFailureTimingReport(failure));
+        String report = buildFailureTimingReport(failure);
+        persistActiveReport(
+                failure != null && failure.startsWith("RAW_CAPTURE_INTERRUPTED")
+                        ? "INTERRUPTED" : "FAILED",
+                null,
+                activeCompressionLevel,
+                report);
+        captureText.setText(report);
         restoreFloatingButton();
     }
 
@@ -982,6 +1034,9 @@ public class MainActivity extends AppCompatActivity {
                                     + "\n"
                                     + "====================================";
 
+                    persistActiveReport(
+                            "SUCCESS", finalPath,
+                            selectedCompressionLevel, report);
                     captureText.setText(report);
 
                     if (finalPath != null) {
@@ -997,20 +1052,254 @@ public class MainActivity extends AppCompatActivity {
 
                 } else {
 
-                    captureText.setText(buildFailureTimingReport(finalResult));
+                    showFailureTimingReport(finalResult);
 
                     android.widget.Toast.makeText(
                             MainActivity.this,
                             "Screenshot failed — see details below",
                             android.widget.Toast.LENGTH_LONG
                     ).show();
-
-                    restoreFloatingButton();
                 }
 
             });
 
         }).start();
+    }
+
+    private void persistActiveReport(
+            String status,
+            String screenshotPath,
+            int compressionLevel,
+            String reportText) {
+
+        if (activeReportSaved || activeCaptureId == null) {
+            return;
+        }
+
+        if (reportStore == null) {
+            captureText.append("\n\nWARNING: Persistent report store is unavailable.");
+            return;
+        }
+
+        try {
+            reportStore.saveReport(
+                    activeCaptureId,
+                    activeCaptureCreatedAtMillis,
+                    status,
+                    screenshotPath,
+                    compressionLevel,
+                    reportText);
+
+            activeReportSaved = true;
+
+            recordDiagnosticEvent(
+                    "CAPTURE_" + status,
+                    "Report saved. Screenshot path: "
+                            + (screenshotPath == null ? "unavailable" : screenshotPath));
+
+        } catch (Exception e) {
+            captureText.append(
+                    "\n\nWARNING: Could not save persistent report: "
+                            + e.getClass().getSimpleName()
+                            + ": " + e.getMessage());
+
+            android.util.Log.e(
+                    "ScreenshotTest", "Could not save capture report", e);
+        }
+    }
+
+    private void recordDiagnosticEvent(String event, String details) {
+        if (reportStore == null) {
+            return;
+        }
+
+        try {
+            reportStore.appendEvent(activeCaptureId, event, details);
+        } catch (Exception e) {
+            android.util.Log.e(
+                    "ScreenshotTest", "Could not append diagnostic event", e);
+        }
+    }
+
+    private void showReportsDialog() {
+        if (reportStore == null) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Reports unavailable")
+                    .setMessage("Persistent report storage could not be initialized.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            return;
+        }
+
+        try {
+            List<JSONObject> reports = reportStore.listReports();
+
+            List<String> labels = new ArrayList<>();
+            List<JSONObject> validReports = new ArrayList<>();
+
+            for (JSONObject report : reports) {
+                String id = report.optString("captureId");
+                String status = report.optString("status", "UNKNOWN");
+                long created = report.optLong("createdAtMillis");
+
+                labels.add(status + "  •  " + id.substring(0, 8)
+                        + "  •  " + android.text.format.DateFormat
+                        .format("yyyy-MM-dd HH:mm:ss", created));
+                validReports.add(report);
+            }
+
+            String[] items = labels.toArray(new String[0]);
+
+            new AlertDialog.Builder(this)
+                    .setTitle("Saved Capture Reports (" + items.length + ")")
+                    .setItems(items, (dialog, which) ->
+                            showReportDetail(validReports.get(which)))
+                    .setPositiveButton("Export All Reports", (dialog, which) ->
+                            exportAllReports())
+                    .setNeutralButton("Export All Logs", (dialog, which) ->
+                            exportAllLogs())
+                    .setNegativeButton("Close", null)
+                    .show();
+
+        } catch (Exception e) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Could not load reports")
+                    .setMessage(e.getClass().getSimpleName() + ": " + e.getMessage())
+                    .setPositiveButton("OK", null)
+                    .show();
+        }
+    }
+
+    private void showReportDetail(JSONObject report) {
+        String text = report.optString("reportText", "Report text unavailable.");
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(report.optString("status", "Capture report"))
+                .setMessage(text)
+                .setPositiveButton("Copy Report", (d, which) -> {
+                    ClipboardManager clipboard =
+                            (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    clipboard.setPrimaryClip(
+                            ClipData.newPlainText("Screenshot capture report", text));
+                    android.widget.Toast.makeText(
+                            this, "Report copied", android.widget.Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Back", (d, which) -> showReportsDialog())
+                .create();
+
+        dialog.show();
+        dialog.getWindow().setLayout(
+                (int) (getResources().getDisplayMetrics().widthPixels * 0.92),
+                (int) (getResources().getDisplayMetrics().heightPixels * 0.75));
+    }
+
+    private void exportAllReports() {
+        try {
+            String content = reportStore.buildAllReportsLog();
+            String name = "All_Reports_" + exportTimestamp() + "_"+ UUID.randomUUID().toString().substring(0, 8) + ".log";
+            Uri uri = exportTextLog(name, content);
+
+            android.widget.Toast.makeText(
+                    this, "All reports exported", android.widget.Toast.LENGTH_LONG).show();
+
+            MediaScannerConnection.scanFile(
+                    this, new String[]{uri.toString()},
+                    new String[]{"text/plain"}, null);
+
+        } catch (Exception e) {
+            showExportError("Export All Reports", e);
+        }
+    }
+
+    private void exportAllLogs() {
+        try {
+            String content =
+                    "SCREENSHOT TEST — COMPLETE DIAGNOSTIC LOG\n"
+                    + "Exported: " + System.currentTimeMillis() + "\n"
+                    + "========================================\n\n"
+                    + "DIAGNOSTIC EVENTS\n"
+                    + "----------------------------------------\n"
+                    + reportStore.readAllDiagnosticEvents()
+                    + "\n\nALL CAPTURE REPORTS\n"
+                    + "========================================\n"
+                    + reportStore.buildAllReportsLog();
+
+            String name = "All_Logs_" + exportTimestamp() + "_"+ UUID.randomUUID().toString().substring(0, 8) + ".log";
+            Uri uri = exportTextLog(name, content);
+
+            android.widget.Toast.makeText(
+                    this, "All logs exported", android.widget.Toast.LENGTH_LONG).show();
+
+            MediaScannerConnection.scanFile(
+                    this, new String[]{uri.toString()},
+                    new String[]{"text/plain"}, null);
+
+        } catch (Exception e) {
+            showExportError("Export All Logs", e);
+        }
+    }
+
+    private String exportTimestamp() {
+        return new java.text.SimpleDateFormat(
+                "yyyyMMdd_HHmmss_SSS", Locale.US)
+                .format(new java.util.Date());
+    }
+
+    private Uri exportTextLog(String displayName, String content)
+            throws IOException {
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            throw new IOException(
+                    "This export implementation requires Android 10 or newer.");
+        }
+
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, displayName);
+        values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+        values.put(
+                MediaStore.MediaColumns.RELATIVE_PATH,
+                Environment.DIRECTORY_PICTURES + "/Screenshot Test");
+        values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+        Uri destination = getContentResolver().insert(
+                MediaStore.Files.getContentUri("external"), values);
+
+        if (destination == null) {
+            throw new IOException("MediaStore could not create the log file.");
+        }
+
+        try {
+            try (OutputStream output =
+                         getContentResolver().openOutputStream(destination, "w")) {
+                if (output == null) {
+                    throw new IOException("Could not open the exported log.");
+                }
+                output.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                output.flush();
+            }
+
+            ContentValues completed = new ContentValues();
+            completed.put(MediaStore.MediaColumns.IS_PENDING, 0);
+
+            if (getContentResolver().update(
+                    destination, completed, null, null) != 1) {
+                throw new IOException("Could not finalize the exported log.");
+            }
+
+            return destination;
+
+        } catch (IOException | RuntimeException e) {
+            getContentResolver().delete(destination, null, null);
+            throw e;
+        }
+    }
+
+    private void showExportError(String operation, Exception e) {
+        new AlertDialog.Builder(this)
+                .setTitle(operation + " failed")
+                .setMessage(e.getClass().getSimpleName() + ": " + e.getMessage())
+                .setPositiveButton("OK", null)
+                .show();
     }
 
     private String resolveApplicationLabel(String packageName) {
