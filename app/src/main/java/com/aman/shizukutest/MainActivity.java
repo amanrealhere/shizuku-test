@@ -57,10 +57,6 @@ public class MainActivity extends AppCompatActivity {
     private TextView compressionText;
     private SeekBar compressionSeekBar;
 
-    private WindowManager windowManager;
-    private View floatingButton;
-    private WindowManager.LayoutParams floatingButtonParams;
-
     private boolean screenshotPending;
     private boolean userServiceBinding;
     private boolean overlayPermissionRequested;
@@ -225,7 +221,20 @@ public class MainActivity extends AppCompatActivity {
 
         compressionSeekBar = new SeekBar(this);
         compressionSeekBar.setMax(9);
-        compressionSeekBar.setProgress(1);
+        int savedCompressionLevel =
+                getSharedPreferences(
+                        FloatingOverlayService.PREFS_NAME,
+                        MODE_PRIVATE
+                ).getInt(
+                        FloatingOverlayService.KEY_COMPRESSION_LEVEL, 1);
+
+        savedCompressionLevel =
+                Math.max(0, Math.min(9, savedCompressionLevel));
+
+        compressionSeekBar.setProgress(savedCompressionLevel);
+
+        compressionText.setText(
+                "PNG compression level: " + savedCompressionLevel);
         compressionSeekBar.setContentDescription(
                 "PNG compression level from 0 to 9");
         compressionSeekBar.setOnSeekBarChangeListener(
@@ -233,8 +242,20 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onProgressChanged(
                             SeekBar seekBar, int progress, boolean fromUser) {
+
                         compressionText.setText(
                                 "PNG compression level: " + progress);
+
+                        if (fromUser) {
+                            getSharedPreferences(
+                                    FloatingOverlayService.PREFS_NAME,
+                                    MODE_PRIVATE
+                            ).edit()
+                                    .putInt(
+                                            FloatingOverlayService.KEY_COMPRESSION_LEVEL,
+                                            progress)
+                                    .apply();
+                        }
                     }
 
                     @Override
@@ -322,7 +343,7 @@ public class MainActivity extends AppCompatActivity {
         if (!Settings.canDrawOverlays(this)) {
             statusText.append("\nFloating button: overlay permission required");
         } else {
-            showFloatingButton();
+            startFloatingOverlayService();
         }
 
         warmUserService();
@@ -383,7 +404,7 @@ public class MainActivity extends AppCompatActivity {
         overlayPermissionRequested = false;
 
         if (Settings.canDrawOverlays(this)) {
-            showFloatingButton();
+            startFloatingOverlayService();
         }
     }
 
@@ -425,170 +446,63 @@ public class MainActivity extends AppCompatActivity {
         startActivity(intent);
     }
 
-    private void showFloatingButton() {
+    private void startFloatingOverlayService() {
+
         if (!Settings.canDrawOverlays(this)) {
             requestOverlayPermission();
             return;
         }
 
-        if (floatingButton != null) {
-            return;
+        // Request notification permission once on Android 13+.
+        // The foreground service can still run if this permission
+        // is denied, although Android may show its notification
+        // only in the system's active-apps interface.
+
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(
+                        "android.permission.POST_NOTIFICATIONS")
+                != PackageManager.PERMISSION_GRANTED) {
+
+            android.content.SharedPreferences preferences =
+                    getSharedPreferences(
+                            FloatingOverlayService.PREFS_NAME,
+                            MODE_PRIVATE);
+
+            if (!preferences.getBoolean(
+                    "notification_permission_requested", false)) {
+
+                preferences.edit()
+                        .putBoolean(
+                                "notification_permission_requested", true)
+                        .apply();
+
+                requestPermissions(
+                        new String[]{
+                                "android.permission.POST_NOTIFICATIONS"
+                        },
+                        4103);
+            }
         }
 
-        windowManager =
-                (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-
-        final int size =
-                (int) (64 * getResources().getDisplayMetrics().density);
-
-        GradientDrawable background = new GradientDrawable();
-        background.setShape(GradientDrawable.OVAL);
-        background.setColor(Color.rgb(35, 35, 35));
-        background.setStroke(
-                (int) (2 * getResources().getDisplayMetrics().density),
-                Color.WHITE
-        );
-
-        android.widget.TextView button = new android.widget.TextView(this);
-        button.setText("●");
-        button.setTextColor(Color.WHITE);
-        button.setTextSize(22);
-        button.setGravity(Gravity.CENTER);
-        button.setBackground(background);
-        button.setContentDescription("Take screenshot");
-
-        floatingButton = button;
-
-        floatingButtonParams =
-                new WindowManager.LayoutParams(
-                        size,
-                        size,
-                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_SPLIT_TOUCH,
-                        PixelFormat.TRANSLUCENT
-                );
-
-        floatingButtonParams.gravity = Gravity.TOP | Gravity.START;
-        floatingButtonParams.x = 24;
-        floatingButtonParams.y = 300;
-
-        button.setOnTouchListener(new View.OnTouchListener() {
-
-            private int initialX;
-            private int initialY;
-            private float initialTouchX;
-            private float initialTouchY;
-            private boolean moved;
-
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-
-                switch (event.getActionMasked()) {
-
-                    case MotionEvent.ACTION_DOWN:
-                        initialX = floatingButtonParams.x;
-                        initialY = floatingButtonParams.y;
-                        initialTouchX = event.getRawX();
-                        initialTouchY = event.getRawY();
-                        moved = false;
-                        return true;
-
-                    case MotionEvent.ACTION_MOVE:
-                        float dx =
-                                event.getRawX() - initialTouchX;
-                        float dy =
-                                event.getRawY() - initialTouchY;
-
-                        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
-                            moved = true;
-                        }
-
-                        floatingButtonParams.x =
-                                initialX + (int) dx;
-                        floatingButtonParams.y =
-                                initialY + (int) dy;
-
-                        try {
-                            windowManager.updateViewLayout(
-                                    floatingButton,
-                                    floatingButtonParams
-                            );
-                        } catch (Exception ignored) {
-                        }
-
-                        return true;
-
-                    case MotionEvent.ACTION_UP:
-                        if (!moved) {
-                            beginCaptureTiming();
-
-                            hideFloatingButton();
-
-                            // Give WindowManager/SurfaceFlinger a chance
-                            // to commit the overlay removal before screencap.
-                            mainHandler.postDelayed(
-                                    this::startFloatingScreenshot,
-                                    50
-                            );
-                        }
-                        return true;
-
-                    case MotionEvent.ACTION_CANCEL:
-                        return true;
-
-                    default:
-                        return true;
-                }
-            }
-
-            private void startFloatingScreenshot() {
-                scheduleScreenshot();
-            }
-        });
+        Intent serviceIntent =
+                new Intent(this, FloatingOverlayService.class);
 
         try {
-            windowManager.addView(
-                    floatingButton,
-                    floatingButtonParams
-            );
+
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                startForegroundService(serviceIntent);
+            } else {
+                startService(serviceIntent);
+            }
+
         } catch (Exception e) {
-            floatingButton = null;
-            statusText.setText(
-                    "Floating button failed: "
-                            + e.getClass().getSimpleName()
-                            + ": "
-                            + e.getMessage()
-            );
-        }
-    }
 
-    private void hideFloatingButton() {
-        if (floatingButton == null || windowManager == null) {
-            return;
-        }
-
-        try {
-            windowManager.removeView(floatingButton);
-        } catch (Exception ignored) {
-        }
-    }
-
-    private void restoreFloatingButton() {
-        if (floatingButton == null) {
-            showFloatingButton();
-            return;
-        }
-
-        if (!Settings.canDrawOverlays(this)) {
-            return;
-        }
-
-        try {
-            windowManager.addView(
-                    floatingButton,
-                    floatingButtonParams
-            );
-        } catch (Exception ignored) {
+            if (statusText != null) {
+                statusText.setText(
+                        "Floating service failed: "
+                                + e.getClass().getSimpleName()
+                                + ": " + e.getMessage());
+            }
         }
     }
 
@@ -608,7 +522,7 @@ public class MainActivity extends AppCompatActivity {
             }
 
             if (Settings.canDrawOverlays(this)) {
-                showFloatingButton();
+                startFloatingOverlayService();
             }
             return;
         }
@@ -819,7 +733,7 @@ public class MainActivity extends AppCompatActivity {
                 null,
                 activeCompressionLevel,
                 report);
-        restoreFloatingButton();
+        startFloatingOverlayService();
     }
 
     private void scheduleScreenshot() {
@@ -1118,7 +1032,7 @@ public class MainActivity extends AppCompatActivity {
                         );
                     }
 
-                    restoreFloatingButton();
+                    startFloatingOverlayService();
 
                 } else {
 
@@ -1455,14 +1369,6 @@ public class MainActivity extends AppCompatActivity {
         Shizuku.removeBinderDeadListener(
                 binderDeadListener
         );
-
-        if (floatingButton != null && windowManager != null) {
-            try {
-                windowManager.removeView(floatingButton);
-            } catch (Exception ignored) {
-            }
-            floatingButton = null;
-        }
 
         super.onDestroy();
     }

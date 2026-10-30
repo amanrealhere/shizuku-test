@@ -1,0 +1,1033 @@
+package com.aman.shizukutest;
+
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.Point;
+import android.graphics.PorterDuff;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.media.MediaScannerConnection;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.ImageView;
+
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import rikka.shizuku.Shizuku;
+
+public class FloatingOverlayService extends Service {
+
+    private static final String TAG = "FloatingOverlay";
+
+    public static final String PREFS_NAME = "floating_overlay";
+    public static final String KEY_COMPRESSION_LEVEL = "compression_level";
+
+    public static final String ACTION_STOP =
+            "com.aman.shizukutest.action.STOP_OVERLAY";
+
+    private static final String SCREENSHOT_DIRECTORY =
+            "/storage/emulated/0/Pictures/Screenshot Test";
+
+    private static final String CHANNEL_ID =
+            "floating_screenshot_service";
+
+    private static final int NOTIFICATION_ID = 4101;
+    private static final int BUTTON_SIZE_DP = 48;
+    private static final int SNAP_DURATION_MS = 180;
+
+    private static final long CAPTURE_BIND_TIMEOUT_MS = 15000L;
+
+    private final Handler mainHandler =
+            new Handler(Looper.getMainLooper());
+
+    private final ExecutorService captureExecutor =
+            Executors.newSingleThreadExecutor();
+
+    private WindowManager windowManager;
+    private ImageView floatingButton;
+    private WindowManager.LayoutParams buttonParams;
+
+    private boolean overlayAdded;
+    private boolean captureInProgress;
+    private boolean capturePending;
+    private boolean userServiceBinding;
+
+    private IScreenshotUserService screenshotUserService;
+
+    /*
+     * This deliberately has a different process suffix and tag from
+     * MainActivity's UserService binding. The Activity destroys its own
+     * binding in onDestroy(); it must not destroy this background binding.
+     */
+    private final Shizuku.UserServiceArgs userServiceArgs =
+            new Shizuku.UserServiceArgs(
+                    new ComponentName(
+                            "com.aman.shizukutest",
+                            ScreenshotUserService.class.getName()
+                    )
+            )
+                    .daemon(false)
+                    .processNameSuffix("floating-screenshot")
+                    .tag("FloatingScreenshotUserService");
+
+    private final Shizuku.OnBinderReceivedListener binderReceivedListener =
+            () -> mainHandler.post(this::ensureUserServiceBound);
+
+    private final Shizuku.OnBinderDeadListener binderDeadListener =
+            () -> mainHandler.post(() -> {
+                screenshotUserService = null;
+                userServiceBinding = false;
+            });
+
+    private final ServiceConnection userServiceConnection =
+            new ServiceConnection() {
+
+                @Override
+                public void onServiceConnected(
+                        ComponentName name,
+                        IBinder binder) {
+
+                    screenshotUserService =
+                            IScreenshotUserService.Stub.asInterface(binder);
+
+                    userServiceBinding = false;
+
+                    if (capturePending) {
+                        runPendingCapture();
+                    }
+                }
+
+                @Override
+                public void onServiceDisconnected(ComponentName name) {
+
+                    screenshotUserService = null;
+                    userServiceBinding = false;
+
+                    if (capturePending) {
+                        mainHandler.postDelayed(
+                                FloatingOverlayService.this::ensureUserServiceBound,
+                                500
+                        );
+                    }
+                }
+            };
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+
+        windowManager =
+                (WindowManager) getSystemService(WINDOW_SERVICE);
+
+        createNotificationChannel();
+
+        Shizuku.addBinderReceivedListener(binderReceivedListener);
+        Shizuku.addBinderDeadListener(binderDeadListener);
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+
+        String action = intent == null ? null : intent.getAction();
+
+        if (ACTION_STOP.equals(action)) {
+            hideOverlay();
+            stopForeground(true);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        try {
+            startAsForegroundService();
+        } catch (Exception e) {
+            Log.e(TAG, "Could not enter foreground state", e);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        if (!Settings.canDrawOverlays(this)) {
+            updateNotification("Overlay permission is unavailable.");
+            hideOverlay();
+            stopForeground(true);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        showOverlay();
+        ensureUserServiceBound();
+
+        return START_STICKY;
+    }
+
+    private void startAsForegroundService() {
+
+        Notification notification =
+                buildNotification("Floating screenshot button is active.");
+
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            );
+        } else {
+            startForeground(NOTIFICATION_ID, notification);
+        }
+    }
+
+    private void createNotificationChannel() {
+
+        if (Build.VERSION.SDK_INT < 26) {
+            return;
+        }
+
+        NotificationChannel channel = new NotificationChannel(
+                CHANNEL_ID,
+                "Floating screenshot button",
+                NotificationManager.IMPORTANCE_LOW
+        );
+
+        channel.setDescription(
+                "Keeps the floating screenshot button available."
+        );
+        channel.setShowBadge(false);
+        channel.enableVibration(false);
+        channel.setSound(null, null);
+
+        NotificationManager manager =
+                getSystemService(NotificationManager.class);
+
+        if (manager != null) {
+            manager.createNotificationChannel(channel);
+        }
+    }
+
+    private PendingIntent createStopPendingIntent() {
+
+        Intent stopIntent =
+                new Intent(this, FloatingOverlayService.class);
+
+        stopIntent.setAction(ACTION_STOP);
+
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT
+                | PendingIntent.FLAG_IMMUTABLE;
+
+        if (Build.VERSION.SDK_INT >= 26) {
+            return PendingIntent.getForegroundService(
+                    this, 4102, stopIntent, flags);
+        }
+
+        return PendingIntent.getService(
+                this, 4102, stopIntent, flags);
+    }
+
+    private Notification buildNotification(String message) {
+
+        Intent openIntent = new Intent(this, MainActivity.class);
+
+        openIntent.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP
+        );
+
+        PendingIntent openPendingIntent =
+                PendingIntent.getActivity(
+                        this,
+                        4101,
+                        openIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT
+                                | PendingIntent.FLAG_IMMUTABLE
+                );
+
+        Notification.Builder builder;
+
+        if (Build.VERSION.SDK_INT >= 26) {
+            builder = new Notification.Builder(this, CHANNEL_ID);
+        } else {
+            builder = new Notification.Builder(this);
+            builder.setPriority(Notification.PRIORITY_LOW);
+        }
+
+        return builder
+                .setSmallIcon(R.drawable.ic_screenshot_camera)
+                .setContentTitle("Screenshot Test")
+                .setContentText(message)
+                .setContentIntent(openPendingIntent)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .addAction(
+                        R.drawable.ic_screenshot_camera,
+                        "Stop",
+                        createStopPendingIntent()
+                )
+                .build();
+    }
+
+    private void updateNotification(String message) {
+
+        NotificationManager manager =
+                (NotificationManager) getSystemService(
+                        NOTIFICATION_SERVICE);
+
+        if (manager != null) {
+            manager.notify(
+                    NOTIFICATION_ID,
+                    buildNotification(message)
+            );
+        }
+    }
+
+    private int dp(float value) {
+        return Math.round(
+                value * getResources().getDisplayMetrics().density);
+    }
+
+    private void getDisplaySize(Point out) {
+        windowManager.getDefaultDisplay().getRealSize(out);
+    }
+
+    private void showOverlay() {
+
+        if (!Settings.canDrawOverlays(this)
+                || captureInProgress
+                || overlayAdded) {
+            return;
+        }
+
+        if (floatingButton == null) {
+            createOverlayButton();
+        }
+
+        Point displaySize = new Point();
+        getDisplaySize(displaySize);
+
+        int buttonSize = dp(BUTTON_SIZE_DP);
+
+        android.content.SharedPreferences preferences =
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+
+        if (preferences.contains("button_x")) {
+            buttonParams.x = preferences.getInt("button_x", 0);
+            buttonParams.y = preferences.getInt("button_y", dp(120));
+        } else {
+            buttonParams.x =
+                    Math.max(0, displaySize.x - buttonSize - dp(12));
+
+            buttonParams.y =
+                    Math.max(dp(80), displaySize.y / 3);
+        }
+
+        clampPosition(displaySize);
+
+        try {
+            windowManager.addView(floatingButton, buttonParams);
+            overlayAdded = true;
+        } catch (Exception e) {
+            Log.e(TAG, "Could not add floating button", e);
+        }
+    }
+
+    private void createOverlayButton() {
+
+        GradientDrawable background = new GradientDrawable();
+        background.setShape(GradientDrawable.OVAL);
+        background.setColor(Color.rgb(103, 80, 164));
+        background.setStroke(dp(1), 0x66FFFFFF);
+
+        RippleDrawable ripple = new RippleDrawable(
+                ColorStateList.valueOf(0x66FFFFFF),
+                background,
+                null
+        );
+
+        ImageView button = new ImageView(this);
+
+        button.setImageResource(R.drawable.ic_screenshot_camera);
+        button.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
+        button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        button.setPadding(dp(12), dp(12), dp(12), dp(12));
+        button.setBackground(ripple);
+        button.setElevation(dp(7));
+        button.setAlpha(0.97f);
+        button.setContentDescription("Take screenshot");
+
+        floatingButton = button;
+
+        int windowType =
+                Build.VERSION.SDK_INT >= 26
+                        ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                        : WindowManager.LayoutParams.TYPE_PHONE;
+
+        buttonParams = new WindowManager.LayoutParams(
+                dp(BUTTON_SIZE_DP),
+                dp(BUTTON_SIZE_DP),
+                windowType,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT
+        );
+
+        buttonParams.gravity = Gravity.TOP | Gravity.START;
+
+        button.setOnTouchListener(new View.OnTouchListener() {
+
+            private int initialX;
+            private int initialY;
+            private float initialTouchX;
+            private float initialTouchY;
+            private boolean moved;
+
+            private final int touchSlop =
+                    ViewConfiguration.get(
+                            FloatingOverlayService.this
+                    ).getScaledTouchSlop();
+
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
+
+                switch (event.getActionMasked()) {
+
+                    case MotionEvent.ACTION_DOWN:
+
+                        initialX = buttonParams.x;
+                        initialY = buttonParams.y;
+
+                        initialTouchX = event.getRawX();
+                        initialTouchY = event.getRawY();
+
+                        moved = false;
+
+                        view.setPressed(true);
+
+                        view.animate()
+                                .scaleX(0.93f)
+                                .scaleY(0.93f)
+                                .setDuration(90)
+                                .start();
+
+                        return true;
+
+                    case MotionEvent.ACTION_MOVE: {
+
+                        float dx = event.getRawX() - initialTouchX;
+                        float dy = event.getRawY() - initialTouchY;
+
+                        if (!moved
+                                && (Math.abs(dx) > touchSlop
+                                || Math.abs(dy) > touchSlop)) {
+                            moved = true;
+                            view.setPressed(false);
+                        }
+
+                        if (moved) {
+
+                            buttonParams.x = initialX + Math.round(dx);
+                            buttonParams.y = initialY + Math.round(dy);
+
+                            Point displaySize = new Point();
+                            getDisplaySize(displaySize);
+                            clampPosition(displaySize);
+
+                            updateOverlayPosition();
+                        }
+
+                        return true;
+                    }
+
+                    case MotionEvent.ACTION_UP:
+
+                        view.setPressed(false);
+
+                        view.animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .setDuration(100)
+                                .start();
+
+                        if (moved) {
+                            snapToNearestEdge();
+                        } else {
+                            mainHandler.postDelayed(
+                                    FloatingOverlayService.this::performOverlayClick,
+                                    45
+                            );
+                        }
+
+                        return true;
+
+                    case MotionEvent.ACTION_CANCEL:
+
+                        view.setPressed(false);
+
+                        view.animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .setDuration(100)
+                                .start();
+
+                        if (moved) {
+                            snapToNearestEdge();
+                        }
+
+                        return true;
+
+                    default:
+                        return true;
+                }
+            }
+        });
+    }
+
+    private void clampPosition(Point displaySize) {
+
+        if (buttonParams == null) {
+            return;
+        }
+
+        int width = dp(BUTTON_SIZE_DP);
+        int height = dp(BUTTON_SIZE_DP);
+
+        buttonParams.x = Math.max(
+                0,
+                Math.min(buttonParams.x, displaySize.x - width)
+        );
+
+        buttonParams.y = Math.max(
+                0,
+                Math.min(buttonParams.y, displaySize.y - height)
+        );
+    }
+
+    private void updateOverlayPosition() {
+
+        if (!overlayAdded || floatingButton == null) {
+            return;
+        }
+
+        try {
+            windowManager.updateViewLayout(
+                    floatingButton,
+                    buttonParams
+            );
+        } catch (Exception e) {
+            Log.w(TAG, "Overlay position update failed", e);
+        }
+    }
+
+    private void snapToNearestEdge() {
+
+        if (!overlayAdded || buttonParams == null) {
+            return;
+        }
+
+        Point displaySize = new Point();
+        getDisplaySize(displaySize);
+
+        int buttonWidth = dp(BUTTON_SIZE_DP);
+
+        int targetX =
+                buttonParams.x + buttonWidth / 2 < displaySize.x / 2
+                        ? 0
+                        : displaySize.x - buttonWidth;
+
+        int startX = buttonParams.x;
+
+        ValueAnimator animator =
+                ValueAnimator.ofInt(startX, targetX);
+
+        animator.setDuration(SNAP_DURATION_MS);
+        animator.setInterpolator(new DecelerateInterpolator());
+
+        animator.addUpdateListener(animation -> {
+            buttonParams.x = (Integer) animation.getAnimatedValue();
+            updateOverlayPosition();
+        });
+
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                persistButtonPosition();
+            }
+        });
+
+        animator.start();
+    }
+
+    private void persistButtonPosition() {
+
+        if (buttonParams == null) {
+            return;
+        }
+
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .edit()
+                .putInt("button_x", buttonParams.x)
+                .putInt("button_y", buttonParams.y)
+                .apply();
+    }
+
+    private void performOverlayClick() {
+
+        if (captureInProgress || !overlayAdded) {
+            return;
+        }
+
+        if (floatingButton == null) {
+            return;
+        }
+
+        floatingButton.animate()
+                .scaleX(0.88f)
+                .scaleY(0.88f)
+                .setDuration(75)
+                .withEndAction(() -> {
+
+                    hideOverlay();
+
+                    mainHandler.postDelayed(
+                            this::startCaptureFromOverlay,
+                            100
+                    );
+                })
+                .start();
+    }
+
+    private void hideOverlay() {
+
+        if (!overlayAdded || floatingButton == null) {
+            return;
+        }
+
+        try {
+            windowManager.removeView(floatingButton);
+        } catch (Exception e) {
+            Log.w(TAG, "Could not remove floating button", e);
+        }
+
+        overlayAdded = false;
+    }
+
+    private void startCaptureFromOverlay() {
+
+        if (captureInProgress) {
+            return;
+        }
+
+        try {
+            if (!Shizuku.pingBinder()) {
+                updateNotification(
+                        "Shizuku is unavailable. Open the app to reconnect."
+                );
+                showOverlay();
+                return;
+            }
+
+            if (Shizuku.checkSelfPermission()
+                    != PackageManager.PERMISSION_GRANTED) {
+                updateNotification(
+                        "Shizuku permission is required. Open the app."
+                );
+                showOverlay();
+                return;
+            }
+
+        } catch (Exception e) {
+            updateNotification(
+                    "Could not check Shizuku permission. Open the app."
+            );
+            showOverlay();
+            return;
+        }
+
+        captureInProgress = true;
+        capturePending = true;
+
+        updateNotification("Preparing screenshot capture...");
+
+        ensureUserServiceBound();
+
+        if (screenshotUserService != null) {
+            runPendingCapture();
+        }
+
+        mainHandler.postDelayed(() -> {
+
+            if (capturePending && screenshotUserService == null) {
+
+                capturePending = false;
+                captureInProgress = false;
+
+                showOverlay();
+
+                updateNotification(
+                        "Shizuku UserService connection timed out."
+                );
+            }
+
+        }, CAPTURE_BIND_TIMEOUT_MS);
+    }
+
+    private void ensureUserServiceBound() {
+
+        if (screenshotUserService != null || userServiceBinding) {
+            return;
+        }
+
+        try {
+            if (!Shizuku.pingBinder()) {
+                return;
+            }
+
+            if (Shizuku.checkSelfPermission()
+                    != PackageManager.PERMISSION_GRANTED) {
+                return;
+            }
+
+            userServiceBinding = true;
+
+            Shizuku.bindUserService(
+                    userServiceArgs,
+                    userServiceConnection
+            );
+
+        } catch (Exception e) {
+
+            userServiceBinding = false;
+
+            Log.e(TAG, "Shizuku UserService binding failed", e);
+
+            if (capturePending) {
+
+                capturePending = false;
+                captureInProgress = false;
+
+                showOverlay();
+
+                updateNotification(
+                        "Could not connect to the screenshot service."
+                );
+            }
+        }
+    }
+
+    private void runPendingCapture() {
+
+        if (!capturePending || screenshotUserService == null) {
+            return;
+        }
+
+        capturePending = false;
+
+        final IScreenshotUserService remote =
+                screenshotUserService;
+
+        captureExecutor.execute(() -> performCapture(remote));
+    }
+
+    private void performCapture(IScreenshotUserService remote) {
+
+        final String captureId = UUID.randomUUID().toString();
+        final long createdAtMillis = System.currentTimeMillis();
+
+        final long startedNanos =
+                SystemClock.elapsedRealtimeNanos();
+
+        int compressionLevel = getSharedPreferences(
+                PREFS_NAME, MODE_PRIVATE
+        ).getInt(KEY_COMPRESSION_LEVEL, 1);
+
+        compressionLevel =
+                Math.max(0, Math.min(9, compressionLevel));
+
+        String result;
+        String screenshotPath = null;
+        String status = "FAILED";
+
+        try {
+
+            result = remote.takeScreenshotRawRgba(
+                    SCREENSHOT_DIRECTORY,
+                    compressionLevel,
+                    captureId,
+                    createdAtMillis
+            );
+
+            if (result == null) {
+                throw new IllegalStateException(
+                        "Screenshot service returned null");
+            }
+
+            if (result.startsWith("SUCCESS\n")) {
+
+                status = "SUCCESS";
+
+                String capturePath =
+                        reportValue(result, "CAPTURE_PATH");
+
+                String timestamp =
+                        reportValue(result, "CAPTURE_TIMESTAMP");
+
+                String packageName =
+                        reportValue(result, "PACKAGE_NAME");
+
+                String activityName =
+                        reportValue(result, "ACTIVITY_NAME");
+
+                String captureDateTime =
+                        reportValue(result, "CAPTURE_DATETIME");
+
+                screenshotPath = capturePath;
+
+                if (capturePath != null
+                        && timestamp != null
+                        && packageName != null
+                        && activityName != null
+                        && captureDateTime != null) {
+
+                    try {
+
+                        String appLabel =
+                                resolveApplicationLabel(packageName);
+
+                        String renameResult =
+                                remote.renameScreenshot(
+                                        capturePath,
+                                        timestamp,
+                                        appLabel,
+                                        packageName,
+                                        activityName,
+                                        captureDateTime
+                                );
+
+                        if (renameResult != null
+                                && renameResult.startsWith("RENAME_SUCCESS\n")) {
+
+                            String finalPath =
+                                    reportValue(renameResult, "FINAL_PATH");
+
+                            if (finalPath != null && !finalPath.isEmpty()) {
+                                screenshotPath = finalPath;
+                            }
+
+                            result += "\n" + renameResult;
+
+                        } else {
+
+                            result += "\nFilename warning: "
+                                    + (renameResult == null
+                                    ? "rename returned null"
+                                    : renameResult);
+                        }
+
+                    } catch (Exception e) {
+
+                        result += "\nFilename warning: "
+                                + e.getClass().getSimpleName()
+                                + ": " + e.getMessage();
+                    }
+
+                } else {
+
+                    result += "\nFilename warning: capture details were incomplete.";
+                }
+
+            } else {
+
+                status = result.startsWith("RAW_CAPTURE_INTERRUPTED")
+                        ? "INTERRUPTED" : "FAILED";
+            }
+
+        } catch (Exception e) {
+
+            status = "FAILED";
+
+            result = "FLOATING_CAPTURE_FAILED\n"
+                    + e.getClass().getSimpleName()
+                    + ": " + e.getMessage();
+        }
+
+        long durationNanos =
+                SystemClock.elapsedRealtimeNanos() - startedNanos;
+
+        String report =
+                "===== FLOATING SCREENSHOT REPORT =====\n"
+                        + "Capture ID: " + captureId + "\n"
+                        + "Created: " + createdAtMillis + "\n"
+                        + "Source: Floating overlay\n"
+                        + "Status: " + status + "\n"
+                        + "Screenshot: "
+                        + (screenshotPath == null
+                        ? "unavailable" : screenshotPath) + "\n"
+                        + "Compression level: " + compressionLevel + "\n"
+                        + "Floating capture duration: "
+                        + String.format(
+                                Locale.US,
+                                "%.3f",
+                                durationNanos / 1_000_000.0
+                        ) + " ms\n\n"
+                        + "USER SERVICE RESULT\n"
+                        + result
+                        + "\n======================================";
+
+        try {
+
+            String saveResult = remote.saveCaptureReport(
+                    captureId,
+                    createdAtMillis,
+                    status,
+                    screenshotPath,
+                    compressionLevel,
+                    report
+            );
+
+            if (saveResult == null
+                    || !saveResult.startsWith("REPORT_SAVE_SUCCESS")) {
+                Log.e(TAG, "Capture report save failed: " + saveResult);
+            }
+
+        } catch (Exception e) {
+            Log.e(TAG, "Could not save floating capture report", e);
+        }
+
+        final String finalStatus = status;
+        final String finalPath = screenshotPath;
+
+        if ("SUCCESS".equals(finalStatus) && finalPath != null) {
+
+            MediaScannerConnection.scanFile(
+                    this,
+                    new String[]{finalPath},
+                    new String[]{"image/png"},
+                    null
+            );
+        }
+
+        mainHandler.post(() -> {
+
+            captureInProgress = false;
+
+            showOverlay();
+
+            updateNotification(
+                    "SUCCESS".equals(finalStatus)
+                            ? "Screenshot saved."
+                            : "Screenshot failed. Open the app for details."
+            );
+        });
+    }
+
+    private String resolveApplicationLabel(String packageName) {
+
+        if (packageName == null || packageName.trim().isEmpty()) {
+            return "unknown";
+        }
+
+        try {
+
+            android.content.pm.ApplicationInfo info =
+                    getPackageManager().getApplicationInfo(packageName, 0);
+
+            CharSequence label =
+                    getPackageManager().getApplicationLabel(info);
+
+            if (label != null && !label.toString().trim().isEmpty()) {
+                return label.toString();
+            }
+
+        } catch (Exception ignored) {
+        }
+
+        return packageName;
+    }
+
+    private static String reportValue(String report, String key) {
+
+        if (report == null || key == null) {
+            return null;
+        }
+
+        String prefix = key + "=";
+
+        for (String line : report.split("\\n")) {
+
+            if (line.startsWith(prefix)) {
+                return line.substring(prefix.length()).trim();
+            }
+        }
+
+        return null;
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // Keep the foreground service alive when its Activity task
+        // is dismissed from the Recent Apps screen.
+        super.onTaskRemoved(rootIntent);
+    }
+
+    @Override
+    public void onDestroy() {
+
+        mainHandler.removeCallbacksAndMessages(null);
+
+        hideOverlay();
+
+        Shizuku.removeBinderReceivedListener(binderReceivedListener);
+        Shizuku.removeBinderDeadListener(binderDeadListener);
+
+        try {
+
+            if (userServiceBinding || screenshotUserService != null) {
+
+                Shizuku.unbindUserService(
+                        userServiceArgs,
+                        userServiceConnection,
+                        true
+                );
+            }
+
+        } catch (Exception e) {
+            Log.w(TAG, "UserService unbind failed", e);
+        }
+
+        screenshotUserService = null;
+
+        captureExecutor.shutdownNow();
+
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+}
