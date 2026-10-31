@@ -60,6 +60,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean screenshotPending;
     private boolean userServiceBinding;
     private boolean overlayPermissionRequested;
+    private boolean allFilesPromptShown;
 
     private volatile long screenshotStartNanos;
     private volatile long scheduleStartNanos;
@@ -337,6 +338,7 @@ public class MainActivity extends AppCompatActivity {
         layout.addView(exiv2TestButton);
 
         setContentView(layout);
+        mainHandler.post(this::requestAllFilesAccess);
 
         updateStatus();
 
@@ -397,11 +399,83 @@ public class MainActivity extends AppCompatActivity {
         return path;
     }
 
+    private void requestAllFilesAccess() {
+        if (android.os.Build.VERSION.SDK_INT < 30
+                || ReportStorage.hasDirectStorageAccess()
+                || allFilesPromptShown) {
+            return;
+        }
+
+        allFilesPromptShown = true;
+
+        new AlertDialog.Builder(this)
+                .setTitle("Allow report storage fallback")
+                .setMessage(
+                        "Screenshot Test normally uses Shizuku to save reports "
+                        + "and logs. Allow all-files access so the app can still "
+                        + "save and read reports when Shizuku is unavailable? "
+                        + "This permission does not enable screenshots without Shizuku.")
+                .setPositiveButton("Grant access", (dialog, which) -> {
+                    try {
+                        Intent intent = new Intent(
+                                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                Uri.parse("package:" + getPackageName()));
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        Intent intent = new Intent(
+                                Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
+                        startActivity(intent);
+                    }
+                })
+                .setNegativeButton("Not now", null)
+                .show();
+    }
+
+    private void loadLatestSavedReport() {
+        final IScreenshotUserService service = screenshotUserService;
+
+        new Thread(() -> {
+            try {
+                JSONArray reports = ReportStorage.listReports(service);
+
+                if (reports.length() == 0) {
+                    return;
+                }
+
+                JSONObject latest = reports.getJSONObject(0);
+                String reportText = latest.optString(
+                        "reportText", "The latest report has no text.");
+
+                mainHandler.post(() -> {
+                    if (captureText == null) {
+                        return;
+                    }
+
+                    String current = captureText.getText().toString();
+                    if (!current.startsWith("Screenshot: capturing")) {
+                        captureText.setText(reportText);
+                    }
+                });
+
+            } catch (Exception e) {
+                android.util.Log.w(
+                        "ScreenshotTest",
+                        "Could not reload latest saved report: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    private void LogReportStorageFallback(String result) {
+        android.util.Log.w("ScreenshotTest", result);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
 
         overlayPermissionRequested = false;
+
+        loadLatestSavedReport();
 
         if (Settings.canDrawOverlays(this)) {
             startFloatingOverlayService();
@@ -584,6 +658,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (legacyMigrationComplete) {
+            loadLatestSavedReport();
+
             if (screenshotPending) {
                 screenshotPending = false;
                 runScreenshot();
@@ -637,6 +713,8 @@ public class MainActivity extends AppCompatActivity {
                             "ScreenshotTest",
                             "Legacy history migration failed: " + finalResult);
                 }
+
+                loadLatestSavedReport();
 
                 if (screenshotPending && screenshotUserService != null) {
                     screenshotPending = false;
@@ -1063,41 +1141,40 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        activeReportSaved = true;
         final IScreenshotUserService service = screenshotUserService;
 
-        if (service == null) {
-            captureText.append(
-                    "\n\nWARNING: Shizuku UserService unavailable; "
-                            + "this report could not be persisted.");
-            return;
-        }
-
-        activeReportSaved = true;
-
         new Thread(() -> {
-            String result;
-
             try {
-                result = service.saveCaptureReport(
+                String result = ReportStorage.saveReport(
+                        service,
                         captureId,
                         createdAtMillis,
                         status,
                         screenshotPath,
                         compressionLevel,
-                        reportText);
+                        reportText,
+                        "MainActivity");
+
+                if (result == null
+                        || !result.startsWith("REPORT_SAVE_SUCCESS")) {
+                    throw new IOException(
+                            result == null ? "Storage returned null" : result);
+                }
+
+                if (result.startsWith("REPORT_SAVE_SUCCESS_FALLBACK")) {
+                    LogReportStorageFallback(result);
+                }
 
             } catch (Exception e) {
-                result = "REPORT_SAVE_FAILED\n"
-                        + e.getClass().getSimpleName() + ": " + e.getMessage();
-            }
-
-            if (result == null || !result.startsWith("REPORT_SAVE_SUCCESS")) {
-                final String failure = result;
+                final String failure = e.getClass().getSimpleName()
+                        + ": " + e.getMessage();
 
                 mainHandler.post(() -> {
                     if (captureId.equals(activeCaptureId)) {
+                        activeReportSaved = false;
                         captureText.append(
-                                "\n\nWARNING: Shizuku could not save the report:\n"
+                                "\n\nWARNING: Report persistence failed:\n"
                                         + failure);
                     }
                 });
@@ -1106,20 +1183,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showReportsDialog() {
-        final IScreenshotUserService service = screenshotUserService;
-
-        if (service == null) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Reports unavailable")
-                    .setMessage(
-                            "Connect to Shizuku and wait for the UserService to start.")
-                    .setPositiveButton("OK", null)
-                    .show();
-
-            warmUserService();
-            return;
-        }
-
         if (legacyMigrationInProgress) {
             new AlertDialog.Builder(this)
                     .setTitle("Migration in progress")
@@ -1129,11 +1192,11 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        final IScreenshotUserService service = screenshotUserService;
+
         new Thread(() -> {
             try {
-                String json = service.listCaptureReports();
-                JSONArray array = new JSONArray(json);
-
+                JSONArray array = ReportStorage.listReports(service);
                 List<JSONObject> reports = new ArrayList<>();
 
                 for (int i = 0; i < array.length(); i++) {
@@ -1148,7 +1211,9 @@ public class MainActivity extends AppCompatActivity {
                                 .setTitle("Could not load reports")
                                 .setMessage(
                                         e.getClass().getSimpleName()
-                                                + ": " + e.getMessage())
+                                                + ": " + e.getMessage()
+                                                + "\n\nIf Shizuku is unavailable, grant "
+                                                + "all-files access to use direct storage.")
                                 .setPositiveButton("OK", null)
                                 .show());
             }
@@ -1223,25 +1288,16 @@ public class MainActivity extends AppCompatActivity {
     private void runLogExport(boolean allLogs) {
         final IScreenshotUserService service = screenshotUserService;
 
-        if (service == null) {
-            showExportError(
-                    allLogs ? "Export All Logs" : "Export All Reports",
-                    new IOException("Shizuku UserService is unavailable"));
-            return;
-        }
-
         final String operation =
                 allLogs ? "Export All Logs" : "Export All Reports";
 
         new Thread(() -> {
             try {
-                String result = allLogs
-                        ? service.exportAllLogs()
-                        : service.exportAllReports();
+                String result = ReportStorage.export(service, allLogs);
 
                 if (result == null || !result.startsWith("EXPORT_SUCCESS")) {
                     throw new IOException(
-                            result == null ? "Service returned null" : result);
+                            result == null ? "Storage returned null" : result);
                 }
 
                 String path = reportValue(result, "PATH");

@@ -1,0 +1,235 @@
+package com.aman.shizukutest;
+
+import android.os.Environment;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.UUID;
+
+public final class ReportStorage {
+
+    private static boolean listFallbackEventRecorded;
+
+    public static final String ROOT =
+            "/storage/emulated/0/Pictures/Screenshot Test";
+
+    private ReportStorage() {
+    }
+
+    public static boolean hasDirectStorageAccess() {
+        return android.os.Build.VERSION.SDK_INT >= 30
+                && Environment.isExternalStorageManager();
+    }
+
+    private static CaptureReportStore directStore() throws Exception {
+        if (!hasDirectStorageAccess()) {
+            throw new IOException(
+                    "All-files access has not been granted");
+        }
+
+        return new CaptureReportStore(new File(ROOT));
+    }
+
+    public static synchronized String saveReport(
+            IScreenshotUserService remote,
+            String captureId,
+            long createdAtMillis,
+            String status,
+            String screenshotPath,
+            int compressionLevel,
+            String reportText,
+            String source) throws Exception {
+
+        String shizukuFailure = null;
+
+        if (remote != null) {
+            try {
+                String result = remote.saveCaptureReport(
+                        captureId,
+                        createdAtMillis,
+                        status,
+                        screenshotPath,
+                        compressionLevel,
+                        reportText);
+
+                if (result != null
+                        && result.startsWith("REPORT_SAVE_SUCCESS")) {
+                    return result;
+                }
+
+                shizukuFailure = result == null
+                        ? "Shizuku returned null"
+                        : result;
+
+            } catch (Exception e) {
+                shizukuFailure = e.getClass().getSimpleName()
+                        + ": " + e.getMessage();
+            }
+        } else {
+            shizukuFailure = "Shizuku UserService unavailable";
+        }
+
+        CaptureReportStore store = directStore();
+
+        JSONObject existing = store.getReport(captureId);
+
+        if (existing == null) {
+            store.saveReport(
+                    captureId,
+                    createdAtMillis,
+                    status,
+                    screenshotPath,
+                    compressionLevel,
+                    reportText);
+        }
+
+        String sourceName = source == null ? "unknown" : source;
+        String fallbackReason;
+
+        int reasonSeparator = sourceName.indexOf(':');
+
+        if (remote != null) {
+            fallbackReason = "SHIZUKU_REPORT_SAVE_FAILED";
+        } else if (reasonSeparator >= 0) {
+            fallbackReason = sourceName.substring(reasonSeparator + 1);
+            sourceName = sourceName.substring(0, reasonSeparator);
+        } else {
+            fallbackReason = "SHIZUKU_UNAVAILABLE";
+        }
+
+        JSONObject details = new JSONObject();
+        details.put("source", sourceName);
+        details.put("reason", fallbackReason);
+        details.put("shizukuResult", shizukuFailure);
+        details.put("existingReport", existing != null);
+
+        store.appendEvent(
+                captureId,
+                "REPORT_STORAGE_FALLBACK",
+                details.toString());
+
+        return "REPORT_SAVE_SUCCESS_FALLBACK\n"
+                + "Reason: " + shizukuFailure
+                + "\nExisting report preserved: " + (existing != null);
+    }
+
+    public static synchronized JSONArray listReports(
+            IScreenshotUserService remote) throws Exception {
+
+        String shizukuFailure = null;
+
+        if (remote != null) {
+            try {
+                String result = remote.listCaptureReports();
+
+                if (result != null && result.trim().startsWith("[")) {
+                    return new JSONArray(result);
+                }
+
+                shizukuFailure = result == null
+                        ? "Shizuku returned null"
+                        : result;
+
+            } catch (Exception e) {
+                shizukuFailure = e.getClass().getSimpleName()
+                        + ": " + e.getMessage();
+            }
+        } else {
+            shizukuFailure = "Shizuku UserService unavailable";
+        }
+
+        CaptureReportStore store = directStore();
+
+        if (!listFallbackEventRecorded) {
+            store.appendEvent(
+                    null,
+                    "REPORT_LIST_STORAGE_FALLBACK",
+                    shizukuFailure);
+            listFallbackEventRecorded = true;
+        }
+
+        JSONArray array = new JSONArray();
+
+        for (JSONObject report : store.listReports()) {
+            array.put(report);
+        }
+
+        return array;
+    }
+
+    public static synchronized String export(
+            IScreenshotUserService remote,
+            boolean allLogs) throws Exception {
+
+        String operation = allLogs
+                ? "Export All Logs" : "Export All Reports";
+
+        String shizukuFailure = null;
+
+        if (remote != null) {
+            try {
+                String result = allLogs
+                        ? remote.exportAllLogs()
+                        : remote.exportAllReports();
+
+                if (result != null && result.startsWith("EXPORT_SUCCESS")) {
+                    return result;
+                }
+
+                shizukuFailure = result == null
+                        ? "Shizuku returned null"
+                        : result;
+
+            } catch (Exception e) {
+                shizukuFailure = e.getClass().getSimpleName()
+                        + ": " + e.getMessage();
+            }
+        } else {
+            shizukuFailure = "Shizuku UserService unavailable";
+        }
+
+        CaptureReportStore store = directStore();
+
+        store.appendEvent(
+                null,
+                "REPORT_EXPORT_STORAGE_FALLBACK",
+                operation + ": " + shizukuFailure);
+
+        String content;
+
+        if (allLogs) {
+            content =
+                    "SCREENSHOT TEST — COMPLETE DIAGNOSTIC LOG\n"
+                    + "Exported: " + System.currentTimeMillis() + "\n"
+                    + "========================================\n\n"
+                    + "DIAGNOSTIC EVENTS\n"
+                    + "----------------------------------------\n"
+                    + store.readAllDiagnosticEvents()
+                    + "\n\nALL CAPTURE REPORTS\n"
+                    + "========================================\n"
+                    + store.buildAllReportsLog();
+        } else {
+            content = store.buildAllReportsLog();
+        }
+
+        String timestamp = new SimpleDateFormat(
+                "yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
+
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+
+        String filename = (allLogs ? "All_Logs_" : "All_Reports_")
+                + timestamp + "_" + suffix + ".log";
+
+        File output = store.exportTextFile(filename, content);
+
+        return "EXPORT_SUCCESS_FALLBACK\nPATH="
+                + output.getAbsolutePath()
+                + "\nReason: " + shizukuFailure;
+    }
+}

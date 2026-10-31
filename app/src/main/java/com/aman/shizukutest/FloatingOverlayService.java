@@ -644,26 +644,32 @@ public class FloatingOverlayService extends Service {
 
         try {
             if (!Shizuku.pingBinder()) {
+                persistPreCaptureFailure(
+                        "SHIZUKU_UNAVAILABLE",
+                        "Shizuku binder is unavailable.");
                 updateNotification(
-                        "Shizuku is unavailable. Open the app to reconnect."
-                );
+                        "Shizuku is unavailable. Report saved if storage access is allowed.");
                 showOverlay();
                 return;
             }
 
             if (Shizuku.checkSelfPermission()
                     != PackageManager.PERMISSION_GRANTED) {
+                persistPreCaptureFailure(
+                        "SHIZUKU_PERMISSION_MISSING",
+                        "Shizuku permission has not been granted.");
                 updateNotification(
-                        "Shizuku permission is required. Open the app."
-                );
+                        "Shizuku permission is required. Open the app.");
                 showOverlay();
                 return;
             }
 
         } catch (Exception e) {
+            persistPreCaptureFailure(
+                    "SHIZUKU_PERMISSION_CHECK_FAILED",
+                    e.getClass().getSimpleName() + ": " + e.getMessage());
             updateNotification(
-                    "Could not check Shizuku permission. Open the app."
-            );
+                    "Could not check Shizuku permission. Open the app.");
             showOverlay();
             return;
         }
@@ -686,11 +692,15 @@ public class FloatingOverlayService extends Service {
                 capturePending = false;
                 captureInProgress = false;
 
+                persistPreCaptureFailure(
+                        "USER_SERVICE_BIND_TIMEOUT",
+                        "Shizuku UserService did not connect within "
+                                + CAPTURE_BIND_TIMEOUT_MS + " ms.");
+
                 showOverlay();
 
                 updateNotification(
-                        "Shizuku UserService connection timed out."
-                );
+                        "Shizuku UserService connection timed out.");
             }
 
         }, CAPTURE_BIND_TIMEOUT_MS);
@@ -730,11 +740,14 @@ public class FloatingOverlayService extends Service {
                 capturePending = false;
                 captureInProgress = false;
 
+                persistPreCaptureFailure(
+                        "USER_SERVICE_BIND_FAILED",
+                        e.getClass().getSimpleName() + ": " + e.getMessage());
+
                 showOverlay();
 
                 updateNotification(
-                        "Could not connect to the screenshot service."
-                );
+                        "Could not connect to the screenshot service.");
             }
         }
     }
@@ -751,6 +764,53 @@ public class FloatingOverlayService extends Service {
                 screenshotUserService;
 
         captureExecutor.execute(() -> performCapture(remote));
+    }
+
+
+    private void persistPreCaptureFailure(
+            String reasonCode,
+            String reason) {
+
+        final String captureId = UUID.randomUUID().toString();
+        final long createdAtMillis = System.currentTimeMillis();
+
+        final int compressionLevel = Math.max(0, Math.min(9,
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                        .getInt(KEY_COMPRESSION_LEVEL, 1)));
+
+        final String report =
+                "===== FLOATING SCREENSHOT REPORT =====\n"
+                + "Capture ID: " + captureId + "\n"
+                + "Created: " + createdAtMillis + "\n"
+                + "Source: Floating overlay\n"
+                + "Status: FAILED\n"
+                + "Screenshot: unavailable\n"
+                + "Compression level: " + compressionLevel + "\n"
+                + "Failure reason: " + reasonCode + "\n"
+                + "Details: " + reason + "\n"
+                + "Screenshot was not attempted because the Shizuku "
+                + "UserService was unavailable.\n"
+                + "======================================";
+
+        captureExecutor.execute(() -> {
+            try {
+                String result = ReportStorage.saveReport(
+                        null,
+                        captureId,
+                        createdAtMillis,
+                        "FAILED",
+                        null,
+                        compressionLevel,
+                        report,
+                        "FloatingOverlay:" + reasonCode);
+
+                Log.i(TAG, "Pre-capture failure report: " + result);
+
+            } catch (Exception e) {
+                Log.e(TAG,
+                        "Could not persist pre-capture failure report", e);
+            }
+        });
     }
 
     private void performCapture(IScreenshotUserService remote) {
@@ -900,19 +960,17 @@ public class FloatingOverlayService extends Service {
 
         try {
 
-            String saveResult = remote.saveCaptureReport(
+            String saveResult = ReportStorage.saveReport(
+                    remote,
                     captureId,
                     createdAtMillis,
                     status,
                     screenshotPath,
                     compressionLevel,
-                    report
-            );
+                    report,
+                    "FloatingOverlay");
 
-            if (saveResult == null
-                    || !saveResult.startsWith("REPORT_SAVE_SUCCESS")) {
-                Log.e(TAG, "Capture report save failed: " + saveResult);
-            }
+            Log.i(TAG, "Floating capture report save: " + saveResult);
 
         } catch (Exception e) {
             Log.e(TAG, "Could not save floating capture report", e);
