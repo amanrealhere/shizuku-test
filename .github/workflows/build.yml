@@ -1,10 +1,39 @@
 name: Build APK
 
+permissions:
+  contents: write
+
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
+    inputs:
+      release_name:
+        description: "GitHub Release title"
+        required: true
+        type: string
+      tag_name:
+        description: "Unique Git tag for this release"
+        required: true
+        type: string
+      release_notes:
+        description: "Full release notes"
+        required: true
+        type: string
+      asset_name:
+        description: "Unique APK asset filename (must end in .apk)"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark this release as a pre-release"
+        required: true
+        type: boolean
+      make_latest:
+        description: "GitHub latest-release designation"
+        required: true
+        type: choice
+        options:
+          - "true"
+          - "false"
+          - "legacy"
 
 jobs:
   build:
@@ -210,8 +239,34 @@ jobs:
         run: |
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'lib/arm64-v8a/libmetadata_bridge.so'
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Prepare uniquely named APK
+        id: release_asset
+        shell: bash
+        env:
+          ASSET_NAME: ${{ inputs.asset_name }}
+        run: |
+          if [[ ! "$ASSET_NAME" =~ ^[A-Za-z0-9._-]+[.]apk$ ]]; then
+            echo "Invalid APK filename. Use letters, numbers, dots, underscores and hyphens, ending in .apk."
+            exit 1
+          fi
+
+          ASSET_PATH="$RUNNER_TEMP/$ASSET_NAME"
+          cp app/build/outputs/apk/debug/app-debug.apk "$ASSET_PATH"
+          test -s "$ASSET_PATH"
+
+          echo "asset_path=$ASSET_PATH" >> "$GITHUB_OUTPUT"
+          echo "Prepared release asset: $ASSET_NAME"
+          ls -lh "$ASSET_PATH"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: shizuku-test-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          tag_name: ${{ inputs.tag_name }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ inputs.release_name }}
+          body: ${{ inputs.release_notes }}
+          files: ${{ steps.release_asset.outputs.asset_path }}
+          prerelease: ${{ inputs.prerelease }}
+          make_latest: ${{ inputs.make_latest }}
+          overwrite_files: true
+          fail_on_unmatched_files: true
