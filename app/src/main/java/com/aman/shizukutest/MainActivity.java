@@ -5,12 +5,15 @@ import android.content.ClipboardManager;
 import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.IntentFilter;
+import android.content.BroadcastReceiver;
 import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -71,6 +74,27 @@ public class MainActivity extends AppCompatActivity {
 
     private final Handler mainHandler =
             new Handler(Looper.getMainLooper());
+
+    private boolean floatingReportReceiverRegistered;
+
+    private final BroadcastReceiver floatingReportReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    String report = intent.getStringExtra(
+                            FloatingOverlayService.EXTRA_REPORT_TEXT);
+
+                    if (report == null || captureText == null) {
+                        return;
+                    }
+
+                    String current = captureText.getText().toString();
+
+                    if (!current.startsWith("Screenshot: capturing")) {
+                        captureText.setText(report);
+                    }
+                }
+            };
 
     private IScreenshotUserService screenshotUserService;
     private CaptureReportStore legacyReportStore;
@@ -467,6 +491,36 @@ public class MainActivity extends AppCompatActivity {
 
     private void LogReportStorageFallback(String result) {
         android.util.Log.w("ScreenshotTest", result);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+
+        IntentFilter filter = new IntentFilter(
+                FloatingOverlayService.ACTION_REPORT_UPDATED);
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(
+                    floatingReportReceiver,
+                    filter,
+                    Context.RECEIVER_NOT_EXPORTED
+            );
+        } else {
+            registerReceiver(floatingReportReceiver, filter);
+        }
+
+        floatingReportReceiverRegistered = true;
+    }
+
+    @Override
+    protected void onStop() {
+        if (floatingReportReceiverRegistered) {
+            unregisterReceiver(floatingReportReceiver);
+            floatingReportReceiverRegistered = false;
+        }
+
+        super.onStop();
     }
 
     @Override

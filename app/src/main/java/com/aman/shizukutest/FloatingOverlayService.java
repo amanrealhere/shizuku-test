@@ -35,6 +35,7 @@ import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.ImageView;
+import android.widget.Toast;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -52,6 +53,11 @@ public class FloatingOverlayService extends Service {
 
     public static final String ACTION_STOP =
             "com.aman.shizukutest.action.STOP_OVERLAY";
+
+    public static final String ACTION_REPORT_UPDATED =
+            "com.aman.shizukutest.action.REPORT_UPDATED";
+
+    public static final String EXTRA_REPORT_TEXT = "report_text";
 
     private static final String SCREENSHOT_DIRECTORY =
             "/storage/emulated/0/Pictures/Screenshot Test";
@@ -768,6 +774,23 @@ public class FloatingOverlayService extends Service {
     }
 
 
+    private void publishReportUpdate(String report) {
+        Intent updateIntent = new Intent(ACTION_REPORT_UPDATED);
+        updateIntent.setPackage(getPackageName());
+        updateIntent.putExtra(EXTRA_REPORT_TEXT, report);
+        sendBroadcast(updateIntent);
+    }
+
+    private void showScreenshotFailureToast() {
+        mainHandler.post(() ->
+                Toast.makeText(
+                        getApplicationContext(),
+                        "Screenshot could not be taken",
+                        Toast.LENGTH_SHORT
+                ).show()
+        );
+    }
+
     private void persistPreCaptureFailure(
             String reasonCode,
             String reason) {
@@ -793,6 +816,8 @@ public class FloatingOverlayService extends Service {
                 + "UserService was unavailable.\n"
                 + "======================================";
 
+        showScreenshotFailureToast();
+
         captureExecutor.execute(() -> {
             try {
                 String result = ReportStorage.saveReport(
@@ -811,6 +836,8 @@ public class FloatingOverlayService extends Service {
                 Log.e(TAG,
                         "Could not persist pre-capture failure report", e);
             }
+
+            publishReportUpdate(report);
         });
     }
 
@@ -995,6 +1022,16 @@ public class FloatingOverlayService extends Service {
             captureInProgress = false;
 
             showOverlay();
+
+            publishReportUpdate(report);
+
+            if (!"SUCCESS".equals(finalStatus)) {
+                Toast.makeText(
+                        getApplicationContext(),
+                        "Screenshot could not be taken",
+                        Toast.LENGTH_SHORT
+                ).show();
+            }
 
             updateNotification(
                     "SUCCESS".equals(finalStatus)
