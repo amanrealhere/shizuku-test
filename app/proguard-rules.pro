@@ -1,1 +1,2 @@
 -keep class com.aman.shizukutest.MetadataNative { *; }
+-keep class com.aman.shizukutest.ScreenshotUserService { *; }
