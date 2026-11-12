@@ -1,6 +1,8 @@
 package com.aman.shizukutest;
 
 import android.content.ClipData;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
 import android.content.ClipboardManager;
 import android.app.AlertDialog;
 import android.content.ComponentName;
@@ -71,6 +73,14 @@ public class MainActivity extends AppCompatActivity {
 
     private final Handler mainHandler =
             new Handler(Looper.getMainLooper());
+
+    private final BroadcastReceiver reportUpdatedReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    loadLatestSavedReport();
+                }
+            };
 
     private IScreenshotUserService screenshotUserService;
     private CaptureReportStore legacyReportStore;
@@ -467,6 +477,29 @@ public class MainActivity extends AppCompatActivity {
 
     private void LogReportStorageFallback(String result) {
         android.util.Log.w("ScreenshotTest", result);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+
+        IntentFilter filter = new IntentFilter(
+                FloatingOverlayService.ACTION_REPORT_UPDATED);
+
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(
+                    reportUpdatedReceiver,
+                    filter,
+                    Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(reportUpdatedReceiver, filter);
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        unregisterReceiver(reportUpdatedReceiver);
+        super.onStop();
     }
 
     @Override

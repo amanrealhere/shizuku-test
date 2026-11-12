@@ -53,6 +53,9 @@ public class FloatingOverlayService extends Service {
     public static final String ACTION_STOP =
             "com.aman.shizukutest.action.STOP_OVERLAY";
 
+    public static final String ACTION_REPORT_UPDATED =
+            "com.aman.shizukutest.action.REPORT_UPDATED";
+
     private static final String SCREENSHOT_DIRECTORY =
             "/storage/emulated/0/Pictures/Screenshot Test";
 
@@ -976,6 +979,9 @@ public class FloatingOverlayService extends Service {
         } catch (Exception e) {
             Log.e(TAG, "Could not save floating capture report", e);
         }
+
+        sendBroadcast(new Intent(ACTION_REPORT_UPDATED)
+                .setPackage(getPackageName()));
 
         final String finalStatus = status;
         final String finalPath = screenshotPath;
