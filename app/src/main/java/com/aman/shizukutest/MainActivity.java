@@ -1461,6 +1461,18 @@ public class MainActivity extends AppCompatActivity {
         }
         int otherStatusCount = validReports.size()
                 - successCount - failedCount - interruptedCount;
+        java.util.Map<String, Integer> categoryCounts = new java.util.TreeMap<>();
+        for (JSONObject report : validReports) {
+            String category = report.optString("categoryName", "Uncategorized");
+            if (category.isEmpty()) category = "Uncategorized";
+            categoryCounts.put(category, categoryCounts.containsKey(category)
+                    ? categoryCounts.get(category) + 1 : 1);
+        }
+        StringBuilder categorySummary = new StringBuilder();
+        for (java.util.Map.Entry<String, Integer> entry : categoryCounts.entrySet()) {
+            if (categorySummary.length() > 0) categorySummary.append("   ·   ");
+            categorySummary.append(entry.getKey()).append(": ").append(entry.getValue());
+        }
 
         int padding = dp(16);
         LinearLayout content = new LinearLayout(this);
@@ -1476,7 +1488,8 @@ public class MainActivity extends AppCompatActivity {
                 + "\nMain Activity  " + mainActivityCount
                 + "     Floating Overlay  " + floatingOverlayCount
                 + "     Assistant Timer  " + assistantTimerCount
-                + "     Other / Legacy  " + otherSourceCount);
+                + "     Other / Legacy  " + otherSourceCount
+                + "\nBY CATEGORY  " + (categorySummary.length() == 0 ? "No reports yet" : categorySummary));
         summary.setTextColor(Color.rgb(220, 224, 230));
         summary.setTextSize(12);
         summary.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -1657,6 +1670,8 @@ public class MainActivity extends AppCompatActivity {
         String id = report.optString("captureId", "Unknown");
         String status = report.optString("status", "UNKNOWN");
         String source = report.optString("source", "Unknown");
+        String categoryName = report.optString("categoryName", "Uncategorized");
+        String categoryPath = report.optString("categoryPath", "");
         long created = report.optLong("createdAtMillis", 0L);
         String date = android.text.format.DateFormat.format(
                 "yyyy-MM-dd HH:mm:ss", created).toString();
@@ -1698,6 +1713,8 @@ public class MainActivity extends AppCompatActivity {
                 + "\nCREATED  " + date
                 + "\nCAPTURE  " + id
                 + "\nSTATUS   " + status
+                + "\nCATEGORY " + categoryName
+                + (categoryPath.isEmpty() ? "" : "\nDESTINATION " + categoryPath)
                 + "\nSCREENSHOT " + screenshotPath
                 + metricSummary
                 + (report.optBoolean("timerTriggered")
