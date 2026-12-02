@@ -619,11 +619,11 @@ public final class CaptureReportStore {
 
     public synchronized String buildAllDiagnosticEventsLog() throws IOException {
         if (!diagnosticEventsArchiveFile.isFile() && !diagnosticEventsFile.isFile()) {
-            return "No diagnostic events recorded.\\n";
+            return "No diagnostic events recorded.\n";
         }
         StringBuilder output = new StringBuilder();
-        output.append("DIAGNOSTIC EVENT HISTORY\\n");
-        output.append("========================\\n");
+        output.append("DIAGNOSTIC EVENT HISTORY\n");
+        output.append("========================\n");
         File[] sources = new File[]{diagnosticEventsArchiveFile, diagnosticEventsFile};
         for (File source : sources) {
             if (!source.isFile()) continue;
@@ -637,20 +637,20 @@ public final class CaptureReportStore {
                                 Long.toString(event.optLong("timestampMillis")))).append("] ")
                                 .append(event.optString("severity", "INFO")).append(" / ")
                                 .append(event.optString("category", "SYSTEM")).append(" / ")
-                                .append(event.optString("event", "UNKNOWN")).append('\\n');
+                                .append(event.optString("event", "UNKNOWN")).append('\n');
                         if (event.has("captureId") && !event.isNull("captureId")) {
                             output.append("  Capture: ").append(event.optString("captureId"))
-                                    .append('\\n');
+                                    .append('\n');
                         }
                         String details = event.optString("details", "");
                         if (!details.isEmpty()) {
                             output.append("  Details: ")
-                                    .append(details.replace("\\n", "\\n           "))
-                                    .append('\\n');
+                                    .append(details.replace("\n", "\n           "))
+                                    .append('\n');
                         }
-                        output.append('\\n');
+                        output.append('\n');
                     } catch (Exception malformed) {
-                        output.append("[MALFORMED EVENT] ").append(line).append('\\n');
+                        output.append("[MALFORMED EVENT] ").append(line).append('\n');
                     }
                 }
             }
@@ -698,7 +698,7 @@ public final class CaptureReportStore {
     public synchronized String readAllDiagnosticEvents()
             throws IOException {
         if (!diagnosticEventsArchiveFile.isFile() && !diagnosticEventsFile.isFile()) {
-            return "No diagnostic events have been recorded yet.\\n";
+            return "No diagnostic events have been recorded yet.\n";
         }
         StringBuilder output = new StringBuilder();
         File[] sources = new File[]{diagnosticEventsArchiveFile, diagnosticEventsFile};
