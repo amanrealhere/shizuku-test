@@ -34,7 +34,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     private void appendDiagnosticEventQuietly(
             String directory, String captureId, String event, String details) {
         try {
-            getReportStore(directory).appendEvent(captureId, event, details);
+            getReportStore(DEFAULT_SCREENSHOT_DIRECTORY).appendEvent(captureId, event, details);
         } catch (Throwable ignored) {
             // Diagnostics must never prevent the screenshot operation itself.
         }
@@ -49,17 +49,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     private synchronized CaptureReportStore getReportStore(
             String screenshotDirectory) throws Exception {
 
-        File requested = new File(
-                screenshotDirectory == null
-                        ? DEFAULT_SCREENSHOT_DIRECTORY
-                        : screenshotDirectory).getCanonicalFile();
-
-        File expected = new File(
-                DEFAULT_SCREENSHOT_DIRECTORY).getCanonicalFile();
-
-        if (!requested.equals(expected)) {
-            throw new IOException("Unexpected screenshot/report directory: " + requested);
-        }
+        // Reports and diagnostics always remain in the original central folder.
+        File requested = new File(DEFAULT_SCREENSHOT_DIRECTORY).getCanonicalFile();
 
         if (reportStore == null) {
             CaptureReportStore candidate =
@@ -104,7 +95,10 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             long createdAtMillis,
             String source,
             int timerDurationSeconds,
-            long timerElapsedMillis) throws RemoteException {
+            long timerElapsedMillis,
+            String categoryId,
+            String categoryName,
+            String categoryPath) throws RemoteException {
 
         Process process = null;
         File stderrFile = null;
@@ -144,7 +138,10 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                         compressionLevel,
                         source,
                         timerDurationSeconds,
-                        timerElapsedMillis);
+                        timerElapsedMillis,
+                        categoryId,
+                        categoryName,
+                        categoryPath);
 
                 store.appendEvent(captureId, "CAPTURE_STARTED",
                         "Capture attempt started; source=" + source
@@ -159,6 +156,17 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                                 + ": " + journalException.getMessage();
             }
 
+            if (directory == null || !directory.startsWith("/")
+                    || directory.contains("/../") || directory.endsWith("/..")) {
+                throw new IOException("Screenshot destination must be a valid absolute path");
+            }
+            File destinationDirectory = new File(directory).getCanonicalFile();
+            if (!destinationDirectory.isDirectory() && !destinationDirectory.mkdirs()
+                    && !destinationDirectory.isDirectory()) {
+                throw new IOException("Could not create screenshot destination: "
+                        + destinationDirectory.getAbsolutePath());
+            }
+            directory = destinationDirectory.getAbsolutePath();
             Process mkdir = new ProcessBuilder(
                     "mkdir", "-p", directory).start();
             int mkdirExit = mkdir.waitFor();
@@ -185,9 +193,19 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US)
                     .format(captureDate);
 
-            String path = directory + "/Screenshot_" + timestamp + ".png";
-            pngFile = new File(path);
-            stderrFile = new File(path + ".screencap.stderr.tmp");
+            String baseName = "Screenshot_" + timestamp;
+            int rawSuffix = 0;
+            while (true) {
+                String candidateName = baseName
+                        + (rawSuffix == 0 ? "" : "_" + rawSuffix) + ".png";
+                File candidate = new File(directory, candidateName);
+                if (candidate.createNewFile()) {
+                    pngFile = candidate;
+                    break;
+                }
+                rawSuffix++;
+            }
+            stderrFile = new File(pngFile.getAbsolutePath() + ".screencap.stderr.tmp");
 
             captureStart = SystemClock.elapsedRealtimeNanos();
             appendDiagnosticEventQuietly(directory, captureId,
