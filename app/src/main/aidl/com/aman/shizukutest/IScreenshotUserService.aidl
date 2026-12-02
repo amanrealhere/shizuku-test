@@ -33,6 +33,8 @@ interface IScreenshotUserService {
 
     String listCaptureReports() = 5;
 
+    String listDiagnosticEvents() = 10;
+
     String exportAllReports() = 6;
 
     String exportAllLogs() = 7;
