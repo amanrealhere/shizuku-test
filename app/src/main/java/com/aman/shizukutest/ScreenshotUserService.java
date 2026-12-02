@@ -86,7 +86,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             String directory,
             int compressionLevel,
             String captureId,
-            long createdAtMillis) throws RemoteException {
+            long createdAtMillis,
+            String source) throws RemoteException {
 
         Process process = null;
         File stderrFile = null;
@@ -116,7 +117,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 CaptureReportStore store = getReportStore(directory);
 
                 store.beginCapture(
-                        captureId, createdAtMillis, compressionLevel);
+                        captureId, createdAtMillis, compressionLevel, source);
 
                 store.appendEvent(
                         captureId,
