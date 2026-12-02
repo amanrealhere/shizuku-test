@@ -59,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -963,7 +964,9 @@ private fun DiagnosticsDestination(state: ScreenshotMainUiState, actions: Screen
                 Text("Recent diagnostic events", style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold)
                 Text(state.diagnosticsText.ifBlank { "No diagnostic events loaded yet." },
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        lineHeight = 18.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (state.diagnosticsText.isNotBlank()) {
                     TextButton(onClick = { actions.onCopyText("Diagnostic events", state.diagnosticsText) }) {
