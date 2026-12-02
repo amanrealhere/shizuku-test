@@ -807,6 +807,7 @@ public class MainActivity extends AppCompatActivity {
                         : "FAILED";
 
         return "===== SCREENSHOT TIMING REPORT =====\n"
+                + "Source: Main Activity\n"
                 + "File: unavailable\n"
                 + "Result: " + resultStatus + "\n\n"
                 + "MAIN APP TIMING\n"
@@ -1094,6 +1095,7 @@ public class MainActivity extends AppCompatActivity {
 
                     String report =
                             "===== SCREENSHOT TIMING REPORT =====\n"
+                                    + "Source: Main Activity\n"
                                     + "File: " + (finalPath != null ? finalPath : "unavailable") + "\n"
                                     + "Result: SUCCESS\n\n"
                                     + "MAIN APP TIMING\n"
