@@ -875,7 +875,7 @@ public class MainActivity extends AppCompatActivity {
         CaptureCategoryStore.Category selectedCategory =
                 CaptureCategoryStore.getActive(this);
         activeCaptureCategoryId = selectedCategory == null ? "" : selectedCategory.id;
-        activeCaptureCategoryName = selectedCategory == null ? "" : selectedCategory.name;
+        activeCaptureCategoryName = selectedCategory == null ? "Default" : selectedCategory.name;
         activeCaptureCategoryPath = selectedCategory == null
                 ? CaptureCategoryStore.DEFAULT_DIRECTORY : selectedCategory.path;
 
