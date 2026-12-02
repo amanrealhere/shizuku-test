@@ -1150,14 +1150,17 @@ public class FloatingOverlayService extends Service {
         final int compressionLevel = Math.max(0, Math.min(9,
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
                         .getInt(KEY_COMPRESSION_LEVEL, 1)));
+        final String categoryId = activeCaptureCategoryId;
+        final String categoryName = activeCaptureCategoryName;
+        final String categoryPath = activeCaptureCategoryPath;
 
         final String report =
                 "===== FLOATING SCREENSHOT REPORT =====\n"
                 + "Capture ID: " + captureId + "\n"
                 + "Created: " + createdAtMillis + "\n"
                 + "Source: " + source + "\n"
-                + "Category: " + (activeCaptureCategoryName.isEmpty() ? "Default" : activeCaptureCategoryName) + "\n"
-                + "Category path: " + activeCaptureCategoryPath + "\n"
+                + "Category: " + (categoryName.isEmpty() ? "Default" : categoryName) + "\n"
+                + "Category path: " + categoryPath + "\n"
                 + ("Assistant Timer".equals(source)
                 ? "Timer triggered: true\nConfigured timer duration: "
                         + timerDurationSeconds + " seconds\nTimer elapsed before capture: "
@@ -1183,9 +1186,9 @@ public class FloatingOverlayService extends Service {
                         compressionLevel,
                         report,
                         source + ":" + reasonCode,
-                        activeCaptureCategoryId,
-                        activeCaptureCategoryName,
-                        activeCaptureCategoryPath);
+                        categoryId,
+                        categoryName,
+                        categoryPath);
 
                 Log.i(TAG, "Pre-capture failure report: " + result);
 
