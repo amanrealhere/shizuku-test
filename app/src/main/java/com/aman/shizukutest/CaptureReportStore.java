@@ -813,8 +813,11 @@ public final class CaptureReportStore {
             output.append("CAPTURE ").append(report.optString("captureId")).append('\n');
             output.append("Created: ").append(report.optString("createdAtIso",
                     Long.toString(report.optLong("createdAtMillis")))).append('\n');
+            output.append("Saved: ").append(report.optString("savedAtIso",
+                    Long.toString(report.optLong("savedAtMillis")))).append('\n');
             output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\n');
             output.append("Source: ").append(report.optString("source", "Unknown")).append('\n');
+            output.append("Compression level: ").append(report.optInt("compressionLevel", 1)).append('\n');
             output.append("Screenshot: ").append(report.isNull("screenshotPath")
                     ? "Unavailable" : report.optString("screenshotPath")).append('\n');
             output.append("Timer triggered: ").append(report.optBoolean("timerTriggered"))
