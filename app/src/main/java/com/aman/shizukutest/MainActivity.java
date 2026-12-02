@@ -1265,31 +1265,145 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showCategoriesDialog() {
-        List<CaptureCategoryStore.Category> categories = CaptureCategoryStore.getAll(this);
-        String activeId = CaptureCategoryStore.getActiveId(this);
-        String[] labels = new String[categories.size() + 1];
-        labels[0] = (activeId.isEmpty() ? "✓ " : "") + "Default — " + CaptureCategoryStore.DEFAULT_DIRECTORY;
-        for (int i = 0; i < categories.size(); i++) {
-            CaptureCategoryStore.Category category = categories.get(i);
-            labels[i + 1] = (category.id.equals(activeId) ? "✓ " : "")
-                    + category.name + "\n" + category.path;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("Categories · " + categories.size() + "/30")
-                .setMessage("Active: " + (CaptureCategoryStore.getActiveName(this))
-                        + "\nDestination: " + CaptureCategoryStore.getActivePath(this))
-                .setItems(labels, (dialog, which) -> {
-                    if (which == 0) {
-                        CaptureCategoryStore.setActive(this, "");
-                        Toast.makeText(this, "Default Pictures folder selected", Toast.LENGTH_SHORT).show();
+        final List<CaptureCategoryStore.Category> categories =
+                CaptureCategoryStore.getAll(this);
+        final String activeId = CaptureCategoryStore.getActiveId(this);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(12), dp(20), dp(8));
+
+        TextView summary = new TextView(this);
+        summary.setText("ACTIVE SAVE LOCATION\n"
+                + CaptureCategoryStore.getActiveName(this) + "\n"
+                + CaptureCategoryStore.getActivePath(this)
+                + "\n\n" + categories.size() + " of "
+                + CaptureCategoryStore.MAX_CATEGORIES + " custom categories");
+        summary.setTextSize(14);
+        summary.setTextColor(Color.WHITE);
+        summary.setPadding(dp(14), dp(14), dp(14), dp(14));
+        GradientDrawable summaryBackground = new GradientDrawable();
+        summaryBackground.setColor(Color.rgb(38, 42, 48));
+        summaryBackground.setCornerRadius(dp(16));
+        summary.setBackground(summaryBackground);
+        root.addView(summary, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, dp(8), 0, dp(8));
+
+        addCategoryManagerRow(list, "Default", CaptureCategoryStore.DEFAULT_DIRECTORY,
+                activeId.isEmpty(), () -> {
+                    CaptureCategoryStore.setActive(this, "");
+                    Toast.makeText(this, "Default save location selected",
+                            Toast.LENGTH_SHORT).show();
+                    showCategoriesDialog();
+                }, null);
+
+        for (CaptureCategoryStore.Category category : categories) {
+            addCategoryManagerRow(list, category.name, category.path,
+                    category.id.equals(activeId),
+                    () -> {
+                        CaptureCategoryStore.setActive(this, category.id);
+                        Toast.makeText(this, "Saving to " + category.name,
+                                Toast.LENGTH_SHORT).show();
                         showCategoriesDialog();
-                    } else {
-                        showCategoryActions(categories.get(which - 1));
-                    }
-                })
-                .setNeutralButton("Add category", (dialog, which) -> showCategoryEditor(null))
-                .setNegativeButton("Close", null)
-                .show();
+                    },
+                    () -> showCategoryActions(category));
+        }
+
+        if (categories.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("No custom categories yet. Create one to organize screenshots by destination.");
+            empty.setTextSize(14);
+            empty.setTextColor(Color.LTGRAY);
+            empty.setPadding(dp(8), dp(18), dp(8), dp(18));
+            list.addView(empty);
+        }
+        scroll.addView(list);
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        scrollParams.topMargin = dp(8);
+        root.addView(scroll, scrollParams);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Categories and save locations")
+                .setView(root)
+                .setPositiveButton("Add category", null)
+                .setNegativeButton("Done", null)
+                .create();
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                if (CaptureCategoryStore.getAll(this).size()
+                        >= CaptureCategoryStore.MAX_CATEGORIES) {
+                    Toast.makeText(this, "You have reached the 30 category limit.",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                dialog.dismiss();
+                showCategoryEditor(null);
+            });
+            dialog.getWindow().setLayout(
+                    Math.min(getResources().getDisplayMetrics().widthPixels - dp(32), dp(520)),
+                    Math.min(getResources().getDisplayMetrics().heightPixels - dp(80), dp(680)));
+        });
+        dialog.show();
+    }
+
+    private void addCategoryManagerRow(
+            LinearLayout parent, String name, String path, boolean active,
+            Runnable onSelect, Runnable onManage) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(14), dp(10));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(active ? Color.rgb(43, 49, 57) : Color.rgb(29, 32, 37));
+        background.setCornerRadius(dp(14));
+        background.setStroke(dp(1), active ? Color.rgb(150, 180, 220)
+                : Color.rgb(65, 70, 78));
+        card.setBackground(background);
+
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        cardParams.bottomMargin = dp(8);
+        parent.addView(card, cardParams);
+
+        TextView title = new TextView(this);
+        title.setText((active ? "✓  " : "") + name + (active ? "  ·  ACTIVE" : ""));
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(16);
+        title.setTypeface(null, Typeface.BOLD);
+        card.addView(title);
+
+        TextView destination = new TextView(this);
+        destination.setText(path);
+        destination.setTextColor(Color.LTGRAY);
+        destination.setTextSize(12);
+        destination.setPadding(0, dp(4), 0, dp(8));
+        card.addView(destination);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        Button select = new Button(this);
+        select.setText(active ? "Selected" : "Use");
+        select.setEnabled(!active);
+        select.setOnClickListener(v -> onSelect.run());
+        actions.addView(select, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        if (onManage != null) {
+            Button manage = new Button(this);
+            manage.setText("Manage");
+            manage.setOnClickListener(v -> onManage.run());
+            LinearLayout.LayoutParams manageParams = new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            manageParams.leftMargin = dp(8);
+            actions.addView(manage, manageParams);
+        }
+        card.addView(actions);
     }
 
     private void showCategoryActions(CaptureCategoryStore.Category category) {
