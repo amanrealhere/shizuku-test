@@ -112,10 +112,11 @@ public final class ReportStorage {
         details.put("shizukuResult", shizukuFailure);
         details.put("existingReport", existing != null);
 
-        store.appendEvent(
-                captureId,
-                "REPORT_STORAGE_FALLBACK",
-                details.toString());
+        try {
+            store.appendEvent(captureId, "REPORT_STORAGE_FALLBACK", details.toString());
+        } catch (Exception ignored) {
+            // Report persistence has succeeded; fallback diagnostics are best-effort.
+        }
 
         return "REPORT_SAVE_SUCCESS_FALLBACK\n"
                 + "Reason: " + shizukuFailure
@@ -150,11 +151,12 @@ public final class ReportStorage {
         CaptureReportStore store = directStore();
 
         if (!listFallbackEventRecorded) {
-            store.appendEvent(
-                    null,
-                    "REPORT_LIST_STORAGE_FALLBACK",
-                    shizukuFailure);
-            listFallbackEventRecorded = true;
+            try {
+                store.appendEvent(null, "REPORT_LIST_STORAGE_FALLBACK", shizukuFailure);
+                listFallbackEventRecorded = true;
+            } catch (Exception ignored) {
+                // Listing remains available even if diagnostics cannot be appended.
+            }
         }
 
         JSONArray array = new JSONArray();
@@ -185,8 +187,12 @@ public final class ReportStorage {
 
         CaptureReportStore store = directStore();
         if (!diagnosticFallbackEventRecorded) {
-            store.appendEvent(null, "DIAGNOSTIC_LIST_STORAGE_FALLBACK", remoteFailure);
-            diagnosticFallbackEventRecorded = true;
+            try {
+                store.appendEvent(null, "DIAGNOSTIC_LIST_STORAGE_FALLBACK", remoteFailure);
+                diagnosticFallbackEventRecorded = true;
+            } catch (Exception ignored) {
+                // The diagnostic viewer can still display the readable history.
+            }
         }
         return store.buildAllDiagnosticEventsLog();
     }
@@ -224,10 +230,12 @@ public final class ReportStorage {
 
         CaptureReportStore store = directStore();
 
-        store.appendEvent(
-                null,
-                "REPORT_EXPORT_STORAGE_FALLBACK",
-                operation + ": " + shizukuFailure);
+        try {
+            store.appendEvent(null, "REPORT_EXPORT_STORAGE_FALLBACK",
+                    operation + ": " + shizukuFailure);
+        } catch (Exception ignored) {
+            // Continue with direct export if the diagnostic append itself fails.
+        }
 
         String content;
 
