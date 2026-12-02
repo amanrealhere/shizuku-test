@@ -125,9 +125,14 @@ class AssistantMenuController(
         fun dp(value: Int) = (value * density).toInt()
         val menuWidth = dp(312)
         val menuHeightEstimate = dp(390)
-        val x = (anchorX + dp(48) - menuWidth).coerceIn(
-            dp(8), (displayWidth - menuWidth - dp(8)).coerceAtLeast(dp(8))
-        )
+        val fitsToRight = anchorX + dp(48) + dp(12) + menuWidth <= displayWidth
+        val preferredX = if (fitsToRight) {
+            anchorX + dp(60)
+        } else {
+            anchorX - menuWidth - dp(12)
+        }
+        val maximumX = (displayWidth - menuWidth - dp(8)).coerceAtLeast(dp(8))
+        val x = preferredX.coerceIn(dp(8), maximumX)
         val below = anchorY + dp(60)
         val y = if (below + menuHeightEstimate < displayHeight - dp(12)) {
             below
