@@ -1120,7 +1120,8 @@ public class FloatingOverlayService extends Service {
                     SCREENSHOT_DIRECTORY,
                     compressionLevel,
                     captureId,
-                    createdAtMillis
+                    createdAtMillis,
+                    source
             );
 
             if (result == null) {
