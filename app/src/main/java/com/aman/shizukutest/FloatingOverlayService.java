@@ -70,6 +70,7 @@ public class FloatingOverlayService extends Service {
     private static final String KEY_TIMER_END = "assistant_timer_end_elapsed";
     private static final String KEY_TIMER_START = "assistant_timer_start_elapsed";
     private static final String KEY_TIMER_DURATION = "assistant_timer_duration_seconds";
+    private static final String KEY_TIMER_WALL_START = "assistant_timer_wall_start";
 
     private static final long CAPTURE_BIND_TIMEOUT_MS = 15000L;
 
@@ -707,6 +708,7 @@ public class FloatingOverlayService extends Service {
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                 .putLong(KEY_TIMER_END, assistantTimerEndElapsedRealtime)
                 .putLong(KEY_TIMER_START, assistantTimerStartedElapsedRealtime)
+                .putLong(KEY_TIMER_WALL_START, System.currentTimeMillis())
                 .putInt(KEY_TIMER_DURATION, assistantTimerDurationSeconds)
                 .apply();
 
@@ -720,9 +722,15 @@ public class FloatingOverlayService extends Service {
 
         long end = preferences.getLong(KEY_TIMER_END, 0L);
         long start = preferences.getLong(KEY_TIMER_START, 0L);
+        long wallStart = preferences.getLong(KEY_TIMER_WALL_START, 0L);
         int duration = preferences.getInt(KEY_TIMER_DURATION, 0);
 
-        if (end > SystemClock.elapsedRealtime()
+        long elapsedRealtimeDelta = SystemClock.elapsedRealtime() - start;
+        long wallClockDelta = System.currentTimeMillis() - wallStart;
+        boolean sameBoot = wallStart > 0
+                && Math.abs(wallClockDelta - elapsedRealtimeDelta) <= 60000L;
+
+        if (sameBoot && end > SystemClock.elapsedRealtime()
                 && start > 0 && duration >= 1 && duration <= 999) {
             assistantTimerEndElapsedRealtime = end;
             assistantTimerStartedElapsedRealtime = start;
@@ -752,6 +760,7 @@ public class FloatingOverlayService extends Service {
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                 .remove(KEY_TIMER_END)
                 .remove(KEY_TIMER_START)
+                .remove(KEY_TIMER_WALL_START)
                 .remove(KEY_TIMER_DURATION)
                 .apply();
     }
