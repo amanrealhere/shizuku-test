@@ -1,6 +1,8 @@
 package com.aman.shizukutest;
 
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.IntentFilter;
 import android.content.ComponentName;
 import android.content.Context;
@@ -1054,6 +1056,17 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
             }
         }).start();
     }
+    @Override public void onCopyText(String label, String text) {
+        ClipboardManager clipboard =
+                (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null) {
+            Toast.makeText(this, "Clipboard is unavailable.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, text == null ? "" : text));
+        Toast.makeText(this, label + " copied.", Toast.LENGTH_SHORT).show();
+    }
+
     @Override public void onExportReports() { exportAllReports(); }
     @Override public void onExportLogs() { exportAllLogs(); }
     @Override public void onRunNativeTests() {
