@@ -3,7 +3,7 @@
 
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#6750A4</item>
+        <item name="android:colorAccent">#315B91</item>
     </style>
 
 </resources>
