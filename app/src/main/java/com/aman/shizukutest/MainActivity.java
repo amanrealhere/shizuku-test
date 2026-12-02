@@ -38,6 +38,7 @@ import android.widget.ScrollView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -1167,6 +1168,15 @@ public class MainActivity extends AppCompatActivity {
                             report);
                     captureText.setText(report);
 
+                    String addedSuffix = reportValue(finalResult, "FILENAME_SUFFIX");
+                    if (addedSuffix != null && !addedSuffix.isEmpty()) {
+                        String finalName = finalPath == null ? "screenshot" :
+                                finalPath.substring(finalPath.lastIndexOf('/') + 1);
+                        Toast.makeText(MainActivity.this,
+                                "Filename already existed. Saved as " + finalName,
+                                Toast.LENGTH_LONG).show();
+                    }
+
                     if (finalPath != null) {
                         MediaScannerConnection.scanFile(
                                 this,
@@ -1487,7 +1497,7 @@ public class MainActivity extends AppCompatActivity {
         EditText search = new EditText(this);
         search.setSingleLine(true);
         search.setTextSize(14);
-        search.setHint("Search ID, status, source, app or report text");
+        search.setHint("Search ID, status, category, source, app or report text");
         search.setPadding(dp(12), dp(8), dp(12), dp(8));
         LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1517,8 +1527,11 @@ public class MainActivity extends AppCompatActivity {
                 String packageName = metrics == null ? "" : metrics.optString("packageName", "");
                 String screenshotPath = report.isNull("screenshotPath")
                         ? "" : report.optString("screenshotPath", "");
-                String searchable = (id + " " + status + " " + source + " "
-                        + packageName + " " + screenshotPath + " " + text).toLowerCase(Locale.US);
+                String categoryName = report.optString("categoryName", "Uncategorized");
+                String categoryPath = report.optString("categoryPath", "");
+                String searchable = (id + " " + status + " " + source + " " + categoryName
+                        + " " + categoryPath + " " + packageName + " " + screenshotPath + " " + text)
+                        .toLowerCase(Locale.US);
                 if (!query.isEmpty() && !searchable.contains(query)) continue;
 
                 long created = report.optLong("createdAtMillis", 0L);
@@ -1526,7 +1539,8 @@ public class MainActivity extends AppCompatActivity {
                 String date = android.text.format.DateFormat.format(
                         "yyyy-MM-dd HH:mm:ss", created).toString();
                 String label = status + "   •   " + source + "\n"
-                        + date + "   •   " + shortId
+                        + "Category: " + (categoryName.isEmpty() ? "Uncategorized" : categoryName)
+                        + "\n" + date + "   •   " + shortId
                         + (packageName.isEmpty() ? "" : "\n" + packageName);
                 TextView row = new TextView(this);
                 row.setText(label);
