@@ -31,6 +31,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -272,8 +273,8 @@ private fun ScreenshotMainScreen(
                         )
                     }
                 }
-                HorizontalDivider(
-                    modifier = Modifier.width(1.dp).fillMaxSize(),
+                VerticalDivider(
+                    modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
                 )
             }
