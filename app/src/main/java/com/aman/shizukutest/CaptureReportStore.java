@@ -190,6 +190,18 @@ public final class CaptureReportStore {
             String screenshotPath,
             int compressionLevel,
             String reportText) throws Exception {
+        saveReport(captureId, createdAtMillis, status, screenshotPath,
+                compressionLevel, reportText, "Unknown");
+    }
+
+    public synchronized void saveReport(
+            String captureId,
+            long createdAtMillis,
+            String status,
+            String screenshotPath,
+            int compressionLevel,
+            String reportText,
+            String source) throws Exception {
 
         if (captureId == null || !captureId.matches(
                 "[a-fA-F0-9-]{36}")) {
@@ -211,6 +223,7 @@ public final class CaptureReportStore {
         object.put("screenshotPath",
                 screenshotPath == null ? JSONObject.NULL : screenshotPath);
         object.put("compressionLevel", compressionLevel);
+        object.put("source", source == null ? "Unknown" : source);
         object.put("reportText", reportText);
 
         File temporary = new File(
@@ -368,6 +381,10 @@ public final class CaptureReportStore {
                     .append(report.optString("status"))
                     .append('\n');
 
+            output.append("SOURCE: ")
+                    .append(report.optString("source", "Unknown"))
+                    .append('\n');
+
             output.append("----------------------------------------\n");
 
             output.append(report.optString("reportText"))
@@ -453,7 +470,8 @@ public final class CaptureReportStore {
                     object.isNull("screenshotPath")
                             ? null : object.optString("screenshotPath"),
                     object.optInt("compressionLevel", 1),
-                    object.optString("reportText", ""));
+                    object.optString("reportText", ""),
+                    object.optString("source", "Legacy"));
 
             imported++;
         }
