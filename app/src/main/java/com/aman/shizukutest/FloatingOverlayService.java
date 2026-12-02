@@ -1393,6 +1393,7 @@ public class FloatingOverlayService extends Service {
         sendBroadcast(new Intent(ACTION_REPORT_UPDATED)
                 .setPackage(getPackageName()));
 
+        final String finalResult = result;
         final String finalStatus = status;
         final String finalPath = screenshotPath;
         final String finalSource = source;
