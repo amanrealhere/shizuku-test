@@ -31,6 +31,15 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     public ScreenshotUserService() {
     }
 
+    private void appendDiagnosticEventQuietly(
+            String directory, String captureId, String event, String details) {
+        try {
+            getReportStore(directory).appendEvent(captureId, event, details);
+        } catch (Exception ignored) {
+            // Diagnostics must never prevent the screenshot operation itself.
+        }
+    }
+
     private static final String DEFAULT_SCREENSHOT_DIRECTORY =
             "/storage/emulated/0/Pictures/Screenshot Test";
 
@@ -126,10 +135,12 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                         timerDurationSeconds,
                         timerElapsedMillis);
 
-                store.appendEvent(
-                        captureId,
-                        "CAPTURE_STARTED",
-                        "Capture attempt started");
+                store.appendEvent(captureId, "CAPTURE_STARTED",
+                        "Capture attempt started; source=" + source
+                                + "; compressionLevel=" + compressionLevel
+                                + ("Assistant Timer".equals(source)
+                                ? "; timerDurationSeconds=" + timerDurationSeconds
+                                    + "; timerElapsedMillis=" + timerElapsedMillis : ""));
 
             } catch (Exception journalException) {
                 journalWarning =
@@ -142,9 +153,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             int mkdirExit = mkdir.waitFor();
 
             if (mkdirExit != 0) {
+                appendDiagnosticEventQuietly(directory, captureId,
+                        "CAPTURE_DIRECTORY_FAILED", "mkdir exit code=" + mkdirExit);
                 return "RAW_RGBA_PNG_FAILED" + nl
                         + "mkdir failed: " + mkdirExit;
             }
+            appendDiagnosticEventQuietly(directory, captureId,
+                    "CAPTURE_DIRECTORY_READY", "Screenshot directory is ready");
 
             String[] foreground = getTopResumedActivity();
             String packageName = foreground[0];
@@ -164,6 +179,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             stderrFile = new File(path + ".screencap.stderr.tmp");
 
             captureStart = SystemClock.elapsedRealtimeNanos();
+            appendDiagnosticEventQuietly(directory, captureId,
+                    "CAPTURE_SCREENCAP_STARTED", "Started Android screencap process");
 
             process = new ProcessBuilder("screencap")
                     .redirectError(stderrFile)
@@ -287,6 +304,10 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             stderrFile.delete();
 
             if (captureError != null) {
+                appendDiagnosticEventQuietly(directory, captureId,
+                        "CAPTURE_SCREENCAP_FAILED", captureError
+                                + "; exitCode=" + captureExit
+                                + "; durationMs=" + ((captureEnd - captureStart) / 1_000_000.0));
                 return "RAW_CAPTURE_FAILED" + nl
                         + captureError
                         + nl + "Raw capture duration: "
@@ -295,6 +316,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             }
 
             if (captureExit != 0) {
+                appendDiagnosticEventQuietly(directory, captureId,
+                        "CAPTURE_SCREENCAP_FAILED", "exitCode=" + captureExit
+                                + "; stderr=" + errorText);
                 return "RAW_CAPTURE_FAILED" + nl
                         + "screencap exit code: " + captureExit
                         + (errorText.isEmpty()
@@ -305,11 +329,15 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             }
 
             if (rawBuffer == null) {
+                appendDiagnosticEventQuietly(directory, captureId,
+                        "CAPTURE_RAW_BUFFER_MISSING", "RGBA buffer was not created");
                 return "RAW_CAPTURE_FAILED" + nl
                         + "RGBA buffer was not created";
             }
 
             encodeStart = SystemClock.elapsedRealtimeNanos();
+            appendDiagnosticEventQuietly(directory, captureId,
+                    "CAPTURE_PNG_ENCODING_STARTED", "PNG encoding started");
 
             String encodeResult =
                     MetadataNative.nativeEncodeRawRgbaBufferToPng(
@@ -321,6 +349,11 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
             if (encodeResult == null
                     || !encodeResult.startsWith("PNG_ENCODE_SUCCESS:")) {
+                appendDiagnosticEventQuietly(directory, captureId,
+                        "CAPTURE_PNG_ENCODING_FAILED", "durationMs="
+                                + ((encodeEnd - encodeStart) / 1_000_000.0)
+                                + "; compressionLevel=" + compressionLevel
+                                + "; encoderResult=" + encodeResult);
                 if (pngFile.exists()) pngFile.delete();
 
                 return "PNG_ENCODING_FAILED" + nl
@@ -353,6 +386,11 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             if (journalWarning != null) {
                 successReport += nl + "REPORT_JOURNAL_WARNING=" + journalWarning;
             }
+            appendDiagnosticEventQuietly(directory, captureId,
+                    "CAPTURE_PNG_ENCODING_SUCCEEDED", "rawBytes=" + rawBytes
+                            + "; pngBytes=" + pngFile.length()
+                            + "; captureDurationMs=" + ((captureEnd - captureStart) / 1_000_000.0)
+                            + "; encodingDurationMs=" + ((encodeEnd - encodeStart) / 1_000_000.0));
 
             return successReport;
 
@@ -369,6 +407,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             captureEnd = SystemClock.elapsedRealtimeNanos();
             Thread.currentThread().interrupt();
 
+            appendDiagnosticEventQuietly(directory, captureId,
+                    "CAPTURE_INTERRUPTED", "Screenshot capture thread was interrupted");
             return "RAW_CAPTURE_INTERRUPTED" + nl
                     + "Screenshot capture was interrupted."
                     + nl + "Raw capture duration: "
@@ -386,6 +426,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 stderrFile.delete();
             }
 
+            appendDiagnosticEventQuietly(directory, captureId,
+                    "CAPTURE_MEMORY_FAILURE", "Direct RGBA buffer allocation failed: " + e);
             return "RAW_RGBA_PNG_FAILED" + nl
                     + "Direct RGBA buffer allocation failed: " + e;
 
@@ -399,6 +441,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 stderrFile.delete();
             }
 
+            appendDiagnosticEventQuietly(directory, captureId,
+                    "CAPTURE_UNEXPECTED_FAILURE", e.getClass().getSimpleName()
+                            + ": " + e.getMessage());
             return "RAW_RGBA_PNG_FAILED" + nl
                     + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
@@ -665,12 +710,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     reportText,
                     source);
 
-            store.appendEvent(
-                    captureId,
-                    "CAPTURE_" + status,
-                    "Report saved. Screenshot path: "
-                            + (screenshotPath == null
-                            ? "unavailable" : screenshotPath));
+            JSONObject eventDetails = new JSONObject();
+            eventDetails.put("status", status);
+            eventDetails.put("source", source == null ? "Unknown" : source);
+            eventDetails.put("screenshotPath", screenshotPath == null
+                    ? JSONObject.NULL : screenshotPath);
+            eventDetails.put("compressionLevel", compressionLevel);
+            store.appendEvent(captureId, "CAPTURE_REPORT_SAVED", eventDetails.toString());
 
             return "REPORT_SAVE_SUCCESS";
 
@@ -733,7 +779,10 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     "SCREENSHOT TEST — COMPLETE DIAGNOSTIC LOG\n"
                     + "Exported: " + System.currentTimeMillis() + "\n"
                     + "========================================\n\n"
-                    + "DIAGNOSTIC EVENTS\n"
+                    + "DIAGNOSTIC EVENTS (READABLE)\n"
+                    + "----------------------------------------\n"
+                    + store.buildAllDiagnosticEventsLog()
+                    + "\n\nDIAGNOSTIC EVENTS (RAW NDJSON)\n"
                     + "----------------------------------------\n"
                     + store.readAllDiagnosticEvents()
                     + "\n\nALL CAPTURE REPORTS\n"
