@@ -124,6 +124,8 @@ class AssistantMenuController(
                 onTimerAction = onTimerAction,
                 categories = CaptureCategoryStore.getAll(service),
                 activeCategoryId = CaptureCategoryStore.getActiveId(service),
+                maxWidthDp = ((displayWidth - dp(16)) / density).coerceAtLeast(220f),
+                maxHeightDp = ((displayHeight - dp(24)) / density).coerceAtLeast(240f),
                 onCategorySelected = onCategorySelected,
                 onDismiss = onDismiss
             )
@@ -131,8 +133,8 @@ class AssistantMenuController(
 
         val density = windowContext.resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
-        val menuWidth = dp(360)
-        val menuHeightEstimate = dp(560)
+        val menuWidth = minOf(dp(360), (displayWidth - dp(16)).coerceAtLeast(dp(220)))
+        val menuHeightEstimate = minOf(dp(560), (displayHeight - dp(24)).coerceAtLeast(dp(240)))
         val fitsToRight = anchorX + dp(48) + dp(12) + menuWidth <= displayWidth
         val preferredX = if (fitsToRight) {
             anchorX + dp(60)
@@ -222,6 +224,8 @@ private fun AssistantMenuContent(
     remainingSeconds: Int,
     categories: List<CaptureCategoryStore.Category>,
     activeCategoryId: String,
+    maxWidthDp: Float,
+    maxHeightDp: Float,
     onTimerAction: (Int) -> Unit,
     onCategorySelected: (String) -> Unit,
     onDismiss: () -> Unit
@@ -235,7 +239,7 @@ private fun AssistantMenuContent(
 
     MaterialTheme(colorScheme = AssistantColors) {
         Surface(
-            modifier = Modifier.widthIn(min = 260.dp, max = 360.dp).fillMaxWidth(),
+            modifier = Modifier.widthIn(min = minOf(260f, maxWidthDp).dp, max = maxWidthDp.dp).fillMaxWidth(),
             shape = RoundedCornerShape(30.dp),
             color = Color(0xFF191919),
             contentColor = Color(0xFFF5F5F5),
@@ -244,7 +248,7 @@ private fun AssistantMenuContent(
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)
-                    .heightIn(max = 560.dp)
+                    .heightIn(max = maxHeightDp.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
