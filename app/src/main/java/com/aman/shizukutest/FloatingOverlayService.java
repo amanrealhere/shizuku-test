@@ -95,7 +95,7 @@ public class FloatingOverlayService extends Service {
     private int assistantTimerDurationSeconds;
     private boolean pendingTimerCapture;
     private int pendingTimerDurationSeconds;
-    private long pendingTimerElapsedMillis;
+    private long pendingTimerStartedElapsedRealtime;
     private String activeCaptureSource = "Floating Overlay";
     private int activeTimerDurationSeconds;
     private long activeTimerElapsedMillis;
@@ -785,9 +785,7 @@ public class FloatingOverlayService extends Service {
         mainHandler.removeCallbacks(assistantTimerTick);
 
         final int configuredSeconds = assistantTimerDurationSeconds;
-        final long elapsedMillis = Math.max(
-                0L,
-                SystemClock.elapsedRealtime() - assistantTimerStartedElapsedRealtime);
+        final long timerStartedAt = assistantTimerStartedElapsedRealtime;
 
         clearAssistantTimerState();
 
@@ -798,14 +796,16 @@ public class FloatingOverlayService extends Service {
         if (captureInProgress) {
             pendingTimerCapture = true;
             pendingTimerDurationSeconds = configuredSeconds;
-            pendingTimerElapsedMillis = elapsedMillis;
+            pendingTimerStartedElapsedRealtime = timerStartedAt;
             return;
         }
 
         hideOverlay();
         mainHandler.postDelayed(
                 () -> startCaptureFromOverlay(
-                        "Assistant Timer", configuredSeconds, elapsedMillis),
+                        "Assistant Timer",
+                        configuredSeconds,
+                        SystemClock.elapsedRealtime() - timerStartedAt),
                 100L);
     }
 
@@ -814,15 +814,18 @@ public class FloatingOverlayService extends Service {
         if (!pendingTimerCapture || captureInProgress) return;
 
         int duration = pendingTimerDurationSeconds;
-        long elapsed = pendingTimerElapsedMillis;
+        long timerStartedAt = pendingTimerStartedElapsedRealtime;
 
         pendingTimerCapture = false;
         pendingTimerDurationSeconds = 0;
-        pendingTimerElapsedMillis = 0L;
+        pendingTimerStartedElapsedRealtime = 0L;
 
         hideOverlay();
         mainHandler.postDelayed(
-                () -> startCaptureFromOverlay("Assistant Timer", duration, elapsed),
+                () -> startCaptureFromOverlay(
+                        "Assistant Timer",
+                        duration,
+                        SystemClock.elapsedRealtime() - timerStartedAt),
                 100L);
     }
 
@@ -869,7 +872,8 @@ public class FloatingOverlayService extends Service {
             if ("Assistant Timer".equals(source)) {
                 pendingTimerCapture = true;
                 pendingTimerDurationSeconds = timerDurationSeconds;
-                pendingTimerElapsedMillis = timerElapsedMillis;
+                pendingTimerStartedElapsedRealtime =
+                        SystemClock.elapsedRealtime() - timerElapsedMillis;
             }
             return;
         }
