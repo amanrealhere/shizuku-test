@@ -173,7 +173,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
                 .getInt(FloatingOverlayService.KEY_COMPRESSION_LEVEL, 1);
         uiState.setCompressionLevel(Math.max(0, Math.min(9, savedCompressionLevel)));
-        uiState.setCaptureMessage("Ready to capture");
+        uiState.setCaptureMessage("Ready to capture", false);
         ComposeView composeView = new ComposeView(this);
         setContentView(composeView);
         ScreenshotMainUiKt.setScreenshotMainContent(composeView, uiState, this);
