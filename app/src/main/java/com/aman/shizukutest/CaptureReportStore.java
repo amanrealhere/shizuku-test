@@ -662,6 +662,54 @@ public final class CaptureReportStore {
         return output.toString();
     }
 
+
+    public synchronized String buildRecentDiagnosticEventsLog(int requestedLimit)
+            throws IOException {
+        int limit = Math.max(1, Math.min(requestedLimit, 500));
+        List<String> recent = new ArrayList<>();
+        File[] sources = new File[]{diagnosticEventsArchiveFile, diagnosticEventsFile};
+        for (File source : sources) {
+            if (!source.isFile()) continue;
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    new FileInputStream(source), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    StringBuilder block = new StringBuilder();
+                    try {
+                        JSONObject event = new JSONObject(line);
+                        block.append('[').append(event.optString("timestampIso",
+                                Long.toString(event.optLong("timestampMillis")))).append("] ")
+                                .append(event.optString("severity", "INFO")).append(" / ")
+                                .append(event.optString("category", "SYSTEM")).append(" / ")
+                                .append(event.optString("event", "UNKNOWN")).append('\\n');
+                        if (event.has("captureId") && !event.isNull("captureId")) {
+                            block.append("  Capture: ").append(event.optString("captureId")).append('\\n');
+                        }
+                        String details = event.optString("details", "");
+                        if (details.length() > 2048) {
+                            details = details.substring(0, 2048) + " ... [viewer truncated]";
+                        }
+                        if (!details.isEmpty()) block.append("  Details: ").append(details).append('\\n');
+                    } catch (Exception malformed) {
+                        block.append("[MALFORMED EVENT] ").append(line.substring(
+                                0, Math.min(line.length(), 2048))).append('\\n');
+                    }
+                    recent.add(block.toString());
+                    if (recent.size() > limit) recent.remove(0);
+                }
+            }
+        }
+
+        StringBuilder output = new StringBuilder();
+        output.append("LATEST DIAGNOSTIC EVENTS (").append(recent.size())
+                .append(" shown; maximum ").append(limit).append(")\\n");
+        output.append("Full history is preserved in Export All Logs.\\n");
+        output.append("==============================================\\n");
+        for (String event : recent) output.append(event).append('\\n');
+        if (recent.isEmpty()) output.append("No diagnostic events recorded.\\n");
+        return output.toString();
+    }
+
     public synchronized String buildAllReportsLog() throws Exception {
         List<JSONObject> reports = listReports();
         StringBuilder output = new StringBuilder();
