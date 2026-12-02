@@ -1307,6 +1307,15 @@ public class MainActivity extends AppCompatActivity {
         content.addView(summary, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
+        TextView diagnosticsLink = new TextView(this);
+        diagnosticsLink.setText("OPEN DIAGNOSTIC EVENT LOG  →");
+        diagnosticsLink.setTextColor(Color.rgb(130, 190, 235));
+        diagnosticsLink.setTextSize(12);
+        diagnosticsLink.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        diagnosticsLink.setPadding(dp(8), dp(12), dp(8), dp(8));
+        diagnosticsLink.setOnClickListener(v -> showDiagnosticEventsDialog());
+        content.addView(diagnosticsLink);
+
         EditText search = new EditText(this);
         search.setSingleLine(true);
         search.setTextSize(14);
@@ -1323,7 +1332,7 @@ public class MainActivity extends AppCompatActivity {
         rows.setPadding(0, dp(6), 0, dp(6));
         scroll.addView(rows);
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(420));
         scrollParams.topMargin = dp(6);
         content.addView(scroll, scrollParams);
 
@@ -1403,6 +1412,60 @@ public class MainActivity extends AppCompatActivity {
                 (int) (getResources().getDisplayMetrics().heightPixels * 0.82));
     }
 
+
+    private void showDiagnosticEventsDialog() {
+        final IScreenshotUserService service = screenshotUserService;
+        new Thread(() -> {
+            try {
+                String events = ReportStorage.listDiagnosticEvents(service);
+                mainHandler.post(() -> {
+                    LinearLayout content = new LinearLayout(this);
+                    content.setOrientation(LinearLayout.VERTICAL);
+                    content.setPadding(dp(12), dp(8), dp(12), dp(8));
+
+                    TextView explanation = new TextView(this);
+                    explanation.setText("Chronological diagnostic history. INFO, WARNING and ERROR entries are color-coded. Select text to copy individual details.");
+                    explanation.setTextColor(Color.rgb(195, 202, 212));
+                    explanation.setTextSize(12);
+                    explanation.setPadding(dp(4), dp(4), dp(4), dp(10));
+                    content.addView(explanation);
+
+                    ScrollView scroll = new ScrollView(this);
+                    TextView body = new TextView(this);
+                    body.setText(buildSyntaxHighlightedReport(events));
+                    body.setTextColor(Color.rgb(218, 222, 229));
+                    body.setTextSize(11);
+                    body.setTypeface(Typeface.MONOSPACE);
+                    body.setTextIsSelectable(true);
+                    body.setLineSpacing(dp(2), 1.0f);
+                    body.setPadding(dp(12), dp(12), dp(12), dp(12));
+                    body.setBackground(reportBackground(Color.rgb(25, 28, 33), dp(10)));
+                    scroll.addView(body);
+                    content.addView(scroll, new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp(440)));
+
+                    AlertDialog dialog = new AlertDialog.Builder(this)
+                            .setTitle("Diagnostic Events")
+                            .setView(content)
+                            .setPositiveButton("Copy Events", (d, which) ->
+                                    copyReportText("Screenshot diagnostic events", events))
+                            .setNegativeButton("Close", null)
+                            .create();
+                    dialog.show();
+                    dialog.getWindow().setLayout(
+                            (int) (getResources().getDisplayMetrics().widthPixels * 0.94),
+                            (int) (getResources().getDisplayMetrics().heightPixels * 0.84));
+                });
+            } catch (Exception e) {
+                mainHandler.post(() -> new AlertDialog.Builder(this)
+                        .setTitle("Could not load diagnostic events")
+                        .setMessage(e.getClass().getSimpleName() + ": " + e.getMessage())
+                        .setPositiveButton("OK", null)
+                        .show());
+            }
+        }).start();
+    }
+
     private void showReportDetail(JSONObject report) {
         String reportText = report.optString("reportText", "Report text unavailable.");
         String id = report.optString("captureId", "Unknown");
@@ -1445,7 +1508,7 @@ public class MainActivity extends AppCompatActivity {
         body.setBackground(reportBackground(Color.rgb(25, 28, 33), dp(10)));
         scroll.addView(body);
         LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(420));
         bodyParams.topMargin = dp(10);
         content.addView(scroll, bodyParams);
 
