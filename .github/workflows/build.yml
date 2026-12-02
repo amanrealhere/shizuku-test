@@ -133,7 +133,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: app/.cxx
-          key: android-cmake-v1-${{ runner.os }}-ndk-27.2.12479018-cmake-3.22.1-api24-arm64-${{ hashFiles('app/src/main/cpp/**', 'app/build.gradle', 'build.gradle', 'settings.gradle', 'gradle.properties') }}
+          key: android-cmake-v1-${{ runner.os }}-ndk-27.2.12479018-cmake-3.22.1-api24-arm64-${{ hashFiles('app/src/main/cpp/**', 'app/build.gradle', 'build.gradle', 'settings.gradle', 'gradle.properties', '.github/workflows/build.yml') }}
 
       - name: Build Android native dependencies
         if: steps.native-deps-cache.outputs.cache-hit != 'true'
