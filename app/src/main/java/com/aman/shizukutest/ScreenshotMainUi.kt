@@ -69,6 +69,7 @@ data class ScreenshotMainUiState(
     val shizukuAvailable: Boolean = false,
     val shizukuPermissionGranted: Boolean = false,
     val overlayPermissionGranted: Boolean = false,
+    val directStorageAccess: Boolean = false,
     val userServiceConnected: Boolean = false,
     val captureMessage: String = "Ready to capture",
     val captureInProgress: Boolean = false,
@@ -87,11 +88,13 @@ class ScreenshotMainUiStateHolder {
     var state by mutableStateOf(ScreenshotMainUiState())
         private set
 
-    fun setSystemStatus(shizuku: Boolean, permission: Boolean, overlay: Boolean, service: Boolean) {
+    fun setSystemStatus(shizuku: Boolean, permission: Boolean, overlay: Boolean,
+                        directStorage: Boolean, service: Boolean) {
         state = state.copy(
             shizukuAvailable = shizuku,
             shizukuPermissionGranted = permission,
             overlayPermissionGranted = overlay,
+            directStorageAccess = directStorage,
             userServiceConnected = service
         )
     }
@@ -133,6 +136,7 @@ interface ScreenshotMainActions {
     fun onCapture()
     fun onRequestShizukuPermission()
     fun onRequestOverlayPermission()
+    fun onRequestStorageAccess()
     fun onCompressionChanged(level: Int)
     fun onSelectCategory(id: String)
     fun onSaveCategory(id: String?, name: String, path: String): String?
@@ -506,6 +510,8 @@ private fun SystemStatusCard(state: ScreenshotMainUiState, actions: ScreenshotMa
             StatusRow("Shizuku service", state.shizukuAvailable, if (state.shizukuAvailable) "Running" else "Not running")
             StatusRow("App authorization", state.shizukuPermissionGranted, if (state.shizukuPermissionGranted) "Granted" else "Required")
             StatusRow("Floating control", state.overlayPermissionGranted, if (state.overlayPermissionGranted) "Allowed" else "Permission needed")
+            StatusRow("Report fallback", state.directStorageAccess || state.shizukuPermissionGranted,
+                if (state.directStorageAccess) "Available" else if (state.shizukuPermissionGranted) "Not needed" else "Not available")
             StatusRow("Capture connection", state.userServiceConnected, if (state.userServiceConnected) "Connected" else "Connects when needed")
             if (state.shizukuAvailable && !state.shizukuPermissionGranted) {
                 TextButton(onClick = actions::onRequestShizukuPermission) { Text("Authorize Shizuku") }
@@ -930,6 +936,11 @@ private fun DiagnosticsDestination(state: ScreenshotMainUiState, actions: Screen
                 Text(if (state.diagnosticsLoading) "Loading…" else "Refresh logs")
             }
             OutlinedButton(onClick = actions::onExportLogs) { Text("Export all logs") }
+        }
+        if (!state.directStorageAccess && android.os.Build.VERSION.SDK_INT >= 30) {
+            OutlinedButton(onClick = actions::onRequestStorageAccess) {
+                Text("Manage optional report fallback access")
+            }
         }
         Card(shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
