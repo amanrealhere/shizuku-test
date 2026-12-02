@@ -182,7 +182,7 @@ public class FloatingOverlayService extends Service {
 
         if (ACTION_STOP.equals(action)) {
             cancelAssistantTimer();
-            if (assistantMenu != null) assistantMenu.dismiss();
+            dismissAssistantMenu();
             hideOverlay();
             stopForeground(true);
             stopSelf();
@@ -644,6 +644,11 @@ public class FloatingOverlayService extends Service {
 
     private void toggleAssistantMenu() {
 
+        if (assistantMenu != null && assistantMenu.isVisible()) {
+            dismissAssistantMenu();
+            return;
+        }
+
         if (assistantMenu == null) {
             assistantMenu = new AssistantMenuController(
                     this,
@@ -654,12 +659,8 @@ public class FloatingOverlayService extends Service {
                         } else {
                             startAssistantTimer(seconds);
                         }
-                    });
-        }
-
-        if (assistantMenu.isVisible()) {
-            assistantMenu.dismiss();
-            return;
+                    },
+                    this::dismissAssistantMenu);
         }
 
         if (buttonParams == null) return;
@@ -681,6 +682,14 @@ public class FloatingOverlayService extends Service {
                     secondsRemaining);
         } catch (Exception e) {
             Log.e(TAG, "Could not show assistant menu", e);
+        }
+    }
+
+    private void dismissAssistantMenu() {
+        AssistantMenuController current = assistantMenu;
+        assistantMenu = null;
+        if (current != null) {
+            current.dismiss();
         }
     }
 
@@ -1354,10 +1363,7 @@ public class FloatingOverlayService extends Service {
 
         mainHandler.removeCallbacksAndMessages(null);
 
-        if (assistantMenu != null) {
-            assistantMenu.dismiss();
-            assistantMenu = null;
-        }
+        dismissAssistantMenu();
 
         hideOverlay();
 
