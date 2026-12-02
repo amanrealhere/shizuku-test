@@ -724,7 +724,7 @@ public class FloatingOverlayService extends Service {
 
         CaptureCategoryStore.Category timerCategory = CaptureCategoryStore.getActive(this);
         assistantTimerCategoryId = timerCategory == null ? "" : timerCategory.id;
-        assistantTimerCategoryName = timerCategory == null ? "" : timerCategory.name;
+        assistantTimerCategoryName = timerCategory == null ? "Default" : timerCategory.name;
         assistantTimerCategoryPath = timerCategory == null
                 ? CaptureCategoryStore.DEFAULT_DIRECTORY : timerCategory.path;
 
