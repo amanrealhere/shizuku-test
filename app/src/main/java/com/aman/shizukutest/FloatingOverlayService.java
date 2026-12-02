@@ -735,12 +735,16 @@ public class FloatingOverlayService extends Service {
         boolean sameBoot = wallStart > 0
                 && Math.abs(wallClockDelta - elapsedRealtimeDelta) <= 60000L;
 
-        if (sameBoot && end > SystemClock.elapsedRealtime()
-                && start > 0 && duration >= 1 && duration <= 999) {
+        if (sameBoot && start > 0 && duration >= 1 && duration <= 999) {
             assistantTimerEndElapsedRealtime = end;
             assistantTimerStartedElapsedRealtime = start;
             assistantTimerDurationSeconds = duration;
-            updateAssistantTimer();
+
+            if (end <= SystemClock.elapsedRealtime()) {
+                handleAssistantTimerExpired();
+            } else {
+                updateAssistantTimer();
+            }
         } else {
             clearAssistantTimerState();
         }
