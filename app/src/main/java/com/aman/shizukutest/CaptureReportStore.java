@@ -563,7 +563,7 @@ public final class CaptureReportStore {
         object.put("event", eventName);
         object.put("details", details == null ? "" : details);
 
-        byte[] data = (object.toString() + "\\n").getBytes(StandardCharsets.UTF_8);
+        byte[] data = (object.toString() + "\n").getBytes(StandardCharsets.UTF_8);
         try (FileOutputStream output = new FileOutputStream(diagnosticEventsFile, true)) {
             output.write(data);
             output.getFD().sync();
@@ -589,10 +589,10 @@ public final class CaptureReportStore {
     }
 
     public synchronized String buildAllDiagnosticEventsLog() throws IOException {
-        if (!diagnosticEventsFile.isFile()) return "No diagnostic events recorded.\\n";
+        if (!diagnosticEventsFile.isFile()) return "No diagnostic events recorded.\n";
         StringBuilder output = new StringBuilder();
-        output.append("DIAGNOSTIC EVENT HISTORY\\n");
-        output.append("========================\\n");
+        output.append("DIAGNOSTIC EVENT HISTORY\n");
+        output.append("========================\n");
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                 new FileInputStream(diagnosticEventsFile), StandardCharsets.UTF_8))) {
             String line;
@@ -603,17 +603,17 @@ public final class CaptureReportStore {
                             Long.toString(event.optLong("timestampMillis")))).append("] ")
                             .append(event.optString("severity", "INFO")).append(" / ")
                             .append(event.optString("category", "SYSTEM")).append(" / ")
-                            .append(event.optString("event", "UNKNOWN")).append('\\n');
+                            .append(event.optString("event", "UNKNOWN")).append('\n');
                     if (event.has("captureId") && !event.isNull("captureId")) {
                         output.append("  Capture: ").append(event.optString("captureId"))
-                                .append('\\n');
+                                .append('\n');
                     }
                     String details = event.optString("details", "");
                     if (!details.isEmpty()) output.append("  Details: ")
-                            .append(details.replace("\\n", "\\n           ")).append('\\n');
-                    output.append('\\n');
+                            .append(details.replace("\n", "\n           ")).append('\n');
+                    output.append('\n');
                 } catch (Exception malformed) {
-                    output.append("[MALFORMED EVENT] ").append(line).append('\\n');
+                    output.append("[MALFORMED EVENT] ").append(line).append('\n');
                 }
             }
         }
@@ -624,36 +624,36 @@ public final class CaptureReportStore {
         List<JSONObject> reports = listReports();
         StringBuilder output = new StringBuilder();
         long exportedAt = System.currentTimeMillis();
-        output.append("SCREENSHOT APP — CAPTURE REPORT ARCHIVE\\n");
-        output.append("Exported: ").append(formatIsoTimestamp(exportedAt)).append('\\n');
-        output.append("Report schema: v2 (legacy records are normalized on read)\\n");
-        output.append("Total reports: ").append(reports.size()).append('\\n');
-        output.append("==============================================\\n\\n");
+        output.append("SCREENSHOT APP — CAPTURE REPORT ARCHIVE\n");
+        output.append("Exported: ").append(formatIsoTimestamp(exportedAt)).append('\n');
+        output.append("Report schema: v2 (legacy records are normalized on read)\n");
+        output.append("Total reports: ").append(reports.size()).append('\n');
+        output.append("==============================================\n\n");
 
         Collections.reverse(reports);
         for (JSONObject report : reports) {
-            output.append("CAPTURE ").append(report.optString("captureId")).append('\\n');
+            output.append("CAPTURE ").append(report.optString("captureId")).append('\n');
             output.append("Created: ").append(report.optString("createdAtIso",
-                    Long.toString(report.optLong("createdAtMillis")))).append('\\n');
-            output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\\n');
-            output.append("Source: ").append(report.optString("source", "Unknown")).append('\\n');
+                    Long.toString(report.optLong("createdAtMillis")))).append('\n');
+            output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\n');
+            output.append("Source: ").append(report.optString("source", "Unknown")).append('\n');
             output.append("Screenshot: ").append(report.isNull("screenshotPath")
-                    ? "Unavailable" : report.optString("screenshotPath")).append('\\n');
+                    ? "Unavailable" : report.optString("screenshotPath")).append('\n');
             output.append("Timer triggered: ").append(report.optBoolean("timerTriggered"))
-                    .append('\\n');
+                    .append('\n');
             if (report.optBoolean("timerTriggered")) {
                 output.append("Timer duration: ").append(report.isNull("timerDurationSeconds")
-                        ? "Unknown" : report.optString("timerDurationSeconds") + " s").append('\\n');
+                        ? "Unknown" : report.optString("timerDurationSeconds") + " s").append('\n');
                 output.append("Timer elapsed: ").append(report.isNull("timerElapsedMillis")
-                        ? "Unknown" : report.optString("timerElapsedMillis") + " ms").append('\\n');
+                        ? "Unknown" : report.optString("timerElapsedMillis") + " ms").append('\n');
             }
             JSONObject metrics = report.optJSONObject("metrics");
             if (metrics != null && metrics.length() > 0) {
-                output.append("Metrics: ").append(metrics.toString()).append('\\n');
+                output.append("Metrics: ").append(metrics.toString()).append('\n');
             }
-            output.append("----------------------------------------------\\n");
-            output.append(report.optString("reportText", "Report text unavailable.")).append('\\n');
-            output.append("==============================================\\n\\n");
+            output.append("----------------------------------------------\n");
+            output.append(report.optString("reportText", "Report text unavailable.")).append('\n');
+            output.append("==============================================\n\n");
         }
         return output.toString();
     }
