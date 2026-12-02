@@ -165,6 +165,28 @@ public final class ReportStorage {
         return array;
     }
 
+    public static synchronized String listDiagnosticEvents(
+            IScreenshotUserService remote) throws Exception {
+        String remoteFailure = null;
+        if (remote != null) {
+            try {
+                String result = remote.listDiagnosticEvents();
+                if (result != null && !result.startsWith("DIAGNOSTIC_LIST_FAILED")) {
+                    return result;
+                }
+                remoteFailure = result == null ? "Shizuku returned null" : result;
+            } catch (Exception e) {
+                remoteFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
+            }
+        } else {
+            remoteFailure = "Shizuku UserService unavailable";
+        }
+
+        CaptureReportStore store = directStore();
+        store.appendEvent(null, "DIAGNOSTIC_LIST_STORAGE_FALLBACK", remoteFailure);
+        return store.buildAllDiagnosticEventsLog();
+    }
+
     public static synchronized String export(
             IScreenshotUserService remote,
             boolean allLogs) throws Exception {
@@ -212,6 +234,9 @@ public final class ReportStorage {
                     + "========================================\n\n"
                     + "DIAGNOSTIC EVENTS\n"
                     + "----------------------------------------\n"
+                    + store.buildAllDiagnosticEventsLog()
+                    + "\\n\\nDIAGNOSTIC EVENTS (RAW NDJSON)\\n"
+                    + "----------------------------------------\\n"
                     + store.readAllDiagnosticEvents()
                     + "\n\nALL CAPTURE REPORTS\n"
                     + "========================================\n"
