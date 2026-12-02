@@ -505,8 +505,8 @@ private fun SystemStatusCard(state: ScreenshotMainUiState, actions: ScreenshotMa
             StatusRow("App authorization", state.shizukuPermissionGranted, if (state.shizukuPermissionGranted) "Granted" else "Required")
             StatusRow("Floating control", state.overlayPermissionGranted, if (state.overlayPermissionGranted) "Allowed" else "Permission needed")
             StatusRow("Capture connection", state.userServiceConnected, if (state.userServiceConnected) "Connected" else "Connects when needed")
-            if (!state.shizukuAvailable) {
-                TextButton(onClick = actions::onRequestShizukuPermission) { Text("Check Shizuku authorization") }
+            if (state.shizukuAvailable && !state.shizukuPermissionGranted) {
+                TextButton(onClick = actions::onRequestShizukuPermission) { Text("Authorize Shizuku") }
             }
         }
     }
@@ -538,10 +538,20 @@ private fun CaptureResultCard(state: ScreenshotMainUiState) {
 
 @Composable
 private fun StatusPill(text: String, active: Boolean) {
+    val isError = text == "FAILED" || text == "INTERRUPTED"
+    val isPositive = active || text == "SUCCESS"
     Surface(
         shape = RoundedCornerShape(50),
-        color = if (active) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surface,
-        contentColor = if (active) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.primary
+        color = when {
+            isError -> MaterialTheme.colorScheme.errorContainer
+            isPositive -> MaterialTheme.colorScheme.tertiaryContainer
+            else -> MaterialTheme.colorScheme.surfaceVariant
+        },
+        contentColor = when {
+            isError -> MaterialTheme.colorScheme.onErrorContainer
+            isPositive -> MaterialTheme.colorScheme.onTertiaryContainer
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
     ) {
         Text(text, Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
@@ -620,6 +630,14 @@ private fun HistoryList(
             FilledTonalButton(onClick = onExport) { Text("Export reports") }
             OutlinedButton(onClick = onExportLogs) { Text("Export logs") }
         }
+        val successCount = state.reports.count { it.optString("status") == "SUCCESS" }
+        val failedCount = state.reports.count { it.optString("status") == "FAILED" }
+        val interruptedCount = state.reports.count { it.optString("status") == "INTERRUPTED" }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ReportStat("SUCCESS", successCount, Modifier.weight(1f))
+            ReportStat("FAILED", failedCount, Modifier.weight(1f))
+            ReportStat("INTERRUPTED", interruptedCount, Modifier.weight(1f))
+        }
         OutlinedTextField(
             value = search, onValueChange = onSearch,
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
@@ -639,6 +657,18 @@ private fun HistoryList(
                     ReportRow(report, selectedId == id) { onSelect(id) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ReportStat(label: String, value: Int, modifier: Modifier = Modifier) {
+    Card(modifier = modifier, shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp)) {
+            Text(value.toString(), style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold)
+            Text(label, style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
 }
