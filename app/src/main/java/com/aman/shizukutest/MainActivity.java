@@ -2,7 +2,6 @@ package com.aman.shizukutest;
 
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
-import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -44,7 +43,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     private boolean screenshotPending;
     private boolean userServiceBinding;
     private boolean overlayPermissionRequested;
-    private boolean allFilesPromptShown;
 
     private volatile long screenshotStartNanos;
     private volatile long scheduleStartNanos;
@@ -178,7 +176,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         setContentView(composeView);
         ScreenshotMainUiKt.setScreenshotMainContent(composeView, uiState, this);
         refreshCategories();
-        mainHandler.post(this::requestAllFilesAccess);
 
         updateStatus();
 
@@ -187,38 +184,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
     }
 
-
-    private void requestAllFilesAccess() {
-        if (android.os.Build.VERSION.SDK_INT < 30
-                || ReportStorage.hasDirectStorageAccess()
-                || allFilesPromptShown) {
-            return;
-        }
-
-        allFilesPromptShown = true;
-
-        new AlertDialog.Builder(this)
-                .setTitle("Allow report storage fallback")
-                .setMessage(
-                        "Screenshot Test normally uses Shizuku to save reports "
-                        + "and logs. Allow all-files access so the app can still "
-                        + "save and read reports when Shizuku is unavailable? "
-                        + "This permission does not enable screenshots without Shizuku.")
-                .setPositiveButton("Grant access", (dialog, which) -> {
-                    try {
-                        Intent intent = new Intent(
-                                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                Uri.parse("package:" + getPackageName()));
-                        startActivity(intent);
-                    } catch (Exception e) {
-                        Intent intent = new Intent(
-                                Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
-                        startActivity(intent);
-                    }
-                })
-                .setNegativeButton("Not now", null)
-                .show();
-    }
 
     private void loadLatestSavedReport() {
         final IScreenshotUserService service = screenshotUserService;
@@ -298,7 +263,8 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         boolean permissionGranted = binderAvailable
                 && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
         uiState.setSystemStatus(binderAvailable, permissionGranted,
-                Settings.canDrawOverlays(this), screenshotUserService != null);
+                Settings.canDrawOverlays(this), ReportStorage.hasDirectStorageAccess(),
+                screenshotUserService != null);
     }
 
     private void requestOverlayPermission() {
@@ -995,6 +961,17 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     }
     @Override public void onRequestShizukuPermission() { requestShizukuPermission(); }
     @Override public void onRequestOverlayPermission() { requestOverlayPermission(); }
+    @Override public void onRequestStorageAccess() {
+        if (android.os.Build.VERSION.SDK_INT < 30) return;
+        try {
+            Intent intent = new Intent(
+                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } catch (Exception e) {
+            startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+        }
+    }
     @Override public void onCompressionChanged(int level) {
         int safeLevel = Math.max(0, Math.min(9, level));
         uiState.setCompressionLevel(safeLevel);
