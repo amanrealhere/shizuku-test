@@ -59,6 +59,7 @@ class AssistantMenuController(
     private val service: Service,
     private val windowManager: WindowManager,
     private val onTimerAction: (Int) -> Unit,
+    private val onCaptureNow: () -> Unit,
     private val onCategorySelected: (String) -> Unit,
     private val onDismiss: () -> Unit
 ) : LifecycleOwner, SavedStateRegistryOwner {
@@ -121,7 +122,8 @@ class AssistantMenuController(
         view.setViewTreeLifecycleOwner(this)
         view.setViewTreeSavedStateRegistryOwner(this)
         view.setContent {
-            AssistantMenuContent(
+            ScreenshotTheme(darkTheme = true) {
+                AssistantMenuContent(
                 timerRunning = timerRunning,
                 remainingSeconds = remainingSeconds,
                 onTimerAction = onTimerAction,
@@ -130,8 +132,10 @@ class AssistantMenuController(
                 maxWidthDp = ((displayWidth - dp(16)) / density).coerceAtLeast(220f),
                 maxHeightDp = ((displayHeight - dp(24)) / density).coerceAtLeast(240f),
                 onCategorySelected = onCategorySelected,
+                onCaptureNow = onCaptureNow,
                 onDismiss = onDismiss
-            )
+                )
+            }
         }
 
         val menuWidth = minOf(dp(356), (displayWidth - dp(24)).coerceAtLeast(dp(260)))
@@ -201,20 +205,6 @@ class AssistantMenuController(
     }
 }
 
-private val AssistantColors = darkColorScheme(
-    primary = Color(0xFFE8F0FF),
-    onPrimary = Color(0xFF111111),
-    secondary = Color(0xFF9DB8DD),
-    onSecondary = Color(0xFF111111),
-    background = Color(0xFF101318),
-    onBackground = Color(0xFFF5F5F5),
-    surface = Color(0xFF151A21),
-    onSurface = Color(0xFFF5F5F5),
-    surfaceVariant = Color(0xFF242C37),
-    onSurfaceVariant = Color(0xFFCBCBCB),
-    outline = Color(0xFF3B4655)
-)
-
 @Composable
 private fun AssistantMenuContent(
     timerRunning: Boolean,
@@ -224,6 +214,7 @@ private fun AssistantMenuContent(
     maxWidthDp: Float,
     maxHeightDp: Float,
     onTimerAction: (Int) -> Unit,
+    onCaptureNow: () -> Unit,
     onCategorySelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -296,6 +287,11 @@ private fun AssistantMenuContent(
                                     style = MaterialTheme.typography.bodySmall)
                             }
                         }
+                        Button(
+                            onClick = onCaptureNow,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp)
+                        ) { Text("Capture now") }
                         Button(
                             onClick = { screen = "timer" },
                             modifier = Modifier.fillMaxWidth(),
