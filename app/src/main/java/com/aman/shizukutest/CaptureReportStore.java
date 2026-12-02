@@ -793,6 +793,12 @@ public final class CaptureReportStore {
             throw e;
         }
 
+        try {
+            appendEvent(null, "LEGACY_HISTORY_IMPORTED",
+                    "Imported " + imported + " report(s) and legacy diagnostic events");
+        } catch (Exception ignored) {
+            // Migration is already committed; diagnostics must not roll it back.
+        }
         return imported;
     }
 
