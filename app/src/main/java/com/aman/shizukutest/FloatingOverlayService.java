@@ -399,7 +399,7 @@ public class FloatingOverlayService extends Service {
 
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.OVAL);
-        background.setColor(Color.rgb(103, 80, 164));
+        background.setColor(Color.rgb(49, 91, 145));
         background.setStroke(dp(1), 0x66FFFFFF);
 
         RippleDrawable ripple = new RippleDrawable(
@@ -673,6 +673,11 @@ public class FloatingOverlayService extends Service {
                         } else {
                             startAssistantTimer(seconds);
                         }
+                        return kotlin.Unit.INSTANCE;
+                    },
+                    () -> {
+                        dismissAssistantMenu();
+                        performOverlayClick();
                         return kotlin.Unit.INSTANCE;
                     },
                     categoryId -> {
