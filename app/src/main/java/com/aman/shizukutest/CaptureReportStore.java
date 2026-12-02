@@ -85,6 +85,17 @@ public final class CaptureReportStore {
             long createdAtMillis,
             int compressionLevel,
             String source) throws Exception {
+        beginCapture(captureId, createdAtMillis, compressionLevel,
+                source, 0, 0L);
+    }
+
+    public synchronized void beginCapture(
+            String captureId,
+            long createdAtMillis,
+            int compressionLevel,
+            String source,
+            int timerDurationSeconds,
+            long timerElapsedMillis) throws Exception {
 
         if (captureId == null || !captureId.matches(
                 "[a-fA-F0-9-]{36}")) {
@@ -102,7 +113,12 @@ public final class CaptureReportStore {
         object.put("captureId", captureId);
         object.put("createdAtMillis", createdAtMillis);
         object.put("compressionLevel", compressionLevel);
-        object.put("source", source == null ? "Unknown" : source);
+        String sourceValue = source == null ? "Unknown" : source;
+        boolean timerTriggered = "Assistant Timer".equals(sourceValue);
+        object.put("source", sourceValue);
+        object.put("timerTriggered", timerTriggered);
+        object.put("timerDurationSeconds", timerTriggered ? timerDurationSeconds : 0);
+        object.put("timerElapsedMillis", timerTriggered ? timerElapsedMillis : 0L);
 
         File temporary = new File(
                 reportsDirectory, ".pending-" + UUID.randomUUID() + ".tmp");
@@ -159,6 +175,10 @@ public final class CaptureReportStore {
                 long created = object.getLong("createdAtMillis");
                 int compression = object.optInt("compressionLevel", 1);
                 String source = object.optString("source", "Unknown");
+                boolean timerTriggered = object.optBoolean(
+                        "timerTriggered", "Assistant Timer".equals(source));
+                int timerDurationSeconds = object.optInt("timerDurationSeconds", 0);
+                long timerElapsedMillis = object.optLong("timerElapsedMillis", 0L);
 
                 File completed = new File(
                         reportsDirectory, "capture_" + id + ".json");
@@ -177,6 +197,11 @@ public final class CaptureReportStore {
                         "===== SCREENSHOT TIMING REPORT =====\n"
                                 + "Result: INTERRUPTED\n"
                                 + "Source: " + source + "\n"
+                                + (timerTriggered
+                                ? "Timer triggered: true\nConfigured timer duration: "
+                                        + timerDurationSeconds + " seconds\nTimer elapsed before capture: "
+                                        + timerElapsedMillis + " ms\n"
+                                : "Timer triggered: false\n")
                                 + "Capture ID: " + id + "\n"
                                 + "The application restarted before this capture "
                                 + "could save its final result.\n"
@@ -235,7 +260,14 @@ public final class CaptureReportStore {
         object.put("screenshotPath",
                 screenshotPath == null ? JSONObject.NULL : screenshotPath);
         object.put("compressionLevel", compressionLevel);
-        object.put("source", source == null ? "Unknown" : source);
+        String sourceValue = source == null ? "Unknown" : source;
+        boolean timerTriggered = "Assistant Timer".equals(sourceValue);
+        object.put("source", sourceValue);
+        object.put("timerTriggered", timerTriggered);
+        object.put("timerDurationSeconds", timerTriggered
+                ? extractReportNumber(reportText, "Configured timer duration: ") : 0L);
+        object.put("timerElapsedMillis", timerTriggered
+                ? extractReportNumber(reportText, "Timer elapsed before capture: ") : 0L);
         object.put("reportText", reportText);
 
         File temporary = new File(
@@ -263,6 +295,23 @@ public final class CaptureReportStore {
             temporary.delete();
             throw e;
         }
+    }
+
+    private static long extractReportNumber(String reportText, String prefix) {
+        if (reportText == null) return -1L;
+        for (String line : reportText.split("\\n")) {
+            if (line.startsWith(prefix)) {
+                String value = line.substring(prefix.length()).trim();
+                int separator = value.indexOf(' ');
+                if (separator >= 0) value = value.substring(0, separator);
+                try {
+                    return Long.parseLong(value);
+                } catch (NumberFormatException ignored) {
+                    return -1L;
+                }
+            }
+        }
+        return -1L;
     }
 
     public synchronized List<JSONObject> listReports() throws Exception {
