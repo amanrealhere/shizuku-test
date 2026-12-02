@@ -15,6 +15,7 @@ import java.util.UUID;
 public final class ReportStorage {
 
     private static boolean listFallbackEventRecorded;
+    private static boolean diagnosticFallbackEventRecorded;
 
     public static final String ROOT =
             "/storage/emulated/0/Pictures/Screenshot Test";
@@ -183,7 +184,10 @@ public final class ReportStorage {
         }
 
         CaptureReportStore store = directStore();
-        store.appendEvent(null, "DIAGNOSTIC_LIST_STORAGE_FALLBACK", remoteFailure);
+        if (!diagnosticFallbackEventRecorded) {
+            store.appendEvent(null, "DIAGNOSTIC_LIST_STORAGE_FALLBACK", remoteFailure);
+            diagnosticFallbackEventRecorded = true;
+        }
         return store.buildAllDiagnosticEventsLog();
     }
 
