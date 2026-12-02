@@ -1274,7 +1274,7 @@ public class MainActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle("Categories · " + categories.size() + "/30")
                 .setMessage("Active: " + (CaptureCategoryStore.getActiveName(this))
-                        + "\\nDestination: " + CaptureCategoryStore.getActivePath(this))
+                        + "\nDestination: " + CaptureCategoryStore.getActivePath(this))
                 .setItems(labels, (dialog, which) -> {
                     if (which == 0) {
                         CaptureCategoryStore.setActive(this, "");
