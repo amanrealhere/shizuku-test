@@ -101,6 +101,18 @@ public class FloatingOverlayService extends Service {
     private int activeTimerDurationSeconds;
     private long activeTimerElapsedMillis;
     private long activeTimerStartedElapsedRealtime;
+    private String activeCaptureCategoryId = "";
+    private String activeCaptureCategoryName = "";
+    private String activeCaptureCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;
+    private String pendingTimerCategoryId = "";
+    private String pendingTimerCategoryName = "";
+    private String pendingTimerCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;
+    private String assistantTimerCategoryId = "";
+    private String assistantTimerCategoryName = "";
+    private String assistantTimerCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;
+    private static final String KEY_TIMER_CATEGORY_ID = "assistant_timer_category_id";
+    private static final String KEY_TIMER_CATEGORY_NAME = "assistant_timer_category_name";
+    private static final String KEY_TIMER_CATEGORY_PATH = "assistant_timer_category_path";
 
     private final Runnable assistantTimerTick = this::updateAssistantTimer;
 
@@ -706,6 +718,12 @@ public class FloatingOverlayService extends Service {
 
         mainHandler.removeCallbacks(assistantTimerTick);
 
+        CaptureCategoryStore.Category timerCategory = CaptureCategoryStore.getActive(this);
+        assistantTimerCategoryId = timerCategory == null ? "" : timerCategory.id;
+        assistantTimerCategoryName = timerCategory == null ? "" : timerCategory.name;
+        assistantTimerCategoryPath = timerCategory == null
+                ? CaptureCategoryStore.DEFAULT_DIRECTORY : timerCategory.path;
+
         long now = SystemClock.elapsedRealtime();
         assistantTimerStartedElapsedRealtime = now;
         assistantTimerDurationSeconds = seconds;
@@ -716,6 +734,9 @@ public class FloatingOverlayService extends Service {
                 .putLong(KEY_TIMER_START, assistantTimerStartedElapsedRealtime)
                 .putLong(KEY_TIMER_WALL_START, System.currentTimeMillis())
                 .putInt(KEY_TIMER_DURATION, assistantTimerDurationSeconds)
+                .putString(KEY_TIMER_CATEGORY_ID, assistantTimerCategoryId)
+                .putString(KEY_TIMER_CATEGORY_NAME, assistantTimerCategoryName)
+                .putString(KEY_TIMER_CATEGORY_PATH, assistantTimerCategoryPath)
                 .apply();
 
         updateAssistantTimer();
@@ -730,6 +751,10 @@ public class FloatingOverlayService extends Service {
         long start = preferences.getLong(KEY_TIMER_START, 0L);
         long wallStart = preferences.getLong(KEY_TIMER_WALL_START, 0L);
         int duration = preferences.getInt(KEY_TIMER_DURATION, 0);
+        assistantTimerCategoryId = preferences.getString(KEY_TIMER_CATEGORY_ID, "");
+        assistantTimerCategoryName = preferences.getString(KEY_TIMER_CATEGORY_NAME, "");
+        assistantTimerCategoryPath = preferences.getString(
+                KEY_TIMER_CATEGORY_PATH, CaptureCategoryStore.DEFAULT_DIRECTORY);
 
         long elapsedRealtimeDelta = SystemClock.elapsedRealtime() - start;
         long wallClockDelta = System.currentTimeMillis() - wallStart;
@@ -772,6 +797,9 @@ public class FloatingOverlayService extends Service {
                 .remove(KEY_TIMER_START)
                 .remove(KEY_TIMER_WALL_START)
                 .remove(KEY_TIMER_DURATION)
+                .remove(KEY_TIMER_CATEGORY_ID)
+                .remove(KEY_TIMER_CATEGORY_NAME)
+                .remove(KEY_TIMER_CATEGORY_PATH)
                 .apply();
     }
 
@@ -816,6 +844,9 @@ public class FloatingOverlayService extends Service {
             pendingTimerCapture = true;
             pendingTimerDurationSeconds = configuredSeconds;
             pendingTimerStartedElapsedRealtime = timerStartedAt;
+            pendingTimerCategoryId = assistantTimerCategoryId;
+            pendingTimerCategoryName = assistantTimerCategoryName;
+            pendingTimerCategoryPath = assistantTimerCategoryPath;
             return;
         }
 
@@ -824,7 +855,10 @@ public class FloatingOverlayService extends Service {
                 () -> startCaptureFromOverlay(
                         "Assistant Timer",
                         configuredSeconds,
-                        SystemClock.elapsedRealtime() - timerStartedAt),
+                        SystemClock.elapsedRealtime() - timerStartedAt,
+                        assistantTimerCategoryId,
+                        assistantTimerCategoryName,
+                        assistantTimerCategoryPath),
                 100L);
     }
 
@@ -838,13 +872,20 @@ public class FloatingOverlayService extends Service {
         pendingTimerCapture = false;
         pendingTimerDurationSeconds = 0;
         pendingTimerStartedElapsedRealtime = 0L;
+        String categoryId = pendingTimerCategoryId;
+        String categoryName = pendingTimerCategoryName;
+        String categoryPath = pendingTimerCategoryPath;
+        pendingTimerCategoryId = "";
+        pendingTimerCategoryName = "";
+        pendingTimerCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;
 
         hideOverlay();
         mainHandler.postDelayed(
                 () -> startCaptureFromOverlay(
                         "Assistant Timer",
                         duration,
-                        SystemClock.elapsedRealtime() - timerStartedAt),
+                        SystemClock.elapsedRealtime() - timerStartedAt,
+                        categoryId, categoryName, categoryPath),
                 100L);
     }
 
@@ -861,7 +902,10 @@ public class FloatingOverlayService extends Service {
                 .withEndAction(() -> {
                     hideOverlay();
                     mainHandler.postDelayed(
-                            () -> startCaptureFromOverlay("Floating Overlay", 0, 0L),
+                            () -> startCaptureFromOverlay("Floating Overlay", 0, 0L,
+                                    CaptureCategoryStore.getActiveId(this),
+                                    CaptureCategoryStore.getActiveName(this),
+                                    CaptureCategoryStore.getActivePath(this)),
                             100L);
                 })
                 .start();
@@ -886,6 +930,19 @@ public class FloatingOverlayService extends Service {
             String source,
             int timerDurationSeconds,
             long timerElapsedMillis) {
+        startCaptureFromOverlay(source, timerDurationSeconds, timerElapsedMillis,
+                CaptureCategoryStore.getActiveId(this),
+                CaptureCategoryStore.getActiveName(this),
+                CaptureCategoryStore.getActivePath(this));
+    }
+
+    private void startCaptureFromOverlay(
+            String source,
+            int timerDurationSeconds,
+            long timerElapsedMillis,
+            String categoryId,
+            String categoryName,
+            String categoryPath) {
 
         if (captureInProgress) {
             if ("Assistant Timer".equals(source)) {
@@ -900,6 +957,10 @@ public class FloatingOverlayService extends Service {
         activeCaptureSource = source == null ? "Floating Overlay" : source;
         activeTimerDurationSeconds = timerDurationSeconds;
         activeTimerElapsedMillis = timerElapsedMillis;
+        activeCaptureCategoryId = categoryId == null ? "" : categoryId;
+        activeCaptureCategoryName = categoryName == null ? "" : categoryName;
+        activeCaptureCategoryPath = categoryPath == null || categoryPath.isEmpty()
+                ? CaptureCategoryStore.DEFAULT_DIRECTORY : categoryPath;
         activeTimerStartedElapsedRealtime = "Assistant Timer".equals(activeCaptureSource)
                 ? SystemClock.elapsedRealtime() - timerElapsedMillis : 0L;
 
