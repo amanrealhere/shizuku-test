@@ -1034,7 +1034,12 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 JSONArray array = ReportStorage.listReports(service);
                 List<JSONObject> reports = new ArrayList<>();
                 for (int i = 0; i < array.length(); i++) reports.add(array.getJSONObject(i));
-                mainHandler.post(() -> uiState.setReports(reports, false));
+                mainHandler.post(() -> {
+                    uiState.setReports(reports, false);
+                    if (uiState.getState().getNotice().startsWith("Could not load capture reports:")) {
+                        uiState.clearNotice();
+                    }
+                });
             } catch (Exception e) {
                 mainHandler.post(() -> {
                     uiState.setReports(uiState.getState().getReports(), false);
