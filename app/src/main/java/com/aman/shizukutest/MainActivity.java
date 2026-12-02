@@ -1409,6 +1409,8 @@ public class MainActivity extends AppCompatActivity {
                 .setNegativeButton("Close", null)
                 .create();
         dialog.show();
+        content.setFocusableInTouchMode(true);
+        content.requestFocus();
         dialog.getWindow().setLayout(
                 (int) (getResources().getDisplayMetrics().widthPixels * 0.94),
                 (int) (getResources().getDisplayMetrics().heightPixels * 0.82));
