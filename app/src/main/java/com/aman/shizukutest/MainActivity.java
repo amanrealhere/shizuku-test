@@ -1187,7 +1187,7 @@ public class MainActivity extends AppCompatActivity {
                         screenshotPath,
                         compressionLevel,
                         reportText,
-                        "MainActivity");
+                        "Main Activity");
 
                 if (result == null
                         || !result.startsWith("REPORT_SAVE_SUCCESS")) {
@@ -1274,8 +1274,27 @@ public class MainActivity extends AppCompatActivity {
 
         String[] items = labels.toArray(new String[0]);
 
+        int mainActivityCount = 0;
+        int floatingOverlayCount = 0;
+        int assistantTimerCount = 0;
+        for (JSONObject report : validReports) {
+            String source = report.optString("source", "Unknown");
+            if ("Main Activity".equals(source)) {
+                mainActivityCount++;
+            } else if ("Floating Overlay".equals(source)) {
+                floatingOverlayCount++;
+            } else if ("Assistant Timer".equals(source)) {
+                assistantTimerCount++;
+            }
+        }
+
+        String reportSummary = "Saved Capture Reports (" + items.length + ")"
+                + "\nMain Activity: " + mainActivityCount
+                + "  •  Floating Overlay: " + floatingOverlayCount
+                + "  •  Assistant Timer: " + assistantTimerCount;
+
         new AlertDialog.Builder(this)
-                .setTitle("Saved Capture Reports (" + items.length + ")")
+                .setTitle(reportSummary)
                 .setItems(items, (dialog, which) ->
                         showReportDetail(validReports.get(which)))
                 .setPositiveButton("Export All Reports", (dialog, which) ->
