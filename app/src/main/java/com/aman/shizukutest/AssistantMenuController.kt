@@ -227,11 +227,11 @@ private fun AssistantMenuContent(
 
     Surface(
         modifier = Modifier.width(desiredWidth),
-        shape = RoundedCornerShape(18.dp),
-        color = Color(0xFF111720),
-        contentColor = Color(0xFFE7EDF6),
-        border = BorderStroke(1.dp, Color(0xFF303D4D)),
-        shadowElevation = 18.dp
+        shape = RoundedCornerShape(8.dp),
+        color = Color(0xFF292929),
+        contentColor = Color(0xFFF0F0F0),
+        border = BorderStroke(1.dp, Color(0xFF494949)),
+        shadowElevation = 8.dp
     ) {
         Column(
             modifier = Modifier.padding(14.dp)
@@ -255,25 +255,25 @@ private fun AssistantMenuContent(
                             "categories" -> "Save location"
                             else -> "Quick capture"
                         },
-                        color = Color(0xFF9EADBF),
+                        color = Color(0xFFB8B8B8),
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("×", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE7EDF6))
+                    Text("×", style = MaterialTheme.typography.titleLarge, color = Color(0xFFF0F0F0))
                 }
             }
 
             when (screen) {
                 "home" -> {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF1A2532)
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFF353535)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(11.dp)) {
                             Text(
                                 "SAVING TO",
-                                color = Color(0xFF9EADBF),
+                                color = Color(0xFFB8B8B8),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -284,7 +284,7 @@ private fun AssistantMenuContent(
                             )
                             Text(
                                 activeCategory?.path ?: CaptureCategoryStore.DEFAULT_DIRECTORY,
-                                color = Color(0xFF9EADBF),
+                                color = Color(0xFFB8B8B8),
                                 style = MaterialTheme.typography.labelSmall
                             )
                         }
@@ -293,12 +293,12 @@ private fun AssistantMenuContent(
                         Button(
                             onClick = onCaptureNow,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(11.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) { Text("Capture") }
                         OutlinedButton(
                             onClick = { screen = "timer" },
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(11.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) { Text("Timer") }
                     }
                     TextButton(
@@ -310,7 +310,7 @@ private fun AssistantMenuContent(
                             Text(
                                 "Timer running · " + "%02ds".format(remainingSeconds),
                                 Modifier.weight(1f),
-                                color = Color(0xFFB9C7D9),
+                                color = Color(0xFFD0D0D0),
                                 style = MaterialTheme.typography.bodySmall
                             )
                             TextButton(onClick = { onTimerAction(0) }) { Text("Cancel") }
@@ -321,7 +321,7 @@ private fun AssistantMenuContent(
                 "categories" -> {
                     Text(
                         "Choose where new screenshots are saved.",
-                        color = Color(0xFFB9C7D9),
+                        color = Color(0xFFD0D0D0),
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedButton(
@@ -331,17 +331,17 @@ private fun AssistantMenuContent(
                             screen = "home"
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(11.dp),
+                        shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(
                             1.dp,
-                            if (currentCategoryId.isEmpty()) Color(0xFFB8D0F5) else Color(0xFF3B4858)
+                            if (currentCategoryId.isEmpty()) Color(0xFFD6D6D6) else Color(0xFF555555)
                         )
                     ) {
                         Column(Modifier.fillMaxWidth()) {
                             Text((if (currentCategoryId.isEmpty()) "✓  " else "") + "Default")
                             Text(
                                 CaptureCategoryStore.DEFAULT_DIRECTORY,
-                                color = Color(0xFF9EADBF),
+                                color = Color(0xFFB8B8B8),
                                 style = MaterialTheme.typography.labelSmall
                             )
                         }
@@ -349,7 +349,7 @@ private fun AssistantMenuContent(
                     if (categories.isEmpty()) {
                         Text(
                             "No custom folders. Add them in the main app.",
-                            color = Color(0xFF9EADBF),
+                            color = Color(0xFFB8B8B8),
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
@@ -361,17 +361,17 @@ private fun AssistantMenuContent(
                                 screen = "home"
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(11.dp),
+                            shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(
                                 1.dp,
-                                if (currentCategoryId == category.id) Color(0xFFB8D0F5) else Color(0xFF3B4858)
+                                if (currentCategoryId == category.id) Color(0xFFD6D6D6) else Color(0xFF555555)
                             )
                         ) {
                             Column(Modifier.fillMaxWidth()) {
                                 Text((if (currentCategoryId == category.id) "✓  " else "") + category.name)
                                 Text(
                                     category.path,
-                                    color = Color(0xFF9EADBF),
+                                    color = Color(0xFFB8B8B8),
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }
@@ -390,33 +390,33 @@ private fun AssistantMenuContent(
                             onClick = { onTimerAction(0) },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF2A3543),
-                                contentColor = Color(0xFFE7EDF6)
+                                containerColor = Color(0xFF4A4A4A),
+                                contentColor = Color(0xFFF0F0F0)
                             ),
-                            shape = RoundedCornerShape(11.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) { Text("Cancel timer") }
                     } else {
                         Text(
                             "Capture after a short delay.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFFB9C7D9)
+                            color = Color(0xFFD0D0D0)
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(2, 3, 4, 5).forEach { preset ->
                                 OutlinedButton(
                                     onClick = { selectedSeconds = preset.toString() },
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     border = BorderStroke(
                                         1.dp,
-                                        if (selectedSeconds == preset.toString()) Color(0xFFB8D0F5)
-                                        else Color(0xFF3B4858)
+                                        if (selectedSeconds == preset.toString()) Color(0xFFD6D6D6)
+                                        else Color(0xFF555555)
                                     )
                                 ) {
                                     Text(
                                         preset.toString(),
-                                        color = if (selectedSeconds == preset.toString()) Color.White
-                                        else Color(0xFFB9C7D9)
+                                        color = if (selectedSeconds == preset.toString()) Color(0xFF202020)
+                                        else Color(0xFFBDBDBD)
                                     )
                                 }
                             }
@@ -426,17 +426,17 @@ private fun AssistantMenuContent(
                                 OutlinedButton(
                                     onClick = { selectedSeconds = preset.toString() },
                                     modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(8.dp),
                                     border = BorderStroke(
                                         1.dp,
-                                        if (selectedSeconds == preset.toString()) Color(0xFFB8D0F5)
-                                        else Color(0xFF3B4858)
+                                        if (selectedSeconds == preset.toString()) Color(0xFFD6D6D6)
+                                        else Color(0xFF555555)
                                     )
                                 ) {
                                     Text(
                                         preset.toString(),
-                                        color = if (selectedSeconds == preset.toString()) Color.White
-                                        else Color(0xFFB9C7D9)
+                                        color = if (selectedSeconds == preset.toString()) Color(0xFF202020)
+                                        else Color(0xFFBDBDBD)
                                     )
                                 }
                             }
@@ -451,13 +451,13 @@ private fun AssistantMenuContent(
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             isError = selectedSeconds.isNotEmpty() && !valid,
-                            shape = RoundedCornerShape(11.dp)
+                            shape = RoundedCornerShape(8.dp)
                         )
                         Button(
                             onClick = { if (valid) onTimerAction(seconds!!) },
                             enabled = valid,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(11.dp)
+                            shape = RoundedCornerShape(8.dp)
                         ) { Text("Start timer") }
                     }
                     TextButton(onClick = { screen = "home" }) { Text("Back") }

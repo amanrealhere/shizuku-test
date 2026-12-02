@@ -75,13 +75,13 @@ fun setScreenshotMainContent(
     }
 }
 
-private data class MainDestination(val id: String, val label: String, val glyph: String)
+private data class MainDestination(val id: String, val label: String)
 
 private val mainDestinations = listOf(
-    MainDestination("capture", "Capture", "●"),
-    MainDestination("history", "History", "▤"),
-    MainDestination("categories", "Folders", "▣"),
-    MainDestination("diagnostics", "System", "⌁")
+    MainDestination("capture", "Capture"),
+    MainDestination("history", "History"),
+    MainDestination("categories", "Folders"),
+    MainDestination("diagnostics", "System")
 )
 
 @Composable
@@ -104,7 +104,7 @@ private fun ScreenshotMainScreen(
                         NavigationBarItem(
                             selected = destination == item.id,
                             onClick = { destination = item.id },
-                            icon = { Text(item.glyph, fontSize = 18.sp) },
+                            icon = {},
                             label = { Text(item.label) }
                         )
                     }
@@ -120,29 +120,13 @@ private fun ScreenshotMainScreen(
             if (tablet) {
                 NavigationRail(
                     containerColor = MaterialTheme.colorScheme.background,
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                    header = {
-                        Surface(
-                            modifier = Modifier.padding(top = 12.dp, bottom = 18.dp).size(40.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    "S",
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
+                    windowInsets = WindowInsets(0, 0, 0, 0)
                 ) {
                     mainDestinations.forEach { item ->
                         NavigationRailItem(
                             selected = destination == item.id,
                             onClick = { destination = item.id },
-                            icon = { Text(item.glyph, fontSize = 18.sp) },
+                            icon = {},
                             label = { Text(item.label) },
                             alwaysShowLabel = true
                         )
@@ -160,7 +144,7 @@ private fun ScreenshotMainScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(8.dp)
                     ) {
                         Row(
                             Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -176,7 +160,14 @@ private fun ScreenshotMainScreen(
                     }
                 }
                 when (destination) {
-                    "capture" -> CaptureDestination(state, actions) { destination = "categories" }
+                    "capture" -> CaptureDestination(
+                        state, actions,
+                        openCategories = { destination = "categories" },
+                        openLatestReport = { reportId ->
+                            selectedReportId = reportId
+                            destination = "history"
+                        }
+                    )
                     "history" -> HistoryDestination(
                         state = state,
                         selectedReportId = selectedReportId,
@@ -205,12 +196,12 @@ private fun MainTopBar(destination: String) {
         else -> "System"
     }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold
         )
     }
@@ -220,67 +211,112 @@ private fun MainTopBar(destination: String) {
 private fun CaptureDestination(
     state: ScreenshotMainUiState,
     actions: ScreenshotMainActions,
-    openCategories: () -> Unit
+    openCategories: () -> Unit,
+    openLatestReport: (String) -> Unit
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= 760.dp
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    val latestReport = state.reports.firstOrNull()
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (!state.shizukuAvailable || !state.shizukuPermissionGranted || !state.overlayPermissionGranted) {
+            SetupNotice(state, actions)
+        }
+        CaptureActionPanel(state, actions, Modifier.fillMaxWidth())
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (!state.shizukuAvailable || !state.shizukuPermissionGranted || !state.overlayPermissionGranted) {
-                SetupNotice(state, actions)
-            }
-            if (wide) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CaptureActionPanel(state, actions, Modifier.weight(1.05f))
-                    CaptureSettingsPanel(state, actions, openCategories, Modifier.weight(0.95f))
+            CompactStatus(
+                "Shizuku",
+                state.shizukuAvailable && state.shizukuPermissionGranted,
+                if (!state.shizukuAvailable) "Offline"
+                else if (state.shizukuPermissionGranted) "Ready" else "Permission needed"
+            )
+            CompactStatus(
+                "Floating control",
+                state.overlayPermissionGranted,
+                if (state.overlayPermissionGranted) "Allowed" else "Not allowed"
+            )
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+        CaptureSettingsPanel(state, actions, openCategories, Modifier.fillMaxWidth())
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Latest report",
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium
+                )
+                if (state.reports.isNotEmpty()) {
+                    TextButton(onClick = { openLatestReport("") }) { Text("View all") }
                 }
+            }
+            if (latestReport == null) {
+                Text(
+                    if (state.reportsLoading) "Loading reports…" else "No captures yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             } else {
-                CaptureActionPanel(state, actions, Modifier.fillMaxWidth())
-                CaptureSettingsPanel(state, actions, openCategories, Modifier.fillMaxWidth())
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CompactStatus(
-                    "Shizuku",
-                    state.shizukuAvailable && state.shizukuPermissionGranted,
-                    if (!state.shizukuAvailable) "Offline"
-                    else if (state.shizukuPermissionGranted) "Ready" else "Permission needed"
-                )
-                CompactStatus(
-                    "Overlay",
-                    state.overlayPermissionGranted,
-                    if (state.overlayPermissionGranted) "Allowed" else "Not allowed"
-                )
-            }
-            if (state.captureMessage != "Ready to capture" || state.captureInProgress) {
-                Surface(
+                OutlinedCard(
+                    onClick = { openLatestReport(latestReport.optString("captureId")) },
                     modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.outlinedCardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
                 ) {
-                    Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            StatusPill(
+                                latestReport.optString("status", "UNKNOWN"),
+                                latestReport.optString("status") == "SUCCESS"
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                reportDate(latestReport),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Text(
-                            if (state.captureInProgress) "Working" else "Latest result",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold
+                            latestReport.optString("categoryName", "Uncategorized"),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
                         )
+                        val savedPath = latestReport.optString("screenshotPath", "")
+                        val savedName = if (savedPath.isBlank() || savedPath == "null") {
+                            "No image file"
+                        } else {
+                            savedPath.substringAfterLast('/')
+                        }
                         Text(
-                            state.captureMessage,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            latestReport.optString("source", "Unknown") + " · " + savedName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
         }
+        if (state.captureMessage != "Ready to capture" || state.captureInProgress) {
+            Text(
+                state.captureMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -294,7 +330,7 @@ private fun SetupNotice(state: ScreenshotMainUiState, actions: ScreenshotMainAct
     }
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(8.dp)
     ) {
         Column(
             Modifier.fillMaxWidth().padding(12.dp),
@@ -327,52 +363,25 @@ private fun CaptureActionPanel(
     actions: ScreenshotMainActions,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            "Take a screenshot",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            "Save the current screen as a full-resolution PNG.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Button(
+            onClick = actions::onCapture,
+            enabled = !state.captureInProgress &&
+                state.shizukuAvailable && state.shizukuPermissionGranted,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(8.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Screen capture",
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                StatusPill(
-                    if (state.captureInProgress) "CAPTURING"
-                    else if (state.shizukuAvailable && state.shizukuPermissionGranted) "READY"
-                    else "NOT READY",
-                    state.captureInProgress
-                )
-            }
-            Text(
-                "Full-resolution PNG",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Button(
-                onClick = actions::onCapture,
-                enabled = !state.captureInProgress &&
-                    state.shizukuAvailable && state.shizukuPermissionGranted,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(
-                    if (state.captureInProgress) "Capturing…" else "Capture now",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Text(
-                "Floating handle: tap to capture · double-tap for timer and folders",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text(if (state.captureInProgress) "Capturing…" else "Capture")
         }
     }
 }
@@ -384,46 +393,45 @@ private fun CaptureSettingsPanel(
     openCategories: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surface
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 "Save settings",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         state.categories.firstOrNull { it.id == state.activeCategoryId }?.name ?: "Default",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
+                        style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
                         state.categories.firstOrNull { it.id == state.activeCategoryId }?.path
                             ?: CaptureCategoryStore.DEFAULT_DIRECTORY,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 TextButton(onClick = openCategories) { Text("Change") }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("PNG compression", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text("PNG compression", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                 Text(
                     state.compressionLevel.toString(),
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
                 )
             }
             Slider(
@@ -462,24 +470,23 @@ private fun CompactStatus(label: String, good: Boolean, value: String) {
 private fun StatusPill(text: String, active: Boolean) {
     val isError = text == "FAILED" || text == "INTERRUPTED" || text == "NOT READY"
     val isPositive = active || text == "SUCCESS" || text == "READY" || text == "IN USE"
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = when {
-            isError -> MaterialTheme.colorScheme.errorContainer
-            isPositive -> MaterialTheme.colorScheme.tertiaryContainer
-            else -> MaterialTheme.colorScheme.surfaceVariant
-        },
-        contentColor = when {
-            isError -> MaterialTheme.colorScheme.onErrorContainer
-            isPositive -> MaterialTheme.colorScheme.onTertiaryContainer
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        }
-    ) {
+    val dotColor = when {
+        isError -> MaterialTheme.colorScheme.error
+        isPositive -> Color(0xFF8EBA9A)
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val label = text.lowercase(Locale.ROOT).replaceFirstChar { it.titlecase(Locale.ROOT) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            modifier = Modifier.size(6.dp),
+            shape = CircleShape,
+            color = dotColor
+        ) {}
         Text(
-            text,
-            Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            label,
+            Modifier.padding(start = 6.dp),
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -592,7 +599,7 @@ private fun HistoryList(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             label = { Text("Search reports") },
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(8.dp)
         )
         if (reports.isEmpty()) {
             EmptyState(
@@ -619,7 +626,7 @@ private fun ReportRow(report: JSONObject, selected: Boolean, onClick: () -> Unit
     val status = report.optString("status", "UNKNOWN")
     OutlinedCard(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.outlinedCardColors(
             containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer
             else MaterialTheme.colorScheme.surface
@@ -684,7 +691,7 @@ private fun ReportDetailPane(
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -699,7 +706,7 @@ private fun ReportDetailPane(
         if (metrics != null) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surface
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -721,7 +728,7 @@ private fun ReportDetailPane(
         }
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -774,7 +781,7 @@ private fun CategoriesDestination(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -915,7 +922,7 @@ private fun CategoryRow(
     onDelete: (() -> Unit)? = null
 ) {
     Card(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (active) MaterialTheme.colorScheme.secondaryContainer
             else MaterialTheme.colorScheme.surface
@@ -986,7 +993,7 @@ private fun DiagnosticsDestination(state: ScreenshotMainUiState, actions: Screen
         }
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1021,7 +1028,7 @@ private fun DiagnosticsDestination(state: ScreenshotMainUiState, actions: Screen
 private fun SystemStatusPanel(state: ScreenshotMainUiState, actions: ScreenshotMainActions) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surface
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -60,8 +60,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
             new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context context, Intent intent) {
-                    loadLatestSavedReport();
-                    onRefreshReports();
+                                onRefreshReports();
                 }
             };
 
@@ -187,36 +186,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     }
 
 
-    private void loadLatestSavedReport() {
-        final IScreenshotUserService service = screenshotUserService;
-
-        new Thread(() -> {
-            try {
-                JSONArray reports = ReportStorage.listReports(service);
-
-                if (reports.length() == 0) {
-                    return;
-                }
-
-                JSONObject latest = reports.getJSONObject(0);
-                String reportText = latest.optString(
-                        "reportText", "The latest report has no text.");
-
-                mainHandler.post(() -> {
-                    if (!uiState.getState().getCaptureInProgress()) {
-                        uiState.setCaptureMessage(
-                                "Latest capture report is available in History.", false);
-                    }
-                });
-
-            } catch (Exception e) {
-                android.util.Log.w(
-                        "ScreenshotTest",
-                        "Could not reload latest saved report: " + e.getMessage());
-            }
-        }).start();
-    }
-
     private void LogReportStorageFallback(String result) {
         android.util.Log.w("ScreenshotTest", result);
     }
@@ -250,7 +219,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
         overlayPermissionRequested = false;
 
-        loadLatestSavedReport();
         updateStatus();
         refreshCategories();
         onRefreshReports();
@@ -410,8 +378,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         }
 
         if (legacyMigrationComplete) {
-            loadLatestSavedReport();
-
+    
             if (screenshotPending) {
                 screenshotPending = false;
                 runScreenshot();
@@ -466,8 +433,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                             "Legacy history migration failed: " + finalResult);
                 }
 
-                loadLatestSavedReport();
-
+        
                 if (screenshotPending && screenshotUserService != null) {
                     screenshotPending = false;
                     runScreenshot();
@@ -859,7 +825,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                             finalPath,
                             selectedCompressionLevel,
                             report);
-                    setCaptureMessage("Screenshot saved successfully. Open History for capture timings and metadata.");
+                    setCaptureMessage("Screenshot saved successfully.");
 
                     String addedSuffix = reportValue(finalResult, "FILENAME_SUFFIX");
                     if (addedSuffix != null && !addedSuffix.isEmpty()) {
