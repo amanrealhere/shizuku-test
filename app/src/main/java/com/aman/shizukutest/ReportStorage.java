@@ -46,6 +46,22 @@ public final class ReportStorage {
             int compressionLevel,
             String reportText,
             String source) throws Exception {
+        return saveReport(remote, captureId, createdAtMillis, status, screenshotPath,
+                compressionLevel, reportText, source, "", "", "");
+    }
+
+    public static synchronized String saveReport(
+            IScreenshotUserService remote,
+            String captureId,
+            long createdAtMillis,
+            String status,
+            String screenshotPath,
+            int compressionLevel,
+            String reportText,
+            String source,
+            String categoryId,
+            String categoryName,
+            String categoryPath) throws Exception {
 
         String shizukuFailure = null;
 
@@ -58,7 +74,10 @@ public final class ReportStorage {
                         screenshotPath,
                         compressionLevel,
                         reportText,
-                        source);
+                        source,
+                        categoryId,
+                        categoryName,
+                        categoryPath);
 
                 if (result != null
                         && result.startsWith("REPORT_SAVE_SUCCESS")) {
@@ -89,7 +108,10 @@ public final class ReportStorage {
                     screenshotPath,
                     compressionLevel,
                     reportText,
-                    source);
+                    source,
+                    categoryId,
+                    categoryName,
+                    categoryPath);
         }
 
         String sourceName = source == null ? "unknown" : source;
