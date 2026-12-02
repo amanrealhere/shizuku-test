@@ -434,6 +434,11 @@ private fun CaptureActionCard(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
                 )
+                Text(
+                    "Floating control: tap once to capture, or double-tap for the timer and folder switcher.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
+                )
             }
             Button(
                 onClick = actions::onCapture,
