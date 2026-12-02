@@ -100,7 +100,7 @@ private fun ScreenshotMainScreen(state: ScreenshotMainUiState, holder: Screensho
                 NavigationRail(containerColor = MaterialTheme.colorScheme.background, windowInsets = WindowInsets(0, 0, 0, 0)) {
                     mainDestinations.forEach { item ->
                         NavigationRailItem(
-                            selected = destination == item.id,
+                            selected = destination == item.id || (item.id == "more" && destination in listOf("categories", "diagnostics")),
                             onClick = { destination = item.id },
                             icon = { Icon(painterResource(item.icon), item.label, Modifier.size(22.dp)) },
                             label = { Text(item.label) },
