@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
 
 public final class CaptureReportStore {
 
-    private static final int REPORT_SCHEMA_VERSION = 2;
+    private static final int REPORT_SCHEMA_VERSION = 3;
     private static final int MAX_REPORT_FILE_BYTES = 2 * 1024 * 1024;
     private static final Pattern NUMBER_PATTERN = Pattern.compile("-?[0-9]+(?:\\.[0-9]+)?");
 
@@ -848,7 +848,7 @@ public final class CaptureReportStore {
         long exportedAt = System.currentTimeMillis();
         output.append("SCREENSHOT APP — CAPTURE REPORT ARCHIVE\n");
         output.append("Exported: ").append(formatIsoTimestamp(exportedAt)).append('\n');
-        output.append("Report schema: v2 (legacy records are normalized on read)\n");
+        output.append("Report schema: v3 (legacy records are normalized on read)\n");
         output.append("Total reports: ").append(reports.size()).append('\n');
         output.append("==============================================\n\n");
 
