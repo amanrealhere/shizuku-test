@@ -1273,6 +1273,8 @@ public class MainActivity extends AppCompatActivity {
         }
         new AlertDialog.Builder(this)
                 .setTitle("Categories · " + categories.size() + "/30")
+                .setMessage("Active: " + (CaptureCategoryStore.getActiveName(this))
+                        + "\\nDestination: " + CaptureCategoryStore.getActivePath(this))
                 .setItems(labels, (dialog, which) -> {
                     if (which == 0) {
                         CaptureCategoryStore.setActive(this, "");
@@ -1356,6 +1358,11 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         form.addView(browse);
+        TextView pickerNote = new TextView(this);
+        pickerNote.setText("The picker only fills in a local absolute path. No SAF file access is retained; cloud and virtual locations are not supported.");
+        pickerNote.setTextSize(12);
+        pickerNote.setPadding(0, dp(4), 0, dp(8));
+        form.addView(pickerNote);
 
         AlertDialog editor = new AlertDialog.Builder(this)
                 .setTitle(existing == null ? "Create category" : "Edit category")
