@@ -110,7 +110,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools'
+          packages: 'platform-tools platforms;android-36'
 
       - name: Install Android native build tools
         run: sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
@@ -193,13 +193,15 @@ jobs:
           cmake --build "$RUNNER_TEMP/expat-build" --parallel 2
           cmake --install "$RUNNER_TEMP/expat-build"
 
-      - name: Set up Gradle
+      - name: Set up Gradle 8.13 for AGP 8.13.2 and Kotlin 2.3.21
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
 
-      - name: Show dependency tree
-        run: gradle :app:dependencies --configuration releaseRuntimeClasspath
+      - name: Verify Android and Kotlin dependency metadata
+        run: |
+          gradle :app:checkDebugAarMetadata :app:checkReleaseAarMetadata
+          gradle :app:dependencies --configuration releaseRuntimeClasspath
 
       - name: Build optimized and signed release APK
         env:
