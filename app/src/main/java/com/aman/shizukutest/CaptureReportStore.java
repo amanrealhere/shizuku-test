@@ -1,6 +1,7 @@
 package com.aman.shizukutest;
 
 import android.content.Context;
+import android.os.SystemClock;
 
 import org.json.JSONObject;
 import org.json.JSONArray;
@@ -612,6 +613,9 @@ public final class CaptureReportStore {
         object.put("eventId", UUID.randomUUID().toString());
         object.put("timestampMillis", now);
         object.put("timestampIso", formatIsoTimestamp(now));
+        object.put("elapsedRealtimeMillis", SystemClock.elapsedRealtime());
+        object.put("processId", android.os.Process.myPid());
+        object.put("threadName", Thread.currentThread().getName());
         object.put("captureId", captureId == null ? JSONObject.NULL : captureId);
         object.put("severity", severity);
         object.put("category", category);
