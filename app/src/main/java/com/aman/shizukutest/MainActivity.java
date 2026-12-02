@@ -1296,7 +1296,7 @@ public class MainActivity extends AppCompatActivity {
                 + "       SUCCESS  " + successCount
                 + "       FAILED  " + failedCount
                 + "       INTERRUPTED  " + interruptedCount
-                + "\\nMain Activity  " + mainActivityCount
+                + "\nMain Activity  " + mainActivityCount
                 + "     Floating Overlay  " + floatingOverlayCount
                 + "     Assistant Timer  " + assistantTimerCount);
         summary.setTextColor(Color.rgb(220, 224, 230));
@@ -1355,9 +1355,9 @@ public class MainActivity extends AppCompatActivity {
                 String shortId = id.length() > 8 ? id.substring(0, 8) : id;
                 String date = android.text.format.DateFormat.format(
                         "yyyy-MM-dd HH:mm:ss", created).toString();
-                String label = status + "   •   " + source + "\\n"
+                String label = status + "   •   " + source + "\n"
                         + date + "   •   " + shortId
-                        + (packageName.isEmpty() ? "" : "\\n" + packageName);
+                        + (packageName.isEmpty() ? "" : "\n" + packageName);
                 TextView row = new TextView(this);
                 row.setText(label);
                 row.setTextSize(13);
@@ -1481,11 +1481,11 @@ public class MainActivity extends AppCompatActivity {
 
         TextView metadata = new TextView(this);
         metadata.setText("SOURCE   " + source
-                + "\\nCREATED  " + date
-                + "\\nCAPTURE  " + id
-                + "\\nSTATUS   " + status
+                + "\nCREATED  " + date
+                + "\nCAPTURE  " + id
+                + "\nSTATUS   " + status
                 + (report.optBoolean("timerTriggered")
-                ? "\\nTIMER    " + (report.isNull("timerDurationSeconds")
+                ? "\nTIMER    " + (report.isNull("timerDurationSeconds")
                     ? "duration unknown"
                     : report.optInt("timerDurationSeconds") + " seconds")
                     : ""));
@@ -1546,7 +1546,7 @@ public class MainActivity extends AppCompatActivity {
         String value = text == null ? "" : text;
         int lineStart = 0;
         while (lineStart < value.length()) {
-            int lineEnd = value.indexOf('\\n', lineStart);
+            int lineEnd = value.indexOf('\n', lineStart);
             if (lineEnd < 0) lineEnd = value.length();
             String line = value.substring(lineStart, lineEnd);
             int color = Color.rgb(218, 222, 229);
