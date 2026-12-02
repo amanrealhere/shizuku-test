@@ -1269,7 +1269,7 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < categories.size(); i++) {
             CaptureCategoryStore.Category category = categories.get(i);
             labels[i + 1] = (category.id.equals(activeId) ? "✓ " : "")
-                    + category.name + "\\n" + category.path;
+                    + category.name + "\n" + category.path;
         }
         new AlertDialog.Builder(this)
                 .setTitle("Categories · " + categories.size() + "/30")
@@ -1461,17 +1461,29 @@ public class MainActivity extends AppCompatActivity {
         }
         int otherStatusCount = validReports.size()
                 - successCount - failedCount - interruptedCount;
-        java.util.Map<String, Integer> categoryCounts = new java.util.TreeMap<>();
+        java.util.Map<String, int[]> categoryCounts = new java.util.TreeMap<>();
         for (JSONObject report : validReports) {
             String category = report.optString("categoryName", "Uncategorized");
             if (category.isEmpty()) category = "Uncategorized";
-            categoryCounts.put(category, categoryCounts.containsKey(category)
-                    ? categoryCounts.get(category) + 1 : 1);
+            int[] counts = categoryCounts.get(category);
+            if (counts == null) {
+                counts = new int[4];
+                categoryCounts.put(category, counts);
+            }
+            counts[0]++;
+            String categoryStatus = report.optString("status", "UNKNOWN");
+            if ("SUCCESS".equals(categoryStatus)) counts[1]++;
+            else if ("FAILED".equals(categoryStatus)) counts[2]++;
+            else if ("INTERRUPTED".equals(categoryStatus)) counts[3]++;
         }
         StringBuilder categorySummary = new StringBuilder();
-        for (java.util.Map.Entry<String, Integer> entry : categoryCounts.entrySet()) {
+        for (java.util.Map.Entry<String, int[]> entry : categoryCounts.entrySet()) {
             if (categorySummary.length() > 0) categorySummary.append("   ·   ");
-            categorySummary.append(entry.getKey()).append(": ").append(entry.getValue());
+            int[] counts = entry.getValue();
+            categorySummary.append(entry.getKey()).append(": ").append(counts[0])
+                    .append(" total (").append(counts[1]).append(" success, ")
+                    .append(counts[2]).append(" failed, ")
+                    .append(counts[3]).append(" interrupted)");
         }
 
         int padding = dp(16);
