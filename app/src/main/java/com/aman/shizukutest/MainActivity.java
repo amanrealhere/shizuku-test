@@ -1493,6 +1493,12 @@ public class MainActivity extends AppCompatActivity {
             if (metrics.has("pngEncodingDurationMs")) {
                 metricSummary += "\nPNG ENCODE   " + metrics.optString("pngEncodingDurationMs") + " ms";
             }
+            if (metrics.has("floatingCaptureDurationMs")) {
+                metricSummary += "\nOVERLAY TOTAL " + metrics.optString("floatingCaptureDurationMs") + " ms";
+            }
+            if (metrics.has("buttonToUiResultMs")) {
+                metricSummary += "\nMAIN UI TOTAL " + metrics.optString("buttonToUiResultMs") + " ms";
+            }
             if (metrics.has("pngBytes")) {
                 metricSummary += "\nPNG SIZE     " + metrics.optLong("pngBytes") + " bytes";
             }
