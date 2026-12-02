@@ -99,7 +99,7 @@ jobs:
 
       - name: Validate PKCS12 release keystore
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_PASSWORD: KKKKKKKKKK
         run: |
           set -euo pipefail
           KEYSTORE_INFO="$(keytool -list -v -storetype PKCS12 -keystore app/screenshot-release.p12 -storepass "$KEYSTORE_PASSWORD")"
@@ -203,8 +203,8 @@ jobs:
 
       - name: Build optimized and signed release APK
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_PASSWORD: KKKKKKKKKK
+          KEY_PASSWORD: KKKKKKKKKK
         run: gradle assembleRelease
 
       - name: Report native compiler configuration
