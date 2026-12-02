@@ -237,10 +237,15 @@ private fun AssistantMenuContent(
     val seconds = selectedSeconds.toIntOrNull()
     val valid = seconds != null && seconds in 1..999
     val activeCategory = categories.firstOrNull { it.id == currentCategoryId }
+    val desiredWidth = when (screen) {
+        "timer" -> 320.dp
+        "categories" -> 360.dp
+        else -> 270.dp
+    }.coerceAtMost(maxWidthDp.dp).coerceAtLeast(minOf(240.dp, maxWidthDp.dp))
 
     MaterialTheme(colorScheme = AssistantColors) {
         Surface(
-            modifier = Modifier.widthIn(min = minOf(260f, maxWidthDp).dp, max = maxWidthDp.dp).fillMaxWidth(),
+            modifier = Modifier.width(desiredWidth),
             shape = RoundedCornerShape(30.dp),
             color = Color(0xFF191919),
             contentColor = Color(0xFFF5F5F5),
