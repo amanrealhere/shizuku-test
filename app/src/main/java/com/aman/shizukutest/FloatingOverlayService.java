@@ -1139,7 +1139,9 @@ public class FloatingOverlayService extends Service {
                     compressionLevel,
                     captureId,
                     createdAtMillis,
-                    source
+                    source,
+                    timerDurationSeconds,
+                    timerElapsedMillis
             );
 
             if (result == null) {
