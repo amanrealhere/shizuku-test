@@ -660,8 +660,12 @@ public class FloatingOverlayService extends Service {
                         } else {
                             startAssistantTimer(seconds);
                         }
+                        return kotlin.Unit.INSTANCE;
                     },
-                    this::dismissAssistantMenu);
+                    () -> {
+                        dismissAssistantMenu();
+                        return kotlin.Unit.INSTANCE;
+                    });
         }
 
         if (buttonParams == null) return;
