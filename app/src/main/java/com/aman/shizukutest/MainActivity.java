@@ -55,23 +55,14 @@ import org.json.JSONArray;
 
 import rikka.shizuku.Shizuku;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements ScreenshotMainActions {
 
     private static final int SHIZUKU_REQUEST_CODE = 100;
     private static final int CATEGORY_FOLDER_REQUEST = 721;
-    private EditText categoryPathPickerTarget;
     private String activeCaptureCategoryId = "";
     private String activeCaptureCategoryName = "";
     private String activeCaptureCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;
-
-    private static final String SCREENSHOT_DIRECTORY =
-            "/storage/emulated/0/Pictures/Screenshot Test";
-
-    private TextView statusText;
-    private TextView uidText;
-    private TextView captureText;
-    private TextView compressionText;
-    private SeekBar compressionSeekBar;
+    private final ScreenshotMainUiStateHolder uiState = new ScreenshotMainUiStateHolder();
 
     private boolean screenshotPending;
     private boolean userServiceBinding;
@@ -197,187 +188,25 @@ public class MainActivity extends AppCompatActivity {
                 binderDeadListener
         );
 
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(48, 48, 48, 48);
-
-        TextView title = new TextView(this);
-        title.setText("Screenshot Test");
-        title.setTextSize(28);
-        layout.addView(title);
-
-        statusText = new TextView(this);
-        statusText.setTextSize(18);
-        statusText.setPadding(0, 32, 0, 16);
-        layout.addView(statusText);
-
-        uidText = new TextView(this);
-        uidText.setTextSize(18);
-        uidText.setPadding(0, 0, 0, 16);
-        layout.addView(uidText);
-
-        Button permissionButton = new Button(this);
-        permissionButton.setText("Request Shizuku Permission");
-        permissionButton.setOnClickListener(
-                v -> requestShizukuPermission()
-        );
-        layout.addView(permissionButton);
-
-        Button screenshotButton = new Button(this);
-        screenshotButton.setText("Take Screenshot");
-        screenshotButton.setOnClickListener(
-                v -> {
-                    beginCaptureTiming();
-                    scheduleScreenshot();
-                }
-        );
-        layout.addView(screenshotButton);
-
-        Button reportsButton = new Button(this);
-        reportsButton.setText("Reports and Exports");
-        reportsButton.setOnClickListener(v -> showReportsDialog());
-        layout.addView(reportsButton);
-
-        Button categoriesButton = new Button(this);
-        categoriesButton.setText("Categories and Save Locations");
-        categoriesButton.setOnClickListener(v -> showCategoriesDialog());
-        layout.addView(categoriesButton);
-
-        compressionText = new TextView(this);
-        compressionText.setTextSize(16);
-        compressionText.setPadding(0, 16, 0, 0);
-        compressionText.setText("PNG compression level: 1");
-        layout.addView(compressionText);
-
-        compressionSeekBar = new SeekBar(this);
-        compressionSeekBar.setMax(9);
-        int savedCompressionLevel =
-                getSharedPreferences(
-                        FloatingOverlayService.PREFS_NAME,
-                        MODE_PRIVATE
-                ).getInt(
-                        FloatingOverlayService.KEY_COMPRESSION_LEVEL, 1);
-
-        savedCompressionLevel =
-                Math.max(0, Math.min(9, savedCompressionLevel));
-
-        compressionSeekBar.setProgress(savedCompressionLevel);
-
-        compressionText.setText(
-                "PNG compression level: " + savedCompressionLevel);
-        compressionSeekBar.setContentDescription(
-                "PNG compression level from 0 to 9");
-        compressionSeekBar.setOnSeekBarChangeListener(
-                new SeekBar.OnSeekBarChangeListener() {
-                    @Override
-                    public void onProgressChanged(
-                            SeekBar seekBar, int progress, boolean fromUser) {
-
-                        compressionText.setText(
-                                "PNG compression level: " + progress);
-
-                        if (fromUser) {
-                            getSharedPreferences(
-                                    FloatingOverlayService.PREFS_NAME,
-                                    MODE_PRIVATE
-                            ).edit()
-                                    .putInt(
-                                            FloatingOverlayService.KEY_COMPRESSION_LEVEL,
-                                            progress)
-                                    .apply();
-                        }
-                    }
-
-                    @Override
-                    public void onStartTrackingTouch(SeekBar seekBar) {}
-
-                    @Override
-                    public void onStopTrackingTouch(SeekBar seekBar) {}
-                });
-        layout.addView(compressionSeekBar);
-
-        captureText = new TextView(this);
-        captureText.setTextSize(18);
-        captureText.setPadding(0, 24, 0, 0);
-        captureText.setTextIsSelectable(true);
-        captureText.setText("Screenshot: READY");
-        layout.addView(captureText);
-
-        Button nativeTestButton = new Button(this);
-        nativeTestButton.setText("Test Native C++");
-        nativeTestButton.setOnClickListener(v -> {
-            try {
-                String result = MetadataNative.nativeVersion();
-                captureText.setText("JNI TEST: SUCCESS\n" + result);
-            } catch (Throwable e) {
-                captureText.setText(
-                        "JNI TEST: FAILED\n"
-                                + e.getClass().getSimpleName()
-                                + ": " + e.getMessage()
-                );
-            }
-        });
-        layout.addView(nativeTestButton);
-
-        Button exiv2TestButton = new Button(this);
-        exiv2TestButton.setText("Test Exiv2 XMP");
-        exiv2TestButton.setOnClickListener(v -> {
-            Bitmap bitmap = null;
-            try {
-                bitmap = Bitmap.createBitmap(
-                        128, 128, Bitmap.Config.ARGB_8888);
-                java.io.File testImage =
-                        new java.io.File(getFilesDir(), "exiv2-test.png");
-
-                try (java.io.FileOutputStream output =
-                             new java.io.FileOutputStream(testImage)) {
-                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
-                        throw new IOException("PNG compression failed");
-                    }
-                }
-
-                String result =
-                        MetadataNative.nativeTestXmp(testImage.getAbsolutePath());
-
-                if (!result.startsWith("EXIV2 XMP TEST: SUCCESS")) {
-                    captureText.setText(result);
-                    return;
-                }
-
-                String exportName =
-                        "exiv2-qorvex-test-" + System.currentTimeMillis() + ".png";
-                String exportedPath =
-                        exportTestImageToDownloads(testImage, exportName);
-
-                captureText.setText(
-                        result
-                                + "\n\nExported PNG: Download/" + exportName
-                                + "\nPath: " + exportedPath);
-            } catch (Throwable e) {
-                captureText.setText(
-                        "EXIV2 TEST FAILED\n"
-                                + e.getClass().getSimpleName()
-                                + ": " + e.getMessage());
-            } finally {
-                if (bitmap != null) {
-                    bitmap.recycle();
-                }
-            }
-        });
-        layout.addView(exiv2TestButton);
-
-        setContentView(layout);
+        int savedCompressionLevel = getSharedPreferences(
+                FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
+                .getInt(FloatingOverlayService.KEY_COMPRESSION_LEVEL, 1);
+        uiState.setCompressionLevel(Math.max(0, Math.min(9, savedCompressionLevel)));
+        uiState.setCaptureMessage("Ready to capture");
+        ComposeView composeView = new ComposeView(this);
+        composeView.setViewCompositionStrategy(
+                androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed);
+        setContentView(composeView);
+        ScreenshotMainUiKt.setScreenshotMainContent(composeView, uiState, this);
+        refreshCategories();
         mainHandler.post(this::requestAllFilesAccess);
 
         updateStatus();
 
-        if (!Settings.canDrawOverlays(this)) {
-            statusText.append("\nFloating button: overlay permission required");
-        } else {
-            startFloatingOverlayService();
-        }
-
+        if (Settings.canDrawOverlays(this)) startFloatingOverlayService();
         warmUserService();
+        onRefreshReports();
+
     }
 
 
@@ -476,13 +305,9 @@ public class MainActivity extends AppCompatActivity {
                         "reportText", "The latest report has no text.");
 
                 mainHandler.post(() -> {
-                    if (captureText == null) {
-                        return;
-                    }
-
-                    String current = captureText.getText().toString();
-                    if (!current.startsWith("Screenshot: capturing")) {
-                        captureText.setText(reportText);
+                    if (!uiState.getState().getCaptureInProgress()) {
+                        uiState.setCaptureMessage(
+                                "Latest capture report is available in History.", false);
                     }
                 });
 
@@ -536,25 +361,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateStatus() {
         boolean binderAvailable = Shizuku.pingBinder();
-
-        if (binderAvailable) {
-            statusText.setText(
-                    "Shizuku binder: AVAILABLE"
-            );
-
-            uidText.setText(
-                    "Shizuku UID: " + Shizuku.getUid()
-            );
-
-        } else {
-            statusText.setText(
-                    "Shizuku binder: NOT AVAILABLE"
-            );
-
-            uidText.setText(
-                    "Shizuku UID: unavailable"
-            );
-        }
+        boolean permissionGranted = binderAvailable
+                && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
+        uiState.setSystemStatus(binderAvailable, permissionGranted,
+                Settings.canDrawOverlays(this), screenshotUserService != null);
     }
 
     private void requestOverlayPermission() {
@@ -623,12 +433,8 @@ public class MainActivity extends AppCompatActivity {
 
         } catch (Exception e) {
 
-            if (statusText != null) {
-                statusText.setText(
-                        "Floating service failed: "
-                                + e.getClass().getSimpleName()
-                                + ": " + e.getMessage());
-            }
+            uiState.setNotice("Floating service failed: "
+                    + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
@@ -663,30 +469,22 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception e) {
             userServiceBinding = false;
 
-            captureText.setText(
-                    "UserService warm-up failed: "
-                            + e.getClass().getSimpleName()
-                            + ": "
-                            + e.getMessage()
-            );
+            setCaptureMessage("UserService warm-up failed: "
+                    + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
     private void requestShizukuPermission() {
 
         if (!Shizuku.pingBinder()) {
-            statusText.setText(
-                    "Shizuku is not available."
-            );
+            uiState.setNotice("Shizuku is not available. Start it and try again.");
             return;
         }
 
         if (Shizuku.checkSelfPermission()
                 == android.content.pm.PackageManager.PERMISSION_GRANTED) {
 
-            statusText.setText(
-                    "Shizuku permission: GRANTED"
-            );
+            updateStatus();
 
             return;
         }
@@ -780,8 +578,7 @@ public class MainActivity extends AppCompatActivity {
         activeCaptureId = UUID.randomUUID().toString();
         activeCaptureCreatedAtMillis = System.currentTimeMillis();
 
-        activeCompressionLevel = compressionSeekBar == null
-                ? 1 : compressionSeekBar.getProgress();
+        activeCompressionLevel = uiState.getState().getCompressionLevel();
 
         activeReportSaved = false;
 
@@ -854,7 +651,7 @@ public class MainActivity extends AppCompatActivity {
     private void showFailureTimingReport(String failure) {
         screenshotPending = false;
         String report = buildFailureTimingReport(failure);
-        captureText.setText(report);
+        setCaptureMessage("Screenshot failed. Open History for the full diagnostic report.");
 
         persistActiveReport(
                 activeCaptureId,
@@ -897,9 +694,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        captureText.setText(
-                "Screenshot: capturing..."
-        );
+        setCaptureMessage("Screenshot: capturing...", true);
 
         if (screenshotUserService != null) {
             ensureLegacyHistoryMigrated();
@@ -926,9 +721,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        captureText.setText(
-                "Screenshot: connecting to Shizuku..."
-        );
+        setCaptureMessage("Screenshot: connecting to Shizuku...", true);
 
         try {
             bindStartNanos =
@@ -959,12 +752,10 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        captureText.setText(
-                "Screenshot: capturing..."
-        );
+        setCaptureMessage("Screenshot: capturing...", true);
 
         final int selectedCompressionLevel =
-                compressionSeekBar == null ? 1 : compressionSeekBar.getProgress();
+                uiState.getState().getCompressionLevel();
 
         final String captureId = activeCaptureId;
         final long captureCreatedAtMillis = activeCaptureCreatedAtMillis;
@@ -1166,7 +957,7 @@ public class MainActivity extends AppCompatActivity {
                             finalPath,
                             selectedCompressionLevel,
                             report);
-                    captureText.setText(report);
+                    setCaptureMessage("Screenshot saved successfully. Open History for capture timings and metadata.");
 
                     String addedSuffix = reportValue(finalResult, "FILENAME_SUFFIX");
                     if (addedSuffix != null && !addedSuffix.isEmpty()) {
@@ -1255,264 +1046,55 @@ public class MainActivity extends AppCompatActivity {
                 mainHandler.post(() -> {
                     if (captureId.equals(activeCaptureId)) {
                         activeReportSaved = false;
-                        captureText.append(
-                                "\n\nWARNING: Report persistence failed:\n"
-                                        + failure);
+                        setCaptureMessage(uiState.getState().getCaptureMessage()
+                                + "\nWARNING: Report persistence failed: " + failure);
                     }
                 });
             }
         }).start();
     }
 
-    private void showCategoriesDialog() {
-        final List<CaptureCategoryStore.Category> categories =
-                CaptureCategoryStore.getAll(this);
-        final String activeId = CaptureCategoryStore.getActiveId(this);
-
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(12), dp(20), dp(8));
-
-        TextView summary = new TextView(this);
-        summary.setText("ACTIVE SAVE LOCATION\n"
-                + CaptureCategoryStore.getActiveName(this) + "\n"
-                + CaptureCategoryStore.getActivePath(this)
-                + "\n\n" + categories.size() + " of "
-                + CaptureCategoryStore.MAX_CATEGORIES + " custom categories");
-        summary.setTextSize(14);
-        summary.setTextColor(Color.WHITE);
-        summary.setPadding(dp(14), dp(14), dp(14), dp(14));
-        GradientDrawable summaryBackground = new GradientDrawable();
-        summaryBackground.setColor(Color.rgb(38, 42, 48));
-        summaryBackground.setCornerRadius(dp(16));
-        summary.setBackground(summaryBackground);
-        root.addView(summary, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        final AlertDialog[] managerDialog = new AlertDialog[1];
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(0, dp(8), 0, dp(8));
-
-        addCategoryManagerRow(list, "Default", CaptureCategoryStore.DEFAULT_DIRECTORY,
-                activeId.isEmpty(), () -> {
-                    if (managerDialog[0] != null) managerDialog[0].dismiss();
-                    CaptureCategoryStore.setActive(this, "");
-                    Toast.makeText(this, "Default save location selected",
-                            Toast.LENGTH_SHORT).show();
-                    showCategoriesDialog();
-                }, null);
-
-        for (CaptureCategoryStore.Category category : categories) {
-            addCategoryManagerRow(list, category.name, category.path,
-                    category.id.equals(activeId),
-                    () -> {
-                        if (managerDialog[0] != null) managerDialog[0].dismiss();
-                        CaptureCategoryStore.setActive(this, category.id);
-                        Toast.makeText(this, "Saving to " + category.name,
-                                Toast.LENGTH_SHORT).show();
-                        showCategoriesDialog();
-                    },
-                    () -> {
-                        if (managerDialog[0] != null) managerDialog[0].dismiss();
-                        showCategoryActions(category);
-                    });
+    @Override public void onCapture() {
+        beginCaptureTiming();
+        scheduleScreenshot();
+    }
+    @Override public void onRequestShizukuPermission() { requestShizukuPermission(); }
+    @Override public void onRequestOverlayPermission() { requestOverlayPermission(); }
+    @Override public void onCompressionChanged(int level) {
+        int safeLevel = Math.max(0, Math.min(9, level));
+        uiState.setCompressionLevel(safeLevel);
+        getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
+                .edit().putInt(FloatingOverlayService.KEY_COMPRESSION_LEVEL, safeLevel).apply();
+    }
+    @Override public void onSelectCategory(String id) {
+        CaptureCategoryStore.setActive(this, id);
+        refreshCategories();
+        uiState.setNotice("Save location changed to " + CaptureCategoryStore.getActiveName(this) + ".");
+    }
+    @Override public String onSaveCategory(String id, String name, String path) {
+        try {
+            if (id == null || id.isEmpty()) CaptureCategoryStore.add(this, name, path);
+            else CaptureCategoryStore.rename(this, id, name, path);
+            refreshCategories();
+            return null;
+        } catch (Exception e) {
+            return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
         }
-
-        if (categories.isEmpty()) {
-            TextView empty = new TextView(this);
-            empty.setText("No custom categories yet. Create one to organize screenshots by destination.");
-            empty.setTextSize(14);
-            empty.setTextColor(Color.LTGRAY);
-            empty.setPadding(dp(8), dp(18), dp(8), dp(18));
-            list.addView(empty);
+    }
+    @Override public String onDeleteCategory(String id) {
+        try {
+            CaptureCategoryStore.delete(this, id);
+            refreshCategories();
+            return null;
+        } catch (Exception e) {
+            return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
         }
-        scroll.addView(list);
-        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        scrollParams.topMargin = dp(8);
-        root.addView(scroll, scrollParams);
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Categories and save locations")
-                .setView(root)
-                .setPositiveButton("Add category", null)
-                .setNegativeButton("Done", null)
-                .create();
-        managerDialog[0] = dialog;
-        dialog.setOnShowListener(ignored -> {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                if (CaptureCategoryStore.getAll(this).size()
-                        >= CaptureCategoryStore.MAX_CATEGORIES) {
-                    Toast.makeText(this, "You have reached the 30 category limit.",
-                            Toast.LENGTH_LONG).show();
-                    return;
-                }
-                dialog.dismiss();
-                showCategoryEditor(null);
-            });
-            dialog.getWindow().setLayout(
-                    Math.min(getResources().getDisplayMetrics().widthPixels - dp(32), dp(520)),
-                    Math.min(getResources().getDisplayMetrics().heightPixels - dp(80), dp(680)));
-        });
-        dialog.show();
     }
-
-    private void addCategoryManagerRow(
-            LinearLayout parent, String name, String path, boolean active,
-            Runnable onSelect, Runnable onManage) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14), dp(12), dp(14), dp(10));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(active ? Color.rgb(43, 49, 57) : Color.rgb(29, 32, 37));
-        background.setCornerRadius(dp(14));
-        background.setStroke(dp(1), active ? Color.rgb(150, 180, 220)
-                : Color.rgb(65, 70, 78));
-        card.setBackground(background);
-
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        cardParams.bottomMargin = dp(8);
-        parent.addView(card, cardParams);
-
-        TextView title = new TextView(this);
-        title.setText((active ? "✓  " : "") + name + (active ? "  ·  ACTIVE" : ""));
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(16);
-        title.setTypeface(null, Typeface.BOLD);
-        card.addView(title);
-
-        TextView destination = new TextView(this);
-        destination.setText(path);
-        destination.setTextColor(Color.LTGRAY);
-        destination.setTextSize(12);
-        destination.setPadding(0, dp(4), 0, dp(8));
-        card.addView(destination);
-
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        Button select = new Button(this);
-        select.setText(active ? "Selected" : "Use");
-        select.setEnabled(!active);
-        select.setOnClickListener(v -> onSelect.run());
-        actions.addView(select, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        if (onManage != null) {
-            Button manage = new Button(this);
-            manage.setText("Manage");
-            manage.setOnClickListener(v -> onManage.run());
-            LinearLayout.LayoutParams manageParams = new LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            manageParams.leftMargin = dp(8);
-            actions.addView(manage, manageParams);
-        }
-        card.addView(actions);
+    @Override public void onBrowseFolder() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        startActivityForResult(intent, CATEGORY_FOLDER_REQUEST);
     }
-
-    private void showCategoryActions(CaptureCategoryStore.Category category) {
-        String active = CaptureCategoryStore.getActiveId(this);
-        String[] actions = new String[]{
-                category.id.equals(active) ? "Currently active" : "Use this category",
-                "Edit category",
-                "Delete category"
-        };
-        new AlertDialog.Builder(this)
-                .setTitle(category.name)
-                .setMessage(category.path)
-                .setItems(actions, (dialog, which) -> {
-                    if (which == 0) {
-                        CaptureCategoryStore.setActive(this, category.id);
-                        Toast.makeText(this, "Saving to " + category.name, Toast.LENGTH_SHORT).show();
-                        showCategoriesDialog();
-                    } else if (which == 1) {
-                        showCategoryEditor(category);
-                    } else {
-                        new AlertDialog.Builder(this)
-                                .setTitle("Delete category?")
-                                .setMessage("Only the category entry will be deleted. Its folder and every file inside it will remain untouched.")
-                                .setNegativeButton("Cancel", null)
-                                .setPositiveButton("Delete", (d, w) -> {
-                                    try {
-                                        CaptureCategoryStore.delete(this, category.id);
-                                        Toast.makeText(this, "Category deleted; folder and files were left untouched.", Toast.LENGTH_LONG).show();
-                                        showCategoriesDialog();
-                                    } catch (Exception e) {
-                                        Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
-                                    }
-                                }).show();
-                    }
-                })
-                .setNegativeButton("Back", (d, w) -> showCategoriesDialog())
-                .show();
-    }
-
-    private void showCategoryEditor(CaptureCategoryStore.Category existing) {
-        LinearLayout form = new LinearLayout(this);
-        form.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(18);
-        form.setPadding(pad, dp(8), pad, 0);
-
-        EditText name = new EditText(this);
-        name.setSingleLine(true);
-        name.setHint("Category name");
-        if (existing != null) name.setText(existing.name);
-        form.addView(name);
-
-        EditText path = new EditText(this);
-        path.setSingleLine(false);
-        path.setMinLines(2);
-        path.setHint("Absolute folder path, beginning with /");
-        if (existing != null) path.setText(existing.path);
-        form.addView(path);
-
-        Button browse = new Button(this);
-        browse.setText("Choose folder with Android Documents");
-        browse.setOnClickListener(v -> {
-            categoryPathPickerTarget = path;
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-            try {
-                startActivityForResult(intent, CATEGORY_FOLDER_REQUEST);
-            } catch (Exception e) {
-                Toast.makeText(this, "Android folder picker unavailable: " + e.getMessage(),
-                        Toast.LENGTH_LONG).show();
-            }
-        });
-        form.addView(browse);
-        TextView pickerNote = new TextView(this);
-        pickerNote.setText("The picker only fills in a local absolute path. No SAF file access is retained; cloud and virtual locations are not supported.");
-        pickerNote.setTextSize(12);
-        pickerNote.setPadding(0, dp(4), 0, dp(8));
-        form.addView(pickerNote);
-
-        AlertDialog editor = new AlertDialog.Builder(this)
-                .setTitle(existing == null ? "Create category" : "Edit category")
-                .setView(form)
-                .setPositiveButton(existing == null ? "Create" : "Save", null)
-                .setNegativeButton("Cancel", null)
-                .create();
-        editor.setOnShowListener(d -> editor.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    try {
-                        if (existing == null) {
-                            CaptureCategoryStore.add(this, name.getText().toString(),
-                                    path.getText().toString());
-                        } else {
-                            CaptureCategoryStore.rename(this, existing.id,
-                                    name.getText().toString(), path.getText().toString());
-                        }
-                        editor.dismiss();
-                        showCategoriesDialog();
-                    } catch (Exception e) {
-                        Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
-                    }
-                }));
-        editor.show();
-    }
-
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -1521,468 +1103,73 @@ public class MainActivity extends AppCompatActivity {
         String path = CaptureCategoryStore.resolveDocumentsTreePath(data.getData());
         if (path == null) {
             Toast.makeText(this,
-                    "That Documents location does not expose a local filesystem path. Choose a folder under internal/shared storage, or enter its absolute path manually.",
+                    "That location does not expose a local folder path. Choose a folder under device storage or enter its absolute path.",
                     Toast.LENGTH_LONG).show();
             return;
         }
-        if (categoryPathPickerTarget != null) {
-            categoryPathPickerTarget.setText(path);
-            categoryPathPickerTarget = null;
-        }
+        uiState.setFolderPickerResult(path);
     }
-
-    private void showReportsDialog() {
-        if (legacyMigrationInProgress) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Migration in progress")
-                    .setMessage("Please open Reports and Exports again in a moment.")
-                    .setPositiveButton("OK", null)
-                    .show();
-            return;
-        }
-
+    private void refreshCategories() {
+        uiState.setCategories(CaptureCategoryStore.getAll(this), CaptureCategoryStore.getActiveId(this));
+    }
+    @Override public void onRefreshReports() {
+        uiState.setReports(uiState.getState().getReports(), true);
         final IScreenshotUserService service = screenshotUserService;
-
         new Thread(() -> {
             try {
                 JSONArray array = ReportStorage.listReports(service);
                 List<JSONObject> reports = new ArrayList<>();
-
-                for (int i = 0; i < array.length(); i++) {
-                    reports.add(array.getJSONObject(i));
-                }
-
-                mainHandler.post(() -> showReportListDialog(reports));
-
+                for (int i = 0; i < array.length(); i++) reports.add(array.getJSONObject(i));
+                mainHandler.post(() -> uiState.setReports(reports, false));
             } catch (Exception e) {
-                mainHandler.post(() ->
-                        new AlertDialog.Builder(this)
-                                .setTitle("Could not load reports")
-                                .setMessage(
-                                        e.getClass().getSimpleName()
-                                                + ": " + e.getMessage()
-                                                + "\n\nIf Shizuku is unavailable, grant "
-                                                + "all-files access to use direct storage.")
-                                .setPositiveButton("OK", null)
-                                .show());
+                mainHandler.post(() -> {
+                    uiState.setReports(uiState.getState().getReports(), false);
+                    uiState.setNotice("Could not load capture reports: " + e.getMessage());
+                });
             }
         }).start();
     }
-
-    private void showReportListDialog(List<JSONObject> reports) {
-        List<JSONObject> validReports = new ArrayList<>(reports);
-        int mainActivityCount = 0;
-        int floatingOverlayCount = 0;
-        int assistantTimerCount = 0;
-        int otherSourceCount = 0;
-        int successCount = 0;
-        int failedCount = 0;
-        int interruptedCount = 0;
-
-        for (JSONObject report : validReports) {
-            String source = report.optString("source", "Unknown");
-            String status = report.optString("status", "UNKNOWN");
-            if ("Main Activity".equals(source)) mainActivityCount++;
-            else if ("Floating Overlay".equals(source)) floatingOverlayCount++;
-            else if ("Assistant Timer".equals(source)) assistantTimerCount++;
-            else otherSourceCount++;
-            if ("SUCCESS".equals(status)) successCount++;
-            else if ("FAILED".equals(status)) failedCount++;
-            else if ("INTERRUPTED".equals(status)) interruptedCount++;
-        }
-        int otherStatusCount = validReports.size()
-                - successCount - failedCount - interruptedCount;
-        java.util.Map<String, int[]> categoryCounts = new java.util.TreeMap<>();
-        for (JSONObject report : validReports) {
-            String category = report.optString("categoryName", "Uncategorized");
-            if (category.isEmpty()) category = "Uncategorized";
-            int[] counts = categoryCounts.get(category);
-            if (counts == null) {
-                counts = new int[4];
-                categoryCounts.put(category, counts);
-            }
-            counts[0]++;
-            String categoryStatus = report.optString("status", "UNKNOWN");
-            if ("SUCCESS".equals(categoryStatus)) counts[1]++;
-            else if ("FAILED".equals(categoryStatus)) counts[2]++;
-            else if ("INTERRUPTED".equals(categoryStatus)) counts[3]++;
-        }
-        StringBuilder categorySummary = new StringBuilder();
-        for (java.util.Map.Entry<String, int[]> entry : categoryCounts.entrySet()) {
-            if (categorySummary.length() > 0) categorySummary.append("   ·   ");
-            int[] counts = entry.getValue();
-            categorySummary.append(entry.getKey()).append(": ").append(counts[0])
-                    .append(" total (").append(counts[1]).append(" success, ")
-                    .append(counts[2]).append(" failed, ")
-                    .append(counts[3]).append(" interrupted)");
-        }
-
-        int padding = dp(16);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(padding, dp(8), padding, dp(4));
-
-        TextView summary = new TextView(this);
-        summary.setText("TOTAL  " + validReports.size()
-                + "       SUCCESS  " + successCount
-                + "       FAILED  " + failedCount
-                + "       INTERRUPTED  " + interruptedCount
-                + "       OTHER  " + otherStatusCount
-                + "\nMain Activity  " + mainActivityCount
-                + "     Floating Overlay  " + floatingOverlayCount
-                + "     Assistant Timer  " + assistantTimerCount
-                + "     Other / Legacy  " + otherSourceCount
-                + "\nBY CATEGORY  " + (categorySummary.length() == 0 ? "No reports yet" : categorySummary));
-        summary.setTextColor(Color.rgb(220, 224, 230));
-        summary.setTextSize(12);
-        summary.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        summary.setPadding(dp(12), dp(12), dp(12), dp(12));
-        summary.setBackground(reportBackground(Color.rgb(39, 43, 50), dp(12)));
-        content.addView(summary, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        TextView diagnosticsLink = new TextView(this);
-        diagnosticsLink.setText("OPEN DIAGNOSTIC EVENT LOG  →");
-        diagnosticsLink.setTextColor(Color.rgb(130, 190, 235));
-        diagnosticsLink.setTextSize(12);
-        diagnosticsLink.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        diagnosticsLink.setPadding(dp(8), dp(12), dp(8), dp(8));
-        diagnosticsLink.setOnClickListener(v -> showDiagnosticEventsDialog());
-        content.addView(diagnosticsLink);
-
-        EditText search = new EditText(this);
-        search.setSingleLine(true);
-        search.setTextSize(14);
-        search.setHint("Search ID, status, category, source, app or report text");
-        search.setPadding(dp(12), dp(8), dp(12), dp(8));
-        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        searchParams.topMargin = dp(10);
-        content.addView(search, searchParams);
-
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout rows = new LinearLayout(this);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        rows.setPadding(0, dp(6), 0, dp(6));
-        scroll.addView(rows);
-        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(420));
-        scrollParams.topMargin = dp(6);
-        content.addView(scroll, scrollParams);
-
-        Runnable rebuildRows = () -> {
-            rows.removeAllViews();
-            String query = search.getText().toString().trim().toLowerCase(Locale.US);
-            int shown = 0;
-            for (JSONObject report : validReports) {
-                String id = report.optString("captureId", "");
-                String status = report.optString("status", "UNKNOWN");
-                String source = report.optString("source", "Unknown");
-                String text = report.optString("reportText", "");
-                JSONObject metrics = report.optJSONObject("metrics");
-                String packageName = metrics == null ? "" : metrics.optString("packageName", "");
-                String screenshotPath = report.isNull("screenshotPath")
-                        ? "" : report.optString("screenshotPath", "");
-                String categoryName = report.optString("categoryName", "Uncategorized");
-                String categoryPath = report.optString("categoryPath", "");
-                String searchable = (id + " " + status + " " + source + " " + categoryName
-                        + " " + categoryPath + " " + packageName + " " + screenshotPath + " " + text)
-                        .toLowerCase(Locale.US);
-                if (!query.isEmpty() && !searchable.contains(query)) continue;
-
-                long created = report.optLong("createdAtMillis", 0L);
-                String shortId = id.length() > 8 ? id.substring(0, 8) : id;
-                String date = android.text.format.DateFormat.format(
-                        "yyyy-MM-dd HH:mm:ss", created).toString();
-                String label = status + "   •   " + source + "\n"
-                        + "Category: " + (categoryName.isEmpty() ? "Uncategorized" : categoryName)
-                        + "\n" + date + "   •   " + shortId
-                        + (packageName.isEmpty() ? "" : "\n" + packageName);
-                TextView row = new TextView(this);
-                row.setText(label);
-                row.setTextSize(13);
-                row.setTextColor(Color.rgb(225, 228, 233));
-                row.setLineSpacing(dp(2), 1.0f);
-                row.setPadding(dp(13), dp(11), dp(13), dp(11));
-                row.setBackground(reportBackground(Color.rgb(35, 39, 45), dp(10)));
-                row.setOnClickListener(v -> showReportDetail(report));
-                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                rowParams.bottomMargin = dp(7);
-                rows.addView(row, rowParams);
-
-                int statusColor = reportStatusColor(status);
-                android.text.SpannableString styled = new android.text.SpannableString(label);
-                styled.setSpan(new ForegroundColorSpan(statusColor), 0, status.length(),
-                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                styled.setSpan(new StyleSpan(Typeface.BOLD), 0, status.length(),
-                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                row.setText(styled);
-                shown++;
-            }
-            if (shown == 0) {
-                TextView empty = new TextView(this);
-                empty.setText(query.isEmpty() ? "No saved capture reports yet."
-                        : "No reports match this search.");
-                empty.setTextColor(Color.LTGRAY);
-                empty.setTextSize(14);
-                empty.setPadding(dp(12), dp(20), dp(12), dp(20));
-                rows.addView(empty);
-            }
-        };
-        rebuildRows.run();
-        search.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                rebuildRows.run();
-            }
-            @Override public void afterTextChanged(Editable s) { }
-        });
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Capture Reports")
-                .setView(content)
-                .setPositiveButton("Export Reports", (d, which) -> exportAllReports())
-                .setNeutralButton("Export All Logs", (d, which) -> exportAllLogs())
-                .setNegativeButton("Close", null)
-                .create();
-        dialog.show();
-        content.setFocusableInTouchMode(true);
-        content.requestFocus();
-        dialog.getWindow().setLayout(
-                (int) (getResources().getDisplayMetrics().widthPixels * 0.94),
-                (int) (getResources().getDisplayMetrics().heightPixels * 0.82));
-    }
-
-
-    private void showDiagnosticEventsDialog() {
+    @Override public void onRefreshDiagnostics() {
+        uiState.setDiagnostics(uiState.getState().getDiagnosticsText(), true);
         final IScreenshotUserService service = screenshotUserService;
         new Thread(() -> {
             try {
-                String events = ReportStorage.listDiagnosticEvents(service);
-                mainHandler.post(() -> {
-                    LinearLayout content = new LinearLayout(this);
-                    content.setOrientation(LinearLayout.VERTICAL);
-                    content.setPadding(dp(12), dp(8), dp(12), dp(8));
-
-                    TextView explanation = new TextView(this);
-                    explanation.setText("Chronological diagnostic history. INFO, WARNING and ERROR entries are color-coded. Select text to copy individual details.");
-                    explanation.setTextColor(Color.rgb(195, 202, 212));
-                    explanation.setTextSize(12);
-                    explanation.setPadding(dp(4), dp(4), dp(4), dp(10));
-                    content.addView(explanation);
-
-                    ScrollView scroll = new ScrollView(this);
-                    TextView body = new TextView(this);
-                    body.setText(buildSyntaxHighlightedReport(events));
-                    body.setTextColor(Color.rgb(218, 222, 229));
-                    body.setTextSize(11);
-                    body.setTypeface(Typeface.MONOSPACE);
-                    body.setTextIsSelectable(true);
-                    body.setLineSpacing(dp(2), 1.0f);
-                    body.setPadding(dp(12), dp(12), dp(12), dp(12));
-                    body.setBackground(reportBackground(Color.rgb(25, 28, 33), dp(10)));
-                    scroll.addView(body);
-                    content.addView(scroll, new LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT, dp(440)));
-
-                    AlertDialog dialog = new AlertDialog.Builder(this)
-                            .setTitle("Diagnostic Events")
-                            .setView(content)
-                            .setPositiveButton("Copy Events", (d, which) ->
-                                    copyReportText("Screenshot diagnostic events", events))
-                            .setNegativeButton("Close", null)
-                            .create();
-                    dialog.show();
-                    dialog.getWindow().setLayout(
-                            (int) (getResources().getDisplayMetrics().widthPixels * 0.94),
-                            (int) (getResources().getDisplayMetrics().heightPixels * 0.84));
-                });
+                String result = ReportStorage.listDiagnosticEvents(service);
+                mainHandler.post(() -> uiState.setDiagnostics(result, false));
             } catch (Exception e) {
-                mainHandler.post(() -> new AlertDialog.Builder(this)
-                        .setTitle("Could not load diagnostic events")
-                        .setMessage(e.getClass().getSimpleName() + ": " + e.getMessage())
-                        .setPositiveButton("OK", null)
-                        .show());
+                mainHandler.post(() -> uiState.setDiagnostics("Could not load diagnostics: "
+                        + e.getMessage(), false));
             }
         }).start();
     }
-
-    private void showReportDetail(JSONObject report) {
-        String reportText = report.optString("reportText", "Report text unavailable.");
-        String id = report.optString("captureId", "Unknown");
-        String status = report.optString("status", "UNKNOWN");
-        String source = report.optString("source", "Unknown");
-        String categoryName = report.optString("categoryName", "Uncategorized");
-        String categoryPath = report.optString("categoryPath", "");
-        long created = report.optLong("createdAtMillis", 0L);
-        String date = android.text.format.DateFormat.format(
-                "yyyy-MM-dd HH:mm:ss", created).toString();
-
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(14), dp(8), dp(14), dp(8));
-
-        TextView metadata = new TextView(this);
-        JSONObject metrics = report.optJSONObject("metrics");
-        String metricSummary = "";
-        if (metrics != null) {
-            if (metrics.has("rawCaptureDurationMs")) {
-                metricSummary += "\nRAW CAPTURE  " + metrics.optString("rawCaptureDurationMs") + " ms";
-            }
-            if (metrics.has("pngEncodingDurationMs")) {
-                metricSummary += "\nPNG ENCODE   " + metrics.optString("pngEncodingDurationMs") + " ms";
-            }
-            if (metrics.has("floatingCaptureDurationMs")) {
-                metricSummary += "\nOVERLAY TOTAL " + metrics.optString("floatingCaptureDurationMs") + " ms";
-            }
-            if (metrics.has("buttonToUiResultMs")) {
-                metricSummary += "\nMAIN UI TOTAL " + metrics.optString("buttonToUiResultMs") + " ms";
-            }
-            if (metrics.has("pngBytes")) {
-                metricSummary += "\nPNG SIZE     " + metrics.optLong("pngBytes") + " bytes";
-            }
-            if (metrics.has("screenWidth") && metrics.has("screenHeight")) {
-                metricSummary += "\nDISPLAY      " + metrics.optLong("screenWidth")
-                        + " × " + metrics.optLong("screenHeight");
-            }
-            if (metrics.has("packageName")) {
-                metricSummary += "\nAPP          " + metrics.optString("packageName");
-            }
-        }
-        String screenshotPath = report.isNull("screenshotPath")
-                ? "Unavailable" : report.optString("screenshotPath");
-        metadata.setText("SOURCE   " + source
-                + "\nCREATED  " + date
-                + "\nCAPTURE  " + id
-                + "\nSTATUS   " + status
-                + "\nCATEGORY " + categoryName
-                + (categoryPath.isEmpty() ? "" : "\nDESTINATION " + categoryPath)
-                + "\nSCREENSHOT " + screenshotPath
-                + metricSummary
-                + (report.optBoolean("timerTriggered")
-                ? "\nTIMER    " + (report.isNull("timerDurationSeconds")
-                    ? "duration unknown"
-                    : report.optInt("timerDurationSeconds") + " seconds")
-                    + (report.isNull("timerElapsedMillis") ? ""
-                        : " / " + report.optLong("timerElapsedMillis") + " ms elapsed")
-                    : ""));
-        metadata.setTextColor(Color.rgb(210, 216, 224));
-        metadata.setTextSize(12);
-        metadata.setTypeface(Typeface.MONOSPACE);
-        metadata.setPadding(dp(12), dp(11), dp(12), dp(11));
-        metadata.setBackground(reportBackground(Color.rgb(39, 43, 50), dp(10)));
-        content.addView(metadata);
-
-        ScrollView scroll = new ScrollView(this);
-        TextView body = new TextView(this);
-        body.setText(buildSyntaxHighlightedReport(reportText));
-        body.setTextColor(Color.rgb(218, 222, 229));
-        body.setTextSize(12);
-        body.setTypeface(Typeface.MONOSPACE);
-        body.setTextIsSelectable(true);
-        body.setLineSpacing(dp(2), 1.0f);
-        body.setPadding(dp(12), dp(12), dp(12), dp(12));
-        body.setBackground(reportBackground(Color.rgb(25, 28, 33), dp(10)));
-        scroll.addView(body);
-        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(420));
-        bodyParams.topMargin = dp(10);
-        content.addView(scroll, bodyParams);
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Capture Report • " + status)
-                .setView(content)
-                .setPositiveButton("Copy Report", (d, which) -> copyReportText(
-                        "Screenshot capture report", reportText))
-                .setNeutralButton("Copy JSON", (d, which) -> {
-                    try {
-                        copyReportText("Screenshot capture JSON", report.toString(2));
-                    } catch (Exception e) {
-                        android.widget.Toast.makeText(this,
-                                "Could not format report JSON", android.widget.Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Back", (d, which) -> showReportsDialog())
-                .create();
-        dialog.show();
-        dialog.getWindow().setLayout(
-                (int) (getResources().getDisplayMetrics().widthPixels * 0.94),
-                (int) (getResources().getDisplayMetrics().heightPixels * 0.82));
-    }
-
-    private void copyReportText(String label, String text) {
-        ClipboardManager clipboard =
-                (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        clipboard.setPrimaryClip(ClipData.newPlainText(label, text));
-        android.widget.Toast.makeText(this, "Copied to clipboard",
-                android.widget.Toast.LENGTH_SHORT).show();
-    }
-
-    private SpannableStringBuilder buildSyntaxHighlightedReport(String text) {
-        SpannableStringBuilder styled = new SpannableStringBuilder(text == null ? "" : text);
-        String value = text == null ? "" : text;
-        int lineStart = 0;
-        while (lineStart < value.length()) {
-            int lineEnd = value.indexOf('\n', lineStart);
-            if (lineEnd < 0) lineEnd = value.length();
-            String line = value.substring(lineStart, lineEnd);
-            int color = Color.rgb(218, 222, 229);
-            if (line.startsWith("SUCCESS") || line.contains("STATUS: SUCCESS")
-                    || line.contains("SUCCESS")) color = Color.rgb(115, 210, 145);
-            if (line.contains("FAILED") || line.contains("FAILURE")
-                    || line.contains("ERROR")) color = Color.rgb(255, 125, 125);
-            if (line.contains("WARNING") || line.contains("INTERRUPTED")
-                    || line.contains("stderr:")) {
-                color = Color.rgb(255, 190, 105);
-            }
-            int separator = line.indexOf(':');
-            int equals = line.indexOf('=');
-            int keyEnd = separator >= 0 ? separator : equals;
-            if (keyEnd > 0 && lineStart + keyEnd <= lineEnd) {
-                styled.setSpan(new ForegroundColorSpan(Color.rgb(130, 185, 225)),
-                        lineStart, lineStart + keyEnd,
-                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                styled.setSpan(new StyleSpan(Typeface.BOLD),
-                        lineStart, lineStart + keyEnd,
-                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                if (lineEnd > lineStart + keyEnd + 1) {
-                    styled.setSpan(new ForegroundColorSpan(color),
-                            lineStart + keyEnd + 1, lineEnd,
-                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    @Override public void onExportReports() { exportAllReports(); }
+    @Override public void onExportLogs() { exportAllLogs(); }
+    @Override public void onRunNativeTests() {
+        new Thread(() -> {
+            String result;
+            Bitmap bitmap = null;
+            try {
+                String version = MetadataNative.nativeVersion();
+                bitmap = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+                java.io.File testImage = new java.io.File(getFilesDir(), "exiv2-test.png");
+                try (java.io.FileOutputStream output = new java.io.FileOutputStream(testImage)) {
+                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+                        throw new IOException("PNG test image could not be encoded");
                 }
-            } else if (lineEnd > lineStart) {
-                styled.setSpan(new ForegroundColorSpan(color), lineStart, lineEnd,
-                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                if (color != Color.rgb(218, 222, 229)) {
-                    styled.setSpan(new StyleSpan(Typeface.BOLD), lineStart, lineEnd,
-                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                }
+                result = version + "\n\n" + MetadataNative.nativeTestXmp(testImage.getAbsolutePath());
+            } catch (Throwable e) {
+                result = "Native check failed: " + e.getClass().getSimpleName() + ": " + e.getMessage();
+            } finally {
+                if (bitmap != null) bitmap.recycle();
             }
-            lineStart = lineEnd + 1;
-        }
-        return styled;
+            final String finalResult = result;
+            mainHandler.post(() -> setCaptureMessage(finalResult));
+        }).start();
     }
-
-    private int reportStatusColor(String status) {
-        if ("SUCCESS".equals(status)) return Color.rgb(115, 210, 145);
-        if ("FAILED".equals(status)) return Color.rgb(255, 125, 125);
-        if ("INTERRUPTED".equals(status)) return Color.rgb(255, 190, 105);
-        return Color.rgb(190, 195, 205);
+    private void setCaptureMessage(String message) { setCaptureMessage(message, false); }
+    private void setCaptureMessage(String message, boolean inProgress) {
+        uiState.setCaptureMessage(message == null ? "" : message, inProgress);
     }
-
-    private GradientDrawable reportBackground(int color, int radius) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
-        drawable.setCornerRadius(radius);
-        drawable.setStroke(dp(1), Color.rgb(57, 62, 70));
-        return drawable;
-    }
-
-    private int dp(float value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
-    }
-
 
     private void exportAllReports() {
         runLogExport(false);
@@ -2033,11 +1220,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showExportError(String operation, Exception e) {
-        new AlertDialog.Builder(this)
-                .setTitle(operation + " failed")
-                .setMessage(e.getClass().getSimpleName() + ": " + e.getMessage())
-                .setPositiveButton("OK", null)
-                .show();
+        Toast.makeText(this, operation + " failed: "
+                + e.getClass().getSimpleName() + ": " + e.getMessage(),
+                Toast.LENGTH_LONG).show();
     }
 
     private String resolveApplicationLabel(String packageName) {
