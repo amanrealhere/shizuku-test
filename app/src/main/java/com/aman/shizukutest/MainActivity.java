@@ -41,6 +41,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.compose.ui.platform.ComposeView;
 
 import java.io.FileInputStream;
 import java.io.ByteArrayOutputStream;
@@ -84,6 +85,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 @Override
                 public void onReceive(Context context, Intent intent) {
                     loadLatestSavedReport();
+                    onRefreshReports();
                 }
             };
 
@@ -113,7 +115,9 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                     userServiceConnectedNanos =
                             SystemClock.elapsedRealtimeNanos();
 
+                    updateStatus();
                     ensureLegacyHistoryMigrated();
+                    onRefreshReports();
                 }
 
                 @Override
@@ -122,6 +126,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
                     screenshotUserService = null;
                     userServiceBinding = false;
+                    updateStatus();
 
                     if (screenshotPending) {
                         showFailureTimingReport(
@@ -353,6 +358,9 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         overlayPermissionRequested = false;
 
         loadLatestSavedReport();
+        updateStatus();
+        refreshCategories();
+        onRefreshReports();
 
         if (Settings.canDrawOverlays(this)) {
             startFloatingOverlayService();
