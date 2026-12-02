@@ -753,7 +753,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
             return store.buildAllDiagnosticEventsLog();
         } catch (Exception e) {
-            return "DIAGNOSTIC_LIST_FAILED\\n"
+            return "DIAGNOSTIC_LIST_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
     }
