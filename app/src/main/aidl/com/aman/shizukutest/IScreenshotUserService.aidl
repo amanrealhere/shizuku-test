@@ -12,7 +12,10 @@ interface IScreenshotUserService {
             long createdAtMillis,
             String source,
             int timerDurationSeconds,
-            long timerElapsedMillis) = 3;
+            long timerElapsedMillis,
+            String categoryId,
+            String categoryName,
+            String categoryPath) = 3;
 
     String renameScreenshot(
             String path,
@@ -29,7 +32,10 @@ interface IScreenshotUserService {
             String screenshotPath,
             int compressionLevel,
             String reportText,
-            String source) = 4;
+            String source,
+            String categoryId,
+            String categoryName,
+            String categoryPath) = 4;
 
     String listCaptureReports() = 5;
 
