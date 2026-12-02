@@ -10,7 +10,9 @@ interface IScreenshotUserService {
             int compressionLevel,
             String captureId,
             long createdAtMillis,
-            String source) = 3;
+            String source,
+            int timerDurationSeconds,
+            long timerElapsedMillis) = 3;
 
     String renameScreenshot(
             String path,
