@@ -1347,8 +1347,10 @@ public class MainActivity extends AppCompatActivity {
                 String text = report.optString("reportText", "");
                 JSONObject metrics = report.optJSONObject("metrics");
                 String packageName = metrics == null ? "" : metrics.optString("packageName", "");
+                String screenshotPath = report.isNull("screenshotPath")
+                        ? "" : report.optString("screenshotPath", "");
                 String searchable = (id + " " + status + " " + source + " "
-                        + packageName + " " + text).toLowerCase(Locale.US);
+                        + packageName + " " + screenshotPath + " " + text).toLowerCase(Locale.US);
                 if (!query.isEmpty() && !searchable.contains(query)) continue;
 
                 long created = report.optLong("createdAtMillis", 0L);
@@ -1480,14 +1482,36 @@ public class MainActivity extends AppCompatActivity {
         content.setPadding(dp(14), dp(8), dp(14), dp(8));
 
         TextView metadata = new TextView(this);
+        JSONObject metrics = report.optJSONObject("metrics");
+        String metricSummary = "";
+        if (metrics != null) {
+            if (metrics.has("rawCaptureDurationMs")) {
+                metricSummary += "\\nRAW CAPTURE  " + metrics.optString("rawCaptureDurationMs") + " ms";
+            }
+            if (metrics.has("pngEncodingDurationMs")) {
+                metricSummary += "\\nPNG ENCODE   " + metrics.optString("pngEncodingDurationMs") + " ms";
+            }
+            if (metrics.has("pngBytes")) {
+                metricSummary += "\\nPNG SIZE     " + metrics.optLong("pngBytes") + " bytes";
+            }
+            if (metrics.has("packageName")) {
+                metricSummary += "\\nAPP          " + metrics.optString("packageName");
+            }
+        }
+        String screenshotPath = report.isNull("screenshotPath")
+                ? "Unavailable" : report.optString("screenshotPath");
         metadata.setText("SOURCE   " + source
-                + "\nCREATED  " + date
-                + "\nCAPTURE  " + id
-                + "\nSTATUS   " + status
+                + "\\nCREATED  " + date
+                + "\\nCAPTURE  " + id
+                + "\\nSTATUS   " + status
+                + "\\nSCREENSHOT " + screenshotPath
+                + metricSummary
                 + (report.optBoolean("timerTriggered")
-                ? "\nTIMER    " + (report.isNull("timerDurationSeconds")
+                ? "\\nTIMER    " + (report.isNull("timerDurationSeconds")
                     ? "duration unknown"
                     : report.optInt("timerDurationSeconds") + " seconds")
+                    + (report.isNull("timerElapsedMillis") ? ""
+                        : " / " + report.optLong("timerElapsedMillis") + " ms elapsed")
                     : ""));
         metadata.setTextColor(Color.rgb(210, 216, 224));
         metadata.setTextSize(12);
