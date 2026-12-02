@@ -681,18 +681,18 @@ public final class CaptureReportStore {
                                 Long.toString(event.optLong("timestampMillis")))).append("] ")
                                 .append(event.optString("severity", "INFO")).append(" / ")
                                 .append(event.optString("category", "SYSTEM")).append(" / ")
-                                .append(event.optString("event", "UNKNOWN")).append('\\n');
+                                .append(event.optString("event", "UNKNOWN")).append('\n');
                         if (event.has("captureId") && !event.isNull("captureId")) {
-                            block.append("  Capture: ").append(event.optString("captureId")).append('\\n');
+                            block.append("  Capture: ").append(event.optString("captureId")).append('\n');
                         }
                         String details = event.optString("details", "");
                         if (details.length() > 2048) {
                             details = details.substring(0, 2048) + " ... [viewer truncated]";
                         }
-                        if (!details.isEmpty()) block.append("  Details: ").append(details).append('\\n');
+                        if (!details.isEmpty()) block.append("  Details: ").append(details).append('\n');
                     } catch (Exception malformed) {
                         block.append("[MALFORMED EVENT] ").append(line.substring(
-                                0, Math.min(line.length(), 2048))).append('\\n');
+                                0, Math.min(line.length(), 2048))).append('\n');
                     }
                     recent.add(block.toString());
                     if (recent.size() > limit) recent.remove(0);
@@ -702,11 +702,11 @@ public final class CaptureReportStore {
 
         StringBuilder output = new StringBuilder();
         output.append("LATEST DIAGNOSTIC EVENTS (").append(recent.size())
-                .append(" shown; maximum ").append(limit).append(")\\n");
-        output.append("Full history is preserved in Export All Logs.\\n");
-        output.append("==============================================\\n");
-        for (String event : recent) output.append(event).append('\\n');
-        if (recent.isEmpty()) output.append("No diagnostic events recorded.\\n");
+                .append(" shown; maximum ").append(limit).append(")\n");
+        output.append("Full history is preserved in Export All Logs.\n");
+        output.append("==============================================\n");
+        for (String event : recent) output.append(event).append('\n');
+        if (recent.isEmpty()) output.append("No diagnostic events recorded.\n");
         return output.toString();
     }
 
