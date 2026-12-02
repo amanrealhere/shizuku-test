@@ -953,7 +953,7 @@ private fun DiagnosticsDestination(state: ScreenshotMainUiState, actions: Screen
             }
             OutlinedButton(onClick = actions::onExportLogs) { Text("Export all logs") }
         }
-        if (!state.directStorageAccess && android.os.Build.VERSION.SDK_INT >= 30) {
+        if (!state.directStorageAccess && !state.shizukuPermissionGranted && android.os.Build.VERSION.SDK_INT >= 30) {
             OutlinedButton(onClick = actions::onRequestStorageAccess) {
                 Text("Manage optional report fallback access")
             }
