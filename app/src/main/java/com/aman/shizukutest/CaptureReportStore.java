@@ -618,31 +618,40 @@ public final class CaptureReportStore {
     }
 
     public synchronized String buildAllDiagnosticEventsLog() throws IOException {
-        if (!diagnosticEventsFile.isFile()) return "No diagnostic events recorded.\n";
+        if (!diagnosticEventsArchiveFile.isFile() && !diagnosticEventsFile.isFile()) {
+            return "No diagnostic events recorded.\\n";
+        }
         StringBuilder output = new StringBuilder();
-        output.append("DIAGNOSTIC EVENT HISTORY\n");
-        output.append("========================\n");
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                new FileInputStream(diagnosticEventsFile), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                try {
-                    JSONObject event = new JSONObject(line);
-                    output.append('[').append(event.optString("timestampIso",
-                            Long.toString(event.optLong("timestampMillis")))).append("] ")
-                            .append(event.optString("severity", "INFO")).append(" / ")
-                            .append(event.optString("category", "SYSTEM")).append(" / ")
-                            .append(event.optString("event", "UNKNOWN")).append('\n');
-                    if (event.has("captureId") && !event.isNull("captureId")) {
-                        output.append("  Capture: ").append(event.optString("captureId"))
-                                .append('\n');
+        output.append("DIAGNOSTIC EVENT HISTORY\\n");
+        output.append("========================\\n");
+        File[] sources = new File[]{diagnosticEventsArchiveFile, diagnosticEventsFile};
+        for (File source : sources) {
+            if (!source.isFile()) continue;
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    new FileInputStream(source), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    try {
+                        JSONObject event = new JSONObject(line);
+                        output.append('[').append(event.optString("timestampIso",
+                                Long.toString(event.optLong("timestampMillis")))).append("] ")
+                                .append(event.optString("severity", "INFO")).append(" / ")
+                                .append(event.optString("category", "SYSTEM")).append(" / ")
+                                .append(event.optString("event", "UNKNOWN")).append('\\n');
+                        if (event.has("captureId") && !event.isNull("captureId")) {
+                            output.append("  Capture: ").append(event.optString("captureId"))
+                                    .append('\\n');
+                        }
+                        String details = event.optString("details", "");
+                        if (!details.isEmpty()) {
+                            output.append("  Details: ")
+                                    .append(details.replace("\\n", "\\n           "))
+                                    .append('\\n');
+                        }
+                        output.append('\\n');
+                    } catch (Exception malformed) {
+                        output.append("[MALFORMED EVENT] ").append(line).append('\\n');
                     }
-                    String details = event.optString("details", "");
-                    if (!details.isEmpty()) output.append("  Details: ")
-                            .append(details.replace("\n", "\n           ")).append('\n');
-                    output.append('\n');
-                } catch (Exception malformed) {
-                    output.append("[MALFORMED EVENT] ").append(line).append('\n');
                 }
             }
         }
@@ -686,29 +695,24 @@ public final class CaptureReportStore {
         }
         return output.toString();
     }
-
     public synchronized String readAllDiagnosticEvents()
             throws IOException {
-
-        if (!diagnosticEventsFile.isFile()) {
-            return "No diagnostic events have been recorded yet.\n";
+        if (!diagnosticEventsArchiveFile.isFile() && !diagnosticEventsFile.isFile()) {
+            return "No diagnostic events have been recorded yet.\\n";
         }
-
         StringBuilder output = new StringBuilder();
-
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(
-                        new FileInputStream(diagnosticEventsFile),
-                        StandardCharsets.UTF_8))) {
-
-            char[] buffer = new char[8192];
-            int count;
-
-            while ((count = reader.read(buffer)) != -1) {
-                output.append(buffer, 0, count);
+        File[] sources = new File[]{diagnosticEventsArchiveFile, diagnosticEventsFile};
+        for (File source : sources) {
+            if (!source.isFile()) continue;
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    new FileInputStream(source), StandardCharsets.UTF_8))) {
+                char[] buffer = new char[8192];
+                int count;
+                while ((count = reader.read(buffer)) != -1) {
+                    output.append(buffer, 0, count);
+                }
             }
         }
-
         return output.toString();
     }
 
