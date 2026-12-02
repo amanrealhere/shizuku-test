@@ -64,8 +64,12 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         if (reportStore == null) {
             CaptureReportStore candidate =
                     new CaptureReportStore(requested);
-            candidate.appendEvent(null, "REPORT_STORE_OPENED",
-                    "root=" + requested.getAbsolutePath() + "; reportSchema=2");
+            try {
+                candidate.appendEvent(null, "REPORT_STORE_OPENED",
+                        "root=" + requested.getAbsolutePath() + "; reportSchema=2");
+            } catch (Exception ignored) {
+                // A diagnostic write must not block report-store initialization.
+            }
 
             int recovered = candidate.recoverInterruptedCaptures();
 
