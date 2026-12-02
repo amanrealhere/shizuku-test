@@ -194,7 +194,7 @@ public final class ReportStorage {
                 // The diagnostic viewer can still display the readable history.
             }
         }
-        return store.buildAllDiagnosticEventsLog();
+        return store.buildRecentDiagnosticEventsLog(150);
     }
 
     public static synchronized String export(
