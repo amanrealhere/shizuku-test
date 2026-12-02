@@ -490,9 +490,13 @@ public final class CaptureReportStore {
         String signature = damagedSignature.toString();
         if (!signature.equals(lastDamagedReportSignature)) {
             if (damagedRecords > 0) {
-                appendEvent(null, "REPORT_RECORDS_SKIPPED",
-                        "Skipped " + damagedRecords
-                                + " unreadable or oversized report record(s): " + signature);
+                try {
+                    appendEvent(null, "REPORT_RECORDS_SKIPPED",
+                            "Skipped " + damagedRecords
+                                    + " unreadable or oversized report record(s): " + signature);
+                } catch (Exception ignored) {
+                    // A damaged log must not hide the remaining readable reports.
+                }
             }
             lastDamagedReportSignature = signature;
         }
