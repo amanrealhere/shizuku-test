@@ -57,6 +57,11 @@ import rikka.shizuku.Shizuku;
 public class MainActivity extends AppCompatActivity {
 
     private static final int SHIZUKU_REQUEST_CODE = 100;
+    private static final int CATEGORY_FOLDER_REQUEST = 721;
+    private EditText categoryPathPickerTarget;
+    private String activeCaptureCategoryId = "";
+    private String activeCaptureCategoryName = "";
+    private String activeCaptureCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;
 
     private static final String SCREENSHOT_DIRECTORY =
             "/storage/emulated/0/Pictures/Screenshot Test";
@@ -231,6 +236,11 @@ public class MainActivity extends AppCompatActivity {
         reportsButton.setText("Reports and Exports");
         reportsButton.setOnClickListener(v -> showReportsDialog());
         layout.addView(reportsButton);
+
+        Button categoriesButton = new Button(this);
+        categoriesButton.setText("Categories and Save Locations");
+        categoriesButton.setOnClickListener(v -> showCategoriesDialog());
+        layout.addView(categoriesButton);
 
         compressionText = new TextView(this);
         compressionText.setTextSize(16);
@@ -861,6 +871,13 @@ public class MainActivity extends AppCompatActivity {
         scheduleStartNanos =
                 SystemClock.elapsedRealtimeNanos();
 
+        CaptureCategoryStore.Category selectedCategory =
+                CaptureCategoryStore.getActive(this);
+        activeCaptureCategoryId = selectedCategory == null ? "" : selectedCategory.id;
+        activeCaptureCategoryName = selectedCategory == null ? "" : selectedCategory.name;
+        activeCaptureCategoryPath = selectedCategory == null
+                ? CaptureCategoryStore.DEFAULT_DIRECTORY : selectedCategory.path;
+
         screenshotPending = true;
 
         if (!Shizuku.pingBinder()) {
@@ -963,13 +980,16 @@ public class MainActivity extends AppCompatActivity {
                 result =
                         screenshotUserService
                                 .takeScreenshotRawRgba(
-                                        SCREENSHOT_DIRECTORY,
+                                        activeCaptureCategoryPath,
                                         selectedCompressionLevel,
                                         captureId,
                                         captureCreatedAtMillis,
                                         "Main Activity",
                                         0,
-                                        0L);
+                                        0L,
+                                        activeCaptureCategoryId,
+                                        activeCaptureCategoryName,
+                                        activeCaptureCategoryPath);
 
                 screenshotReturnNanos =
                         SystemClock.elapsedRealtimeNanos();
@@ -1200,7 +1220,10 @@ public class MainActivity extends AppCompatActivity {
                         screenshotPath,
                         compressionLevel,
                         reportText,
-                        "Main Activity");
+                        "Main Activity",
+                        activeCaptureCategoryId,
+                        activeCaptureCategoryName,
+                        activeCaptureCategoryPath);
 
                 if (result == null
                         || !result.startsWith("REPORT_SAVE_SUCCESS")) {
