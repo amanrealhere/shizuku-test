@@ -660,14 +660,19 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
             String baseName = "Screenshot_" + captureTimestamp + "_" + safeLabel;
             int suffix = 0;
-            File target;
-            do {
-                target = new File(parent, baseName
+            File target = null;
+            boolean targetReserved = false;
+            while (suffix < 100000) {
+                File candidate = new File(parent, baseName
                         + (suffix == 0 ? "" : "_" + suffix) + ".png");
-                if (target.createNewFile()) break;
+                if (candidate.createNewFile()) {
+                    target = candidate;
+                    targetReserved = true;
+                    break;
+                }
                 suffix++;
-            } while (suffix < 100000);
-            if (!target.isFile() || target.length() != 0L) {
+            }
+            if (!targetReserved || target == null) {
                 return "RENAME_FAILED\\nReason: Could not reserve an unused screenshot filename";
             }
 
