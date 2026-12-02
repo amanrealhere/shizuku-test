@@ -686,6 +686,12 @@ public final class CaptureReportStore {
                             output.append("  Capture: ").append(event.optString("captureId"))
                                     .append('\n');
                         }
+                        if (event.has("elapsedRealtimeMillis")) {
+                            output.append("  Uptime: ").append(event.optLong("elapsedRealtimeMillis"))
+                                    .append(" ms; PID: ").append(event.optInt("processId"))
+                                    .append("; Thread: ").append(event.optString("threadName", "unknown"))
+                                    .append('\n');
+                        }
                         String details = event.optString("details", "");
                         if (!details.isEmpty()) {
                             output.append("  Details: ")
@@ -724,6 +730,12 @@ public final class CaptureReportStore {
                                 .append(event.optString("event", "UNKNOWN")).append('\n');
                         if (event.has("captureId") && !event.isNull("captureId")) {
                             block.append("  Capture: ").append(event.optString("captureId")).append('\n');
+                        }
+                        if (event.has("elapsedRealtimeMillis")) {
+                            block.append("  Uptime: ").append(event.optLong("elapsedRealtimeMillis"))
+                                    .append(" ms; PID: ").append(event.optInt("processId"))
+                                    .append("; Thread: ").append(event.optString("threadName", "unknown"))
+                                    .append('\n');
                         }
                         String details = event.optString("details", "");
                         if (details.length() > 2048) {
