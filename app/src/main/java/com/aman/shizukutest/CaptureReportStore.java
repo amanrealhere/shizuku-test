@@ -331,7 +331,7 @@ public final class CaptureReportStore {
         String savedCategoryId = categoryId == null || categoryId.isEmpty()
                 ? (pendingRecord == null ? "" : pendingRecord.optString("categoryId", "")) : categoryId;
         String savedCategoryName = categoryName == null || categoryName.isEmpty()
-                ? (pendingRecord == null ? "" : pendingRecord.optString("categoryName", "Uncategorized")) : categoryName;
+                ? (pendingRecord == null ? "Uncategorized" : pendingRecord.optString("categoryName", "Uncategorized")) : categoryName;
         String savedCategoryPath = categoryPath == null || categoryPath.isEmpty()
                 ? (pendingRecord == null ? "" : pendingRecord.optString("categoryPath", "")) : categoryPath;
         object.put("categoryId", savedCategoryId);
@@ -586,7 +586,7 @@ public final class CaptureReportStore {
         String source = normalizeSource(report.optString("source", "Legacy"));
         report.put("source", source);
         if (!report.has("categoryId")) report.put("categoryId", "");
-        if (!report.has("categoryName")) report.put("categoryName", "Uncategorized");
+        if (!report.has("categoryName") || report.optString("categoryName", "").trim().isEmpty()) report.put("categoryName", "Uncategorized");
         if (!report.has("categoryPath")) report.put("categoryPath", "");
         report.put("status", normalizeStatus(report.optString("status", "UNKNOWN")));
 
