@@ -937,6 +937,11 @@ public class FloatingOverlayService extends Service {
 
                 updateNotification(
                         "Shizuku UserService connection timed out.");
+
+                if (pendingTimerCapture) {
+                    mainHandler.postDelayed(
+                            this::startQueuedTimerCapture, 100L);
+                }
             }
 
         }, CAPTURE_BIND_TIMEOUT_MS);
@@ -984,6 +989,11 @@ public class FloatingOverlayService extends Service {
 
                 updateNotification(
                         "Could not connect to the screenshot service.");
+
+                if (pendingTimerCapture) {
+                    mainHandler.postDelayed(
+                            this::startQueuedTimerCapture, 100L);
+                }
             }
         }
     }
@@ -1011,7 +1021,11 @@ public class FloatingOverlayService extends Service {
             String reasonCode,
             String reason) {
         persistPreCaptureFailure(
-                reasonCode, reason, "Floating Overlay", 0, 0L);
+                reasonCode,
+                reason,
+                activeCaptureSource,
+                activeTimerDurationSeconds,
+                activeTimerElapsedMillis);
     }
 
     private void persistPreCaptureFailure(
@@ -1057,7 +1071,7 @@ public class FloatingOverlayService extends Service {
                         null,
                         compressionLevel,
                         report,
-                        source.replace(" ", "") + ":" + reasonCode);
+                        source + ":" + reasonCode);
 
                 Log.i(TAG, "Pre-capture failure report: " + result);
 
