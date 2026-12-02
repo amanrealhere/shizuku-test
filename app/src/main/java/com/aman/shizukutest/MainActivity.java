@@ -1251,6 +1251,145 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
+    private void showCategoriesDialog() {
+        List<CaptureCategoryStore.Category> categories = CaptureCategoryStore.getAll(this);
+        String activeId = CaptureCategoryStore.getActiveId(this);
+        String[] labels = new String[categories.size() + 1];
+        labels[0] = (activeId.isEmpty() ? "✓ " : "") + "Default — " + CaptureCategoryStore.DEFAULT_DIRECTORY;
+        for (int i = 0; i < categories.size(); i++) {
+            CaptureCategoryStore.Category category = categories.get(i);
+            labels[i + 1] = (category.id.equals(activeId) ? "✓ " : "")
+                    + category.name + "\\n" + category.path;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Categories · " + categories.size() + "/30")
+                .setItems(labels, (dialog, which) -> {
+                    if (which == 0) {
+                        CaptureCategoryStore.setActive(this, "");
+                        Toast.makeText(this, "Default Pictures folder selected", Toast.LENGTH_SHORT).show();
+                        showCategoriesDialog();
+                    } else {
+                        showCategoryActions(categories.get(which - 1));
+                    }
+                })
+                .setNeutralButton("Add category", (dialog, which) -> showCategoryEditor(null))
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private void showCategoryActions(CaptureCategoryStore.Category category) {
+        String active = CaptureCategoryStore.getActiveId(this);
+        String[] actions = new String[]{
+                category.id.equals(active) ? "Currently active" : "Use this category",
+                "Edit category",
+                "Delete category"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(category.name)
+                .setMessage(category.path)
+                .setItems(actions, (dialog, which) -> {
+                    if (which == 0) {
+                        CaptureCategoryStore.setActive(this, category.id);
+                        Toast.makeText(this, "Saving to " + category.name, Toast.LENGTH_SHORT).show();
+                        showCategoriesDialog();
+                    } else if (which == 1) {
+                        showCategoryEditor(category);
+                    } else {
+                        new AlertDialog.Builder(this)
+                                .setTitle("Delete category?")
+                                .setMessage("Only the category entry will be deleted. Its folder and every file inside it will remain untouched.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Delete", (d, w) -> {
+                                    try {
+                                        CaptureCategoryStore.delete(this, category.id);
+                                        Toast.makeText(this, "Category deleted; folder and files were left untouched.", Toast.LENGTH_LONG).show();
+                                        showCategoriesDialog();
+                                    } catch (Exception e) {
+                                        Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+                                    }
+                                }).show();
+                    }
+                })
+                .setNegativeButton("Back", (d, w) -> showCategoriesDialog())
+                .show();
+    }
+
+    private void showCategoryEditor(CaptureCategoryStore.Category existing) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(18);
+        form.setPadding(pad, dp(8), pad, 0);
+
+        EditText name = new EditText(this);
+        name.setSingleLine(true);
+        name.setHint("Category name");
+        if (existing != null) name.setText(existing.name);
+        form.addView(name);
+
+        EditText path = new EditText(this);
+        path.setSingleLine(false);
+        path.setMinLines(2);
+        path.setHint("Absolute folder path, beginning with /");
+        if (existing != null) path.setText(existing.path);
+        form.addView(path);
+
+        Button browse = new Button(this);
+        browse.setText("Choose folder with Android Documents");
+        browse.setOnClickListener(v -> {
+            categoryPathPickerTarget = path;
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            try {
+                startActivityForResult(intent, CATEGORY_FOLDER_REQUEST);
+            } catch (Exception e) {
+                Toast.makeText(this, "Android folder picker unavailable: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+        form.addView(browse);
+
+        AlertDialog editor = new AlertDialog.Builder(this)
+                .setTitle(existing == null ? "Create category" : "Edit category")
+                .setView(form)
+                .setPositiveButton(existing == null ? "Create" : "Save", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        editor.setOnShowListener(d -> editor.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    try {
+                        if (existing == null) {
+                            CaptureCategoryStore.add(this, name.getText().toString(),
+                                    path.getText().toString());
+                        } else {
+                            CaptureCategoryStore.rename(this, existing.id,
+                                    name.getText().toString(), path.getText().toString());
+                        }
+                        editor.dismiss();
+                        showCategoriesDialog();
+                    } catch (Exception e) {
+                        Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                }));
+        editor.show();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != CATEGORY_FOLDER_REQUEST || resultCode != RESULT_OK
+                || data == null || data.getData() == null) return;
+        String path = CaptureCategoryStore.resolveDocumentsTreePath(data.getData());
+        if (path == null) {
+            Toast.makeText(this,
+                    "That Documents location does not expose a local filesystem path. Choose a folder under internal/shared storage, or enter its absolute path manually.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (categoryPathPickerTarget != null) {
+            categoryPathPickerTarget.setText(path);
+            categoryPathPickerTarget = null;
+        }
+    }
+
     private void showReportsDialog() {
         if (legacyMigrationInProgress) {
             new AlertDialog.Builder(this)
