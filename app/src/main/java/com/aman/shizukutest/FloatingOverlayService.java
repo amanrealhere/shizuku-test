@@ -1230,7 +1230,7 @@ public class FloatingOverlayService extends Service {
         try {
 
             result = remote.takeScreenshotRawRgba(
-                    SCREENSHOT_DIRECTORY,
+                    categoryPath,
                     compressionLevel,
                     captureId,
                     createdAtMillis,
