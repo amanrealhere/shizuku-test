@@ -25,7 +25,8 @@ interface IScreenshotUserService {
             String status,
             String screenshotPath,
             int compressionLevel,
-            String reportText) = 4;
+            String reportText,
+            String source) = 4;
 
     String listCaptureReports() = 5;
 
