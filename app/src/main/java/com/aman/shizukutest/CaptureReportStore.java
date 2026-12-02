@@ -108,6 +108,20 @@ public final class CaptureReportStore {
             String source,
             int timerDurationSeconds,
             long timerElapsedMillis) throws Exception {
+        beginCapture(captureId, createdAtMillis, compressionLevel, source,
+                timerDurationSeconds, timerElapsedMillis, "", "", "");
+    }
+
+    public synchronized void beginCapture(
+            String captureId,
+            long createdAtMillis,
+            int compressionLevel,
+            String source,
+            int timerDurationSeconds,
+            long timerElapsedMillis,
+            String categoryId,
+            String categoryName,
+            String categoryPath) throws Exception {
 
         if (captureId == null || !captureId.matches(
                 "[a-fA-F0-9-]{36}")) {
@@ -133,6 +147,9 @@ public final class CaptureReportStore {
         }
         object.put("schemaVersion", REPORT_SCHEMA_VERSION);
         object.put("source", sourceValue);
+        object.put("categoryId", categoryId == null ? "" : categoryId);
+        object.put("categoryName", categoryName == null ? "" : categoryName);
+        object.put("categoryPath", categoryPath == null ? "" : categoryPath);
         object.put("timerTriggered", timerTriggered);
         object.put("timerDurationSeconds", timerTriggered ? timerDurationSeconds : 0);
         object.put("timerElapsedMillis", timerTriggered ? timerElapsedMillis : 0L);
@@ -257,6 +274,21 @@ public final class CaptureReportStore {
             int compressionLevel,
             String reportText,
             String source) throws Exception {
+        saveReport(captureId, createdAtMillis, status, screenshotPath,
+                compressionLevel, reportText, source, "", "", "");
+    }
+
+    public synchronized void saveReport(
+            String captureId,
+            long createdAtMillis,
+            String status,
+            String screenshotPath,
+            int compressionLevel,
+            String reportText,
+            String source,
+            String categoryId,
+            String categoryName,
+            String categoryPath) throws Exception {
 
         if (captureId == null || !captureId.matches("[a-fA-F0-9-]{36}")) {
             throw new IllegalArgumentException("Invalid capture ID");
@@ -296,6 +328,15 @@ public final class CaptureReportStore {
         object.put("savedAtIso", formatIsoTimestamp(savedAtMillis));
         object.put("status", normalizedStatus);
         object.put("source", sourceValue);
+        String savedCategoryId = categoryId == null || categoryId.isEmpty()
+                ? (pendingRecord == null ? "" : pendingRecord.optString("categoryId", "")) : categoryId;
+        String savedCategoryName = categoryName == null || categoryName.isEmpty()
+                ? (pendingRecord == null ? "" : pendingRecord.optString("categoryName", "Uncategorized")) : categoryName;
+        String savedCategoryPath = categoryPath == null || categoryPath.isEmpty()
+                ? (pendingRecord == null ? "" : pendingRecord.optString("categoryPath", "")) : categoryPath;
+        object.put("categoryId", savedCategoryId);
+        object.put("categoryName", savedCategoryName);
+        object.put("categoryPath", savedCategoryPath);
         object.put("screenshotPath",
                 screenshotPath == null ? JSONObject.NULL : screenshotPath);
         object.put("compressionLevel", compressionLevel);
@@ -544,6 +585,9 @@ public final class CaptureReportStore {
         if (!report.has("schemaVersion")) report.put("schemaVersion", 1);
         String source = normalizeSource(report.optString("source", "Legacy"));
         report.put("source", source);
+        if (!report.has("categoryId")) report.put("categoryId", "");
+        if (!report.has("categoryName")) report.put("categoryName", "Uncategorized");
+        if (!report.has("categoryPath")) report.put("categoryPath", "");
         report.put("status", normalizeStatus(report.optString("status", "UNKNOWN")));
 
         boolean timerTriggered = "Assistant Timer".equals(source);
@@ -817,6 +861,8 @@ public final class CaptureReportStore {
                     Long.toString(report.optLong("savedAtMillis")))).append('\n');
             output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\n');
             output.append("Source: ").append(report.optString("source", "Unknown")).append('\n');
+            output.append("Category: ").append(report.optString("categoryName", "Uncategorized")).append('\n');
+            output.append("Category path: ").append(report.optString("categoryPath", "")).append('\n');
             output.append("Compression level: ").append(report.optInt("compressionLevel", 1)).append('\n');
             output.append("Screenshot: ").append(report.isNull("screenshotPath")
                     ? "Unavailable" : report.optString("screenshotPath")).append('\n');
