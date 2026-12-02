@@ -1576,9 +1576,10 @@ public class MainActivity extends AppCompatActivity {
             int color = Color.rgb(218, 222, 229);
             if (line.startsWith("SUCCESS") || line.contains("STATUS: SUCCESS")
                     || line.contains("SUCCESS")) color = Color.rgb(115, 210, 145);
-            if (line.contains("FAILED") || line.contains("ERROR")
-                    || line.contains("INTERRUPTED")) color = Color.rgb(255, 125, 125);
-            if (line.contains("WARNING") || line.contains("stderr:")) {
+            if (line.contains("FAILED") || line.contains("FAILURE")
+                    || line.contains("ERROR")) color = Color.rgb(255, 125, 125);
+            if (line.contains("WARNING") || line.contains("INTERRUPTED")
+                    || line.contains("stderr:")) {
                 color = Color.rgb(255, 190, 105);
             }
             int separator = line.indexOf(':');
