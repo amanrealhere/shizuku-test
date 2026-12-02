@@ -184,7 +184,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
         if (Settings.canDrawOverlays(this)) startFloatingOverlayService();
         warmUserService();
-        onRefreshReports();
 
     }
 
