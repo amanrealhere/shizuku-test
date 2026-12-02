@@ -902,6 +902,10 @@ public class FloatingOverlayService extends Service {
             return;
         }
 
+        final String categoryId = CaptureCategoryStore.getActiveId(this);
+        final String categoryName = CaptureCategoryStore.getActiveName(this);
+        final String categoryPath = CaptureCategoryStore.getActivePath(this);
+
         floatingButton.animate()
                 .scaleX(0.88f)
                 .scaleY(0.88f)
@@ -910,9 +914,7 @@ public class FloatingOverlayService extends Service {
                     hideOverlay();
                     mainHandler.postDelayed(
                             () -> startCaptureFromOverlay("Floating Overlay", 0, 0L,
-                                    CaptureCategoryStore.getActiveId(this),
-                                    CaptureCategoryStore.getActiveName(this),
-                                    CaptureCategoryStore.getActivePath(this)),
+                                    categoryId, categoryName, categoryPath),
                             100L);
                 })
                 .start();
