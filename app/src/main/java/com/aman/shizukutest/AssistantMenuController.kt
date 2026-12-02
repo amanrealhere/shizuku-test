@@ -202,17 +202,17 @@ class AssistantMenuController(
 }
 
 private val AssistantColors = darkColorScheme(
-    primary = Color(0xFFF5F5F5),
+    primary = Color(0xFFE8F0FF),
     onPrimary = Color(0xFF111111),
-    secondary = Color(0xFFBDBDBD),
+    secondary = Color(0xFF9DB8DD),
     onSecondary = Color(0xFF111111),
-    background = Color(0xFF111111),
+    background = Color(0xFF101318),
     onBackground = Color(0xFFF5F5F5),
-    surface = Color(0xFF191919),
+    surface = Color(0xFF151A21),
     onSurface = Color(0xFFF5F5F5),
-    surfaceVariant = Color(0xFF292929),
+    surfaceVariant = Color(0xFF242C37),
     onSurfaceVariant = Color(0xFFCBCBCB),
-    outline = Color(0xFF484848)
+    outline = Color(0xFF3B4655)
 )
 
 @Composable
@@ -245,7 +245,7 @@ private fun AssistantMenuContent(
             shadowElevation = 28.dp
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp)
                     .heightIn(max = maxHeightDp.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -256,6 +256,8 @@ private fun AssistantMenuContent(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
+                        Text("SCREENSHOT", style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF9DB8DD), fontWeight = FontWeight.Bold)
                         Text("SCREENSHOT", style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF9DB8DD), fontWeight = FontWeight.Bold)
                         Text("Assistant", style = MaterialTheme.typography.titleLarge,
@@ -332,9 +334,9 @@ private fun AssistantMenuContent(
                                 screen = "home"
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(17.dp),
                             border = BorderStroke(1.dp,
-                                if (currentCategoryId.isEmpty()) Color.White else Color(0xFF494949))
+                                if (currentCategoryId.isEmpty()) Color(0xFFB8D0F2) else Color(0xFF3B4858))
                         ) {
                             Column(Modifier.fillMaxWidth()) {
                                 Text((if (currentCategoryId.isEmpty()) "✓  " else "") + "Default",
@@ -357,9 +359,9 @@ private fun AssistantMenuContent(
                                     screen = "home"
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(17.dp),
                                 border = BorderStroke(1.dp,
-                                    if (currentCategoryId == category.id) Color.White else Color(0xFF494949))
+                                    if (currentCategoryId == category.id) Color(0xFFB8D0F2) else Color(0xFF3B4858))
                             ) {
                                 Column(Modifier.fillMaxWidth()) {
                                     Text((if (currentCategoryId == category.id) "✓  " else "")
@@ -382,9 +384,9 @@ private fun AssistantMenuContent(
                         )
                         if (timerRunning) {
                             Surface(
-                                shape = RoundedCornerShape(18.dp),
-                                color = Color(0xFF252525),
-                                border = BorderStroke(1.dp, Color(0xFF414141))
+                                shape = RoundedCornerShape(22.dp),
+                                color = Color(0xFF202936),
+                                border = BorderStroke(1.dp, Color(0xFF35465B))
                             ) {
                                 Column(
                                     Modifier.fillMaxWidth().padding(16.dp),
