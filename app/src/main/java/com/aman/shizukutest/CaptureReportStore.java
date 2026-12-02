@@ -21,8 +21,17 @@ import java.util.List;
 import java.util.UUID;
 import java.util.HashSet;
 import java.util.Set;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class CaptureReportStore {
+
+    private static final int REPORT_SCHEMA_VERSION = 2;
+    private static final int MAX_REPORT_FILE_BYTES = 2 * 1024 * 1024;
+    private static final Pattern NUMBER_PATTERN = Pattern.compile("-?[0-9]+(?:\\.[0-9]+)?");
 
     private final File rootDirectory;
     private final File reportsDirectory;
@@ -113,12 +122,18 @@ public final class CaptureReportStore {
         object.put("captureId", captureId);
         object.put("createdAtMillis", createdAtMillis);
         object.put("compressionLevel", compressionLevel);
-        String sourceValue = source == null ? "Unknown" : source;
+        String sourceValue = normalizeSource(source);
         boolean timerTriggered = "Assistant Timer".equals(sourceValue);
+        if (timerTriggered && (timerDurationSeconds < 1 || timerDurationSeconds > 999
+                || timerElapsedMillis < 0L)) {
+            throw new IllegalArgumentException("Invalid assistant timer metadata");
+        }
+        object.put("schemaVersion", REPORT_SCHEMA_VERSION);
         object.put("source", sourceValue);
         object.put("timerTriggered", timerTriggered);
         object.put("timerDurationSeconds", timerTriggered ? timerDurationSeconds : 0);
         object.put("timerElapsedMillis", timerTriggered ? timerElapsedMillis : 0L);
+        object.put("createdAtIso", formatIsoTimestamp(createdAtMillis));
 
         File temporary = new File(
                 reportsDirectory, ".pending-" + UUID.randomUUID() + ".tmp");
@@ -240,56 +255,68 @@ public final class CaptureReportStore {
             String reportText,
             String source) throws Exception {
 
-        if (captureId == null || !captureId.matches(
-                "[a-fA-F0-9-]{36}")) {
+        if (captureId == null || !captureId.matches("[a-fA-F0-9-]{36}")) {
             throw new IllegalArgumentException("Invalid capture ID");
         }
 
-        File destination = new File(
-                reportsDirectory, "capture_" + captureId + ".json");
-
+        String normalizedStatus = normalizeStatus(status);
+        String sourceValue = normalizeSource(source);
+        File destination = new File(reportsDirectory, "capture_" + captureId + ".json");
         if (destination.exists()) {
             throw new IOException("Capture report already exists: " + captureId);
         }
 
-        JSONObject object = new JSONObject();
+        String safeReportText = reportText == null ? "" : reportText;
+        File pending = new File(reportsDirectory, "pending_" + captureId + ".json");
+        JSONObject pendingRecord = readOptionalJson(pending);
+        boolean timerTriggered = "Assistant Timer".equals(sourceValue);
+        int timerDurationSeconds = timerTriggered
+                ? pendingRecord != null
+                    ? pendingRecord.optInt("timerDurationSeconds", extractReportInt(
+                            safeReportText, "Configured timer duration: "))
+                    : extractReportInt(safeReportText, "Configured timer duration: ")
+                : 0;
+        long timerElapsedMillis = timerTriggered
+                ? pendingRecord != null
+                    ? pendingRecord.optLong("timerElapsedMillis", extractReportLong(
+                            safeReportText, "Timer elapsed before capture: "))
+                    : extractReportLong(safeReportText, "Timer elapsed before capture: ")
+                : 0L;
 
+        JSONObject object = new JSONObject();
+        object.put("schemaVersion", REPORT_SCHEMA_VERSION);
         object.put("captureId", captureId);
         object.put("createdAtMillis", createdAtMillis);
-        object.put("status", status);
+        object.put("createdAtIso", formatIsoTimestamp(createdAtMillis));
+        object.put("savedAtMillis", System.currentTimeMillis());
+        object.put("savedAtIso", formatIsoTimestamp(System.currentTimeMillis()));
+        object.put("status", normalizedStatus);
+        object.put("source", sourceValue);
         object.put("screenshotPath",
                 screenshotPath == null ? JSONObject.NULL : screenshotPath);
         object.put("compressionLevel", compressionLevel);
-        String sourceValue = source == null ? "Unknown" : source;
-        boolean timerTriggered = "Assistant Timer".equals(sourceValue);
-        object.put("source", sourceValue);
         object.put("timerTriggered", timerTriggered);
-        object.put("timerDurationSeconds", timerTriggered
-                ? extractReportNumber(reportText, "Configured timer duration: ") : 0L);
-        object.put("timerElapsedMillis", timerTriggered
-                ? extractReportNumber(reportText, "Timer elapsed before capture: ") : 0L);
-        object.put("reportText", reportText);
+        object.put("timerDurationSeconds",
+                timerTriggered && timerDurationSeconds >= 1
+                        ? timerDurationSeconds : JSONObject.NULL);
+        object.put("timerElapsedMillis",
+                timerTriggered && timerElapsedMillis >= 0L
+                        ? timerElapsedMillis : JSONObject.NULL);
+        object.put("metrics", extractMetrics(safeReportText, compressionLevel));
+        object.put("reportText", safeReportText);
 
-        File temporary = new File(
-                reportsDirectory,
-                ".tmp-" + UUID.randomUUID() + ".json");
-
+        File temporary = new File(reportsDirectory, ".tmp-" + UUID.randomUUID() + ".json");
         byte[] data = object.toString(2).getBytes(StandardCharsets.UTF_8);
-
         try {
             try (FileOutputStream output = new FileOutputStream(temporary)) {
                 output.write(data);
                 output.getFD().sync();
             }
-
             if (!temporary.renameTo(destination)) {
                 throw new IOException("Could not finalize report file");
             }
-            File pending = new File(
-                    reportsDirectory, "pending_" + captureId + ".json");
             if (pending.exists() && !pending.delete()) {
-                // The completed report is authoritative; recovery will
-                // recognize it and remove the stale pending marker.
+                // The completed report is authoritative; recovery removes stale pending data.
             }
         } catch (Exception e) {
             temporary.delete();
@@ -297,67 +324,188 @@ public final class CaptureReportStore {
         }
     }
 
-    private static long extractReportNumber(String reportText, String prefix) {
+    private static String normalizeSource(String source) {
+        if (source == null || source.trim().isEmpty()) return "Unknown";
+        String value = source.trim();
+        if ("Main Activity".equalsIgnoreCase(value)) return "Main Activity";
+        if ("Floating Overlay".equalsIgnoreCase(value)) return "Floating Overlay";
+        if ("Assistant Timer".equalsIgnoreCase(value)) return "Assistant Timer";
+        if ("Legacy".equalsIgnoreCase(value)) return "Legacy";
+        return value;
+    }
+
+    private static String normalizeStatus(String status) {
+        String value = status == null ? "UNKNOWN" : status.trim().toUpperCase(Locale.US);
+        if (!"SUCCESS".equals(value) && !"FAILED".equals(value)
+                && !"INTERRUPTED".equals(value) && !"UNKNOWN".equals(value)) {
+            return "UNKNOWN";
+        }
+        return value;
+    }
+
+    private static String formatIsoTimestamp(long timestampMillis) {
+        return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US)
+                .format(new Date(timestampMillis));
+    }
+
+    private static JSONObject readOptionalJson(File file) {
+        if (file == null || !file.isFile() || file.length() > MAX_REPORT_FILE_BYTES) {
+            return null;
+        }
+        try (FileInputStream input = new FileInputStream(file)) {
+            byte[] data = new byte[(int) file.length()];
+            int offset = 0;
+            while (offset < data.length) {
+                int count = input.read(data, offset, data.length - offset);
+                if (count < 0) return null;
+                offset += count;
+            }
+            return new JSONObject(new String(data, StandardCharsets.UTF_8));
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static int extractReportInt(String reportText, String prefix) {
+        long value = extractReportLong(reportText, prefix);
+        return value < 0L || value > Integer.MAX_VALUE ? -1 : (int) value;
+    }
+
+    private static long extractReportLong(String reportText, String prefix) {
         if (reportText == null) return -1L;
-        for (String line : reportText.split("\\n")) {
+        for (String line : reportText.split("\\r?\\n")) {
             if (line.startsWith(prefix)) {
-                String value = line.substring(prefix.length()).trim();
-                int separator = value.indexOf(' ');
-                if (separator >= 0) value = value.substring(0, separator);
-                try {
-                    return Long.parseLong(value);
-                } catch (NumberFormatException ignored) {
-                    return -1L;
+                Matcher matcher = NUMBER_PATTERN.matcher(line.substring(prefix.length()));
+                if (matcher.find()) {
+                    try { return Long.parseLong(matcher.group()); }
+                    catch (NumberFormatException ignored) { return -1L; }
                 }
             }
         }
         return -1L;
     }
 
+    private static double extractReportDouble(String reportText, String prefix) {
+        if (reportText == null) return -1.0;
+        for (String line : reportText.split("\\r?\\n")) {
+            if (line.startsWith(prefix)) {
+                Matcher matcher = NUMBER_PATTERN.matcher(line.substring(prefix.length()));
+                if (matcher.find()) {
+                    try { return Double.parseDouble(matcher.group()); }
+                    catch (NumberFormatException ignored) { return -1.0; }
+                }
+            }
+        }
+        return -1.0;
+    }
+
+    private static String extractReportValue(String reportText, String prefix) {
+        if (reportText == null) return null;
+        for (String line : reportText.split("\\r?\\n")) {
+            if (line.startsWith(prefix)) return line.substring(prefix.length()).trim();
+        }
+        return null;
+    }
+
+    private static JSONObject extractMetrics(String reportText, int compressionLevel)
+            throws Exception {
+        JSONObject metrics = new JSONObject();
+        putMetric(metrics, "rawCaptureDurationMs",
+                extractReportDouble(reportText, "Raw capture duration: "));
+        putMetric(metrics, "pngEncodingDurationMs",
+                extractReportDouble(reportText, "PNG encoding duration: "));
+        putMetric(metrics, "userServiceCallTotalMs",
+                extractReportDouble(reportText, "UserService call total: "));
+        putMetric(metrics, "rawRgbaBytes",
+                extractReportLong(reportText, "Raw RGBA bytes: "));
+        putMetric(metrics, "pngBytes",
+                extractReportLong(reportText, "PNG bytes: "));
+        metrics.put("compressionLevel", compressionLevel);
+        String packageName = extractReportValue(reportText, "PACKAGE_NAME=");
+        String activityName = extractReportValue(reportText, "ACTIVITY_NAME=");
+        if (packageName != null) metrics.put("packageName", packageName);
+        if (activityName != null) metrics.put("activityName", activityName);
+        return metrics;
+    }
+
+    private static void putMetric(JSONObject object, String key, double value)
+            throws Exception {
+        if (value >= 0.0 && !Double.isNaN(value) && !Double.isInfinite(value)) {
+            object.put(key, value);
+        }
+    }
+
+    private static void putMetric(JSONObject object, String key, long value)
+            throws Exception {
+        if (value >= 0L) object.put(key, value);
+    }
+
     public synchronized List<JSONObject> listReports() throws Exception {
         List<JSONObject> reports = new ArrayList<>();
+        File[] files = reportsDirectory.listFiles((directory, name) ->
+                name.startsWith("capture_") && name.endsWith(".json"));
+        if (files == null) return reports;
 
-        File[] files = reportsDirectory.listFiles(
-                (directory, name) ->
-                        name.startsWith("capture_") && name.endsWith(".json"));
-
-        if (files == null) {
-            return reports;
-        }
-
+        int damagedRecords = 0;
         for (File file : files) {
+            if (file.length() > MAX_REPORT_FILE_BYTES) {
+                damagedRecords++;
+                continue;
+            }
             try {
                 byte[] data;
-
                 try (FileInputStream input = new FileInputStream(file)) {
                     data = new byte[(int) file.length()];
                     int offset = 0;
-
                     while (offset < data.length) {
                         int count = input.read(data, offset, data.length - offset);
-                        if (count < 0) break;
+                        if (count < 0) throw new IOException("Incomplete report file");
                         offset += count;
                     }
-
-                    if (offset != data.length) {
-                        continue;
-                    }
                 }
-
-                reports.add(new JSONObject(
-                        new String(data, StandardCharsets.UTF_8)));
-
+                JSONObject report = new JSONObject(new String(data, StandardCharsets.UTF_8));
+                normalizeLegacyReportInMemory(report);
+                reports.add(report);
             } catch (Exception ignored) {
-                // Preserve other valid reports if one record is damaged.
+                damagedRecords++;
             }
         }
 
-        Collections.sort(reports, (first, second) ->
-                Long.compare(
-                        second.optLong("createdAtMillis"),
-                        first.optLong("createdAtMillis")));
+        Collections.sort(reports, (first, second) -> {
+            int byTime = Long.compare(second.optLong("createdAtMillis"),
+                    first.optLong("createdAtMillis"));
+            if (byTime != 0) return byTime;
+            return second.optString("captureId").compareTo(first.optString("captureId"));
+        });
 
+        if (damagedRecords > 0) {
+            appendEvent(null, "REPORT_RECORDS_SKIPPED",
+                    "Skipped " + damagedRecords
+                            + " unreadable or oversized report record(s)");
+        }
         return reports;
+    }
+
+    private static void normalizeLegacyReportInMemory(JSONObject report)
+            throws Exception {
+        if (!report.has("schemaVersion")) report.put("schemaVersion", 1);
+        String source = normalizeSource(report.optString("source", "Legacy"));
+        report.put("source", source);
+        if (!report.has("timerTriggered")) {
+            report.put("timerTriggered", "Assistant Timer".equals(source));
+        }
+        if (!report.has("createdAtIso")) {
+            report.put("createdAtIso",
+                    formatIsoTimestamp(report.optLong("createdAtMillis", 0L)));
+        }
+        if (!report.has("savedAtMillis")) {
+            report.put("savedAtMillis", report.optLong("createdAtMillis", 0L));
+            report.put("savedAtIso", report.optString("createdAtIso"));
+        }
+        if (!report.has("metrics")) {
+            report.put("metrics", new JSONObject());
+        }
+        if (!report.has("reportText")) report.put("reportText", "");
     }
 
     public synchronized JSONObject getReport(String captureId)
@@ -398,62 +546,115 @@ public final class CaptureReportStore {
             String event,
             String details) throws Exception {
 
-        JSONObject object = new JSONObject();
+        String eventName = event == null || event.trim().isEmpty()
+                ? "UNKNOWN_EVENT" : event.trim();
+        String severity = inferEventSeverity(eventName);
+        String category = inferEventCategory(eventName);
+        long now = System.currentTimeMillis();
 
-        object.put("timestampMillis", System.currentTimeMillis());
-        object.put("captureId",
-                captureId == null ? JSONObject.NULL : captureId);
-        object.put("event", event);
+        JSONObject object = new JSONObject();
+        object.put("schemaVersion", 2);
+        object.put("eventId", UUID.randomUUID().toString());
+        object.put("timestampMillis", now);
+        object.put("timestampIso", formatIsoTimestamp(now));
+        object.put("captureId", captureId == null ? JSONObject.NULL : captureId);
+        object.put("severity", severity);
+        object.put("category", category);
+        object.put("event", eventName);
         object.put("details", details == null ? "" : details);
 
-        byte[] data = (object.toString() + "\n")
-                .getBytes(StandardCharsets.UTF_8);
-
-        try (FileOutputStream output =
-                     new FileOutputStream(diagnosticEventsFile, true)) {
-
+        byte[] data = (object.toString() + "\\n").getBytes(StandardCharsets.UTF_8);
+        try (FileOutputStream output = new FileOutputStream(diagnosticEventsFile, true)) {
             output.write(data);
             output.getFD().sync();
         }
     }
 
+    private static String inferEventSeverity(String event) {
+        String value = event.toUpperCase(Locale.US);
+        if (value.contains("FAILED") || value.contains("ERROR")
+                || value.contains("CORRUPT") || value.contains("SKIPPED")) return "ERROR";
+        if (value.contains("WARNING") || value.contains("FALLBACK")
+                || value.contains("INTERRUPT")) return "WARNING";
+        return "INFO";
+    }
+
+    private static String inferEventCategory(String event) {
+        String value = event.toUpperCase(Locale.US);
+        if (value.contains("CAPTURE")) return "CAPTURE";
+        if (value.contains("REPORT") || value.contains("EXPORT")
+                || value.contains("LEGACY")) return "REPORT_STORAGE";
+        if (value.contains("RECOVERY")) return "RECOVERY";
+        return "SYSTEM";
+    }
+
+    public synchronized String buildAllDiagnosticEventsLog() throws IOException {
+        if (!diagnosticEventsFile.isFile()) return "No diagnostic events recorded.\\n";
+        StringBuilder output = new StringBuilder();
+        output.append("DIAGNOSTIC EVENT HISTORY\\n");
+        output.append("========================\\n");
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                new FileInputStream(diagnosticEventsFile), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                try {
+                    JSONObject event = new JSONObject(line);
+                    output.append('[').append(event.optString("timestampIso",
+                            Long.toString(event.optLong("timestampMillis")))).append("] ")
+                            .append(event.optString("severity", "INFO")).append(" / ")
+                            .append(event.optString("category", "SYSTEM")).append(" / ")
+                            .append(event.optString("event", "UNKNOWN")).append('\\n');
+                    if (event.has("captureId") && !event.isNull("captureId")) {
+                        output.append("  Capture: ").append(event.optString("captureId"))
+                                .append('\\n');
+                    }
+                    String details = event.optString("details", "");
+                    if (!details.isEmpty()) output.append("  Details: ")
+                            .append(details.replace("\\n", "\\n           ")).append('\\n');
+                    output.append('\\n');
+                } catch (Exception malformed) {
+                    output.append("[MALFORMED EVENT] ").append(line).append('\\n');
+                }
+            }
+        }
+        return output.toString();
+    }
+
     public synchronized String buildAllReportsLog() throws Exception {
         List<JSONObject> reports = listReports();
-
         StringBuilder output = new StringBuilder();
-
-        output.append("SCREENSHOT TEST — ALL CAPTURE REPORTS\n");
-        output.append("Exported: ").append(System.currentTimeMillis()).append('\n');
-        output.append("Total reports: ").append(reports.size()).append('\n');
-        output.append("========================================\n\n");
+        long exportedAt = System.currentTimeMillis();
+        output.append("SCREENSHOT APP — CAPTURE REPORT ARCHIVE\\n");
+        output.append("Exported: ").append(formatIsoTimestamp(exportedAt)).append('\\n');
+        output.append("Report schema: v2 (legacy records are normalized on read)\\n");
+        output.append("Total reports: ").append(reports.size()).append('\\n');
+        output.append("==============================================\\n\\n");
 
         Collections.reverse(reports);
-
         for (JSONObject report : reports) {
-            output.append("CAPTURE ID: ")
-                    .append(report.optString("captureId"))
-                    .append('\n');
-
-            output.append("CREATED AT: ")
-                    .append(report.optLong("createdAtMillis"))
-                    .append('\n');
-
-            output.append("STATUS: ")
-                    .append(report.optString("status"))
-                    .append('\n');
-
-            output.append("SOURCE: ")
-                    .append(report.optString("source", "Unknown"))
-                    .append('\n');
-
-            output.append("----------------------------------------\n");
-
-            output.append(report.optString("reportText"))
-                    .append('\n');
-
-            output.append("========================================\n\n");
+            output.append("CAPTURE ").append(report.optString("captureId")).append('\\n');
+            output.append("Created: ").append(report.optString("createdAtIso",
+                    Long.toString(report.optLong("createdAtMillis")))).append('\\n');
+            output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\\n');
+            output.append("Source: ").append(report.optString("source", "Unknown")).append('\\n');
+            output.append("Screenshot: ").append(report.isNull("screenshotPath")
+                    ? "Unavailable" : report.optString("screenshotPath")).append('\\n');
+            output.append("Timer triggered: ").append(report.optBoolean("timerTriggered"))
+                    .append('\\n');
+            if (report.optBoolean("timerTriggered")) {
+                output.append("Timer duration: ").append(report.isNull("timerDurationSeconds")
+                        ? "Unknown" : report.optString("timerDurationSeconds") + " s").append('\\n');
+                output.append("Timer elapsed: ").append(report.isNull("timerElapsedMillis")
+                        ? "Unknown" : report.optString("timerElapsedMillis") + " ms").append('\\n');
+            }
+            JSONObject metrics = report.optJSONObject("metrics");
+            if (metrics != null && metrics.length() > 0) {
+                output.append("Metrics: ").append(metrics.toString()).append('\\n');
+            }
+            output.append("----------------------------------------------\\n");
+            output.append(report.optString("reportText", "Report text unavailable.")).append('\\n');
+            output.append("==============================================\\n\\n");
         }
-
         return output.toString();
     }
 
