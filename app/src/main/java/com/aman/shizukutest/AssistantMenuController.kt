@@ -114,6 +114,9 @@ class AssistantMenuController(
         savedStateController.performRestore(null)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
 
+        val density = windowContext.resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+
         val view = ComposeView(windowContext)
         view.setViewTreeLifecycleOwner(this)
         view.setViewTreeSavedStateRegistryOwner(this)
@@ -131,8 +134,6 @@ class AssistantMenuController(
             )
         }
 
-        val density = windowContext.resources.displayMetrics.density
-        fun dp(value: Int) = (value * density).toInt()
         val menuWidth = minOf(dp(360), (displayWidth - dp(16)).coerceAtLeast(dp(220)))
         val menuHeightEstimate = minOf(dp(560), (displayHeight - dp(24)).coerceAtLeast(dp(240)))
         val fitsToRight = anchorX + dp(48) + dp(12) + menuWidth <= displayWidth
