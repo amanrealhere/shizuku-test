@@ -10,7 +10,7 @@
 
     <application
         android:theme="@style/AppTheme"
-        android:label="Screenshot Test"
+        android:label="Screenshot"
         android:icon="@drawable/ic_launcher"
         android:roundIcon="@drawable/ic_launcher"
         android:allowBackup="false"
