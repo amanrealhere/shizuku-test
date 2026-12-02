@@ -681,6 +681,7 @@ public final class CaptureReportStore {
         }
         StringBuilder output = new StringBuilder();
         output.append("DIAGNOSTIC EVENT HISTORY\n");
+        output.append("All rotated segments are retained and included below.\n");
         output.append("========================\n");
         File[] sources = getDiagnosticEventFiles();
         for (File source : sources) {
