@@ -796,12 +796,18 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     + "_" + UUID.randomUUID().toString().substring(0, 8)
                     + ".log";
 
-            store.appendEvent(null, "REPORT_EXPORT_STARTED", "kind=reports");
+            try {
+                store.appendEvent(null, "REPORT_EXPORT_STARTED", "kind=reports");
+            } catch (Exception ignored) { }
             File output = store.exportTextFile(
                     name, store.buildAllReportsLog());
-            store.appendEvent(null, "REPORT_EXPORT_SUCCEEDED",
-                    "kind=reports; path=" + output.getAbsolutePath()
-                            + "; bytes=" + output.length());
+            try {
+                store.appendEvent(null, "REPORT_EXPORT_SUCCEEDED",
+                        "kind=reports; path=" + output.getAbsolutePath()
+                                + "; bytes=" + output.length());
+            } catch (Exception ignored) {
+                // The exported file is already complete.
+            }
 
             return "EXPORT_SUCCESS\nPATH=" + output.getAbsolutePath();
 
@@ -820,9 +826,12 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             CaptureReportStore store =
                     getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
 
-            store.appendEvent(null, "REPORT_EXPORT_STARTED", "kind=all-logs");
+            try {
+                store.appendEvent(null, "REPORT_EXPORT_STARTED", "kind=all-logs");
+            } catch (Exception ignored) { }
             String content =
-                    "SCREENSHOT TEST — COMPLETE DIAGNOSTIC LOG\n"                    + "Exported: " + System.currentTimeMillis() + "\n"
+                    "SCREENSHOT TEST — COMPLETE DIAGNOSTIC LOG\n"
+                    + "Exported: " + System.currentTimeMillis() + "\n"
                     + "========================================\n\n"
                     + "DIAGNOSTIC EVENTS (READABLE)\n"
                     + "----------------------------------------\n"
@@ -841,9 +850,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     + ".log";
 
             File output = store.exportTextFile(name, content);
-            store.appendEvent(null, "REPORT_EXPORT_SUCCEEDED",
-                    "kind=all-logs; path=" + output.getAbsolutePath()
-                            + "; bytes=" + output.length());
+            try {
+                store.appendEvent(null, "REPORT_EXPORT_SUCCEEDED",
+                        "kind=all-logs; path=" + output.getAbsolutePath()
+                                + "; bytes=" + output.length());
+            } catch (Exception ignored) {
+                // The exported file is already complete.
+            }
 
             return "EXPORT_SUCCESS\nPATH=" + output.getAbsolutePath();
 
