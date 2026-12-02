@@ -26,7 +26,15 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.text.SpannableStringBuilder;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
+import android.graphics.Typeface;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ScrollView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -1259,78 +1267,278 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showReportListDialog(List<JSONObject> reports) {
-        List<String> labels = new ArrayList<>();
-        List<JSONObject> validReports = new ArrayList<>();
-
-        for (JSONObject report : reports) {
-            String id = report.optString("captureId");
-            String status = report.optString("status", "UNKNOWN");
-            long created = report.optLong("createdAtMillis");
-
-            String shortId = id.length() > 8
-                    ? id.substring(0, 8) : id;
-
-            labels.add(status + "  •  " + shortId
-                    + "  •  " + android.text.format.DateFormat
-                    .format("yyyy-MM-dd HH:mm:ss", created));
-
-            validReports.add(report);
-        }
-
-        String[] items = labels.toArray(new String[0]);
-
+        List<JSONObject> validReports = new ArrayList<>(reports);
         int mainActivityCount = 0;
         int floatingOverlayCount = 0;
         int assistantTimerCount = 0;
+        int successCount = 0;
+        int failedCount = 0;
+        int interruptedCount = 0;
+
         for (JSONObject report : validReports) {
             String source = report.optString("source", "Unknown");
-            if ("Main Activity".equals(source)) {
-                mainActivityCount++;
-            } else if ("Floating Overlay".equals(source)) {
-                floatingOverlayCount++;
-            } else if ("Assistant Timer".equals(source)) {
-                assistantTimerCount++;
-            }
+            String status = report.optString("status", "UNKNOWN");
+            if ("Main Activity".equals(source)) mainActivityCount++;
+            else if ("Floating Overlay".equals(source)) floatingOverlayCount++;
+            else if ("Assistant Timer".equals(source)) assistantTimerCount++;
+            if ("SUCCESS".equals(status)) successCount++;
+            else if ("FAILED".equals(status)) failedCount++;
+            else if ("INTERRUPTED".equals(status)) interruptedCount++;
         }
 
-        String reportSummary = "Saved Capture Reports (" + items.length + ")"
-                + "\nMain Activity: " + mainActivityCount
-                + "  •  Floating Overlay: " + floatingOverlayCount
-                + "  •  Assistant Timer: " + assistantTimerCount;
+        int padding = dp(16);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(padding, dp(8), padding, dp(4));
 
-        new AlertDialog.Builder(this)
-                .setTitle(reportSummary)
-                .setItems(items, (dialog, which) ->
-                        showReportDetail(validReports.get(which)))
-                .setPositiveButton("Export All Reports", (dialog, which) ->
-                        exportAllReports())
-                .setNeutralButton("Export All Logs", (dialog, which) ->
-                        exportAllLogs())
+        TextView summary = new TextView(this);
+        summary.setText("TOTAL  " + validReports.size()
+                + "       SUCCESS  " + successCount
+                + "       FAILED  " + failedCount
+                + "       INTERRUPTED  " + interruptedCount
+                + "\\nMain Activity  " + mainActivityCount
+                + "     Floating Overlay  " + floatingOverlayCount
+                + "     Assistant Timer  " + assistantTimerCount);
+        summary.setTextColor(Color.rgb(220, 224, 230));
+        summary.setTextSize(12);
+        summary.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        summary.setPadding(dp(12), dp(12), dp(12), dp(12));
+        summary.setBackground(reportBackground(Color.rgb(39, 43, 50), dp(12)));
+        content.addView(summary, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        EditText search = new EditText(this);
+        search.setSingleLine(true);
+        search.setTextSize(14);
+        search.setHint("Search ID, status, source, app or report text");
+        search.setPadding(dp(12), dp(8), dp(12), dp(8));
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        searchParams.topMargin = dp(10);
+        content.addView(search, searchParams);
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout rows = new LinearLayout(this);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        rows.setPadding(0, dp(6), 0, dp(6));
+        scroll.addView(rows);
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        scrollParams.topMargin = dp(6);
+        content.addView(scroll, scrollParams);
+
+        Runnable rebuildRows = () -> {
+            rows.removeAllViews();
+            String query = search.getText().toString().trim().toLowerCase(Locale.US);
+            int shown = 0;
+            for (JSONObject report : validReports) {
+                String id = report.optString("captureId", "");
+                String status = report.optString("status", "UNKNOWN");
+                String source = report.optString("source", "Unknown");
+                String text = report.optString("reportText", "");
+                JSONObject metrics = report.optJSONObject("metrics");
+                String packageName = metrics == null ? "" : metrics.optString("packageName", "");
+                String searchable = (id + " " + status + " " + source + " "
+                        + packageName + " " + text).toLowerCase(Locale.US);
+                if (!query.isEmpty() && !searchable.contains(query)) continue;
+
+                long created = report.optLong("createdAtMillis", 0L);
+                String shortId = id.length() > 8 ? id.substring(0, 8) : id;
+                String date = android.text.format.DateFormat.format(
+                        "yyyy-MM-dd HH:mm:ss", created).toString();
+                String label = status + "   •   " + source + "\\n"
+                        + date + "   •   " + shortId
+                        + (packageName.isEmpty() ? "" : "\\n" + packageName);
+                TextView row = new TextView(this);
+                row.setText(label);
+                row.setTextSize(13);
+                row.setTextColor(Color.rgb(225, 228, 233));
+                row.setLineSpacing(dp(2), 1.0f);
+                row.setPadding(dp(13), dp(11), dp(13), dp(11));
+                row.setBackground(reportBackground(Color.rgb(35, 39, 45), dp(10)));
+                row.setOnClickListener(v -> showReportDetail(report));
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                rowParams.bottomMargin = dp(7);
+                rows.addView(row, rowParams);
+
+                int statusColor = reportStatusColor(status);
+                android.text.SpannableString styled = new android.text.SpannableString(label);
+                styled.setSpan(new ForegroundColorSpan(statusColor), 0, status.length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                styled.setSpan(new StyleSpan(Typeface.BOLD), 0, status.length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                row.setText(styled);
+                shown++;
+            }
+            if (shown == 0) {
+                TextView empty = new TextView(this);
+                empty.setText(query.isEmpty() ? "No saved capture reports yet."
+                        : "No reports match this search.");
+                empty.setTextColor(Color.LTGRAY);
+                empty.setTextSize(14);
+                empty.setPadding(dp(12), dp(20), dp(12), dp(20));
+                rows.addView(empty);
+            }
+        };
+        rebuildRows.run();
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                rebuildRows.run();
+            }
+            @Override public void afterTextChanged(Editable s) { }
+        });
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Capture Reports")
+                .setView(content)
+                .setPositiveButton("Export Reports", (d, which) -> exportAllReports())
+                .setNeutralButton("Export All Logs", (d, which) -> exportAllLogs())
                 .setNegativeButton("Close", null)
-                .show();
+                .create();
+        dialog.show();
+        dialog.getWindow().setLayout(
+                (int) (getResources().getDisplayMetrics().widthPixels * 0.94),
+                (int) (getResources().getDisplayMetrics().heightPixels * 0.82));
     }
 
     private void showReportDetail(JSONObject report) {
-        String text = report.optString("reportText", "Report text unavailable.");
+        String reportText = report.optString("reportText", "Report text unavailable.");
+        String id = report.optString("captureId", "Unknown");
+        String status = report.optString("status", "UNKNOWN");
+        String source = report.optString("source", "Unknown");
+        long created = report.optLong("createdAtMillis", 0L);
+        String date = android.text.format.DateFormat.format(
+                "yyyy-MM-dd HH:mm:ss", created).toString();
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(14), dp(8), dp(14), dp(8));
+
+        TextView metadata = new TextView(this);
+        metadata.setText("SOURCE   " + source
+                + "\\nCREATED  " + date
+                + "\\nCAPTURE  " + id
+                + "\\nSTATUS   " + status
+                + (report.optBoolean("timerTriggered")
+                ? "\\nTIMER    " + (report.isNull("timerDurationSeconds")
+                    ? "duration unknown"
+                    : report.optInt("timerDurationSeconds") + " seconds")
+                    : ""));
+        metadata.setTextColor(Color.rgb(210, 216, 224));
+        metadata.setTextSize(12);
+        metadata.setTypeface(Typeface.MONOSPACE);
+        metadata.setPadding(dp(12), dp(11), dp(12), dp(11));
+        metadata.setBackground(reportBackground(Color.rgb(39, 43, 50), dp(10)));
+        content.addView(metadata);
+
+        ScrollView scroll = new ScrollView(this);
+        TextView body = new TextView(this);
+        body.setText(buildSyntaxHighlightedReport(reportText));
+        body.setTextColor(Color.rgb(218, 222, 229));
+        body.setTextSize(12);
+        body.setTypeface(Typeface.MONOSPACE);
+        body.setTextIsSelectable(true);
+        body.setLineSpacing(dp(2), 1.0f);
+        body.setPadding(dp(12), dp(12), dp(12), dp(12));
+        body.setBackground(reportBackground(Color.rgb(25, 28, 33), dp(10)));
+        scroll.addView(body);
+        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        bodyParams.topMargin = dp(10);
+        content.addView(scroll, bodyParams);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(report.optString("status", "Capture report"))
-                .setMessage(text)
-                .setPositiveButton("Copy Report", (d, which) -> {
-                    ClipboardManager clipboard =
-                            (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    clipboard.setPrimaryClip(
-                            ClipData.newPlainText("Screenshot capture report", text));
-                    android.widget.Toast.makeText(
-                            this, "Report copied", android.widget.Toast.LENGTH_SHORT).show();
+                .setTitle("Capture Report • " + status)
+                .setView(content)
+                .setPositiveButton("Copy Report", (d, which) -> copyReportText(
+                        "Screenshot capture report", reportText))
+                .setNeutralButton("Copy JSON", (d, which) -> {
+                    try {
+                        copyReportText("Screenshot capture JSON", report.toString(2));
+                    } catch (Exception e) {
+                        android.widget.Toast.makeText(this,
+                                "Could not format report JSON", android.widget.Toast.LENGTH_SHORT).show();
+                    }
                 })
                 .setNegativeButton("Back", (d, which) -> showReportsDialog())
                 .create();
-
         dialog.show();
         dialog.getWindow().setLayout(
-                (int) (getResources().getDisplayMetrics().widthPixels * 0.92),
-                (int) (getResources().getDisplayMetrics().heightPixels * 0.75));
+                (int) (getResources().getDisplayMetrics().widthPixels * 0.94),
+                (int) (getResources().getDisplayMetrics().heightPixels * 0.82));
+    }
+
+    private void copyReportText(String label, String text) {
+        ClipboardManager clipboard =
+                (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, text));
+        android.widget.Toast.makeText(this, "Copied to clipboard",
+                android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    private SpannableStringBuilder buildSyntaxHighlightedReport(String text) {
+        SpannableStringBuilder styled = new SpannableStringBuilder(text == null ? "" : text);
+        String value = text == null ? "" : text;
+        int lineStart = 0;
+        while (lineStart < value.length()) {
+            int lineEnd = value.indexOf('\\n', lineStart);
+            if (lineEnd < 0) lineEnd = value.length();
+            String line = value.substring(lineStart, lineEnd);
+            int color = Color.rgb(218, 222, 229);
+            if (line.startsWith("SUCCESS") || line.contains("STATUS: SUCCESS")
+                    || line.contains("SUCCESS")) color = Color.rgb(115, 210, 145);
+            if (line.contains("FAILED") || line.contains("ERROR")
+                    || line.contains("INTERRUPTED")) color = Color.rgb(255, 125, 125);
+            if (line.contains("WARNING") || line.contains("stderr:")) {
+                color = Color.rgb(255, 190, 105);
+            }
+            int separator = line.indexOf(':');
+            int equals = line.indexOf('=');
+            int keyEnd = separator >= 0 ? separator : equals;
+            if (keyEnd > 0 && lineStart + keyEnd <= lineEnd) {
+                styled.setSpan(new ForegroundColorSpan(Color.rgb(130, 185, 225)),
+                        lineStart, lineStart + keyEnd,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                styled.setSpan(new StyleSpan(Typeface.BOLD),
+                        lineStart, lineStart + keyEnd,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                if (lineEnd > lineStart + keyEnd + 1) {
+                    styled.setSpan(new ForegroundColorSpan(color),
+                            lineStart + keyEnd + 1, lineEnd,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            } else if (lineEnd > lineStart) {
+                styled.setSpan(new ForegroundColorSpan(color), lineStart, lineEnd,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                if (color != Color.rgb(218, 222, 229)) {
+                    styled.setSpan(new StyleSpan(Typeface.BOLD), lineStart, lineEnd,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            }
+            lineStart = lineEnd + 1;
+        }
+        return styled;
+    }
+
+    private int reportStatusColor(String status) {
+        if ("SUCCESS".equals(status)) return Color.rgb(115, 210, 145);
+        if ("FAILED".equals(status)) return Color.rgb(255, 125, 125);
+        if ("INTERRUPTED".equals(status)) return Color.rgb(255, 190, 105);
+        return Color.rgb(190, 195, 205);
+    }
+
+    private GradientDrawable reportBackground(int color, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(radius);
+        drawable.setStroke(dp(1), Color.rgb(57, 62, 70));
+        return drawable;
+    }
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
 
