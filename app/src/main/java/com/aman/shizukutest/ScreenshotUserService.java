@@ -35,7 +35,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             String directory, String captureId, String event, String details) {
         try {
             getReportStore(directory).appendEvent(captureId, event, details);
-        } catch (Exception ignored) {
+        } catch (Throwable ignored) {
             // Diagnostics must never prevent the screenshot operation itself.
         }
     }
