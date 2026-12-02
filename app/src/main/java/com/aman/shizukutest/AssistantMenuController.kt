@@ -60,6 +60,7 @@ class AssistantMenuController(
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateController = SavedStateRegistryController.create(this)
     private var composeView: ComposeView? = null
+    private var activeWindowManager: WindowManager? = null
     private var timerRunning by mutableStateOf(false)
     private var remainingSeconds by mutableIntStateOf(0)
 
@@ -86,10 +87,18 @@ class AssistantMenuController(
         } else {
             WindowManager.LayoutParams.TYPE_PHONE
         }
-        val windowContext = if (Build.VERSION.SDK_INT >= 30) {
-            service.createWindowContext(windowType, null)
+        val display = windowManager.defaultDisplay
+        val windowContext = if (Build.VERSION.SDK_INT >= 31) {
+            service.createWindowContext(display, windowType, null)
+        } else if (Build.VERSION.SDK_INT >= 30) {
+            service.createDisplayContext(display).createWindowContext(windowType, null)
         } else {
             service
+        }
+        val overlayWindowManager = if (Build.VERSION.SDK_INT >= 30) {
+            windowContext.getSystemService(WindowManager::class.java) ?: windowManager
+        } else {
+            windowManager
         }
 
         timerRunning = running
@@ -141,12 +150,14 @@ class AssistantMenuController(
         }
 
         composeView = view
+        activeWindowManager = overlayWindowManager
         try {
-            windowManager.addView(view, params)
+            overlayWindowManager.addView(view, params)
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         } catch (error: Exception) {
             composeView = null
+            activeWindowManager = null
             view.disposeComposition()
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
             throw error
@@ -162,9 +173,10 @@ class AssistantMenuController(
         val view = composeView ?: return
         composeView = null
         try {
-            windowManager.removeView(view)
+            (activeWindowManager ?: windowManager).removeView(view)
         } catch (_: Exception) {
         }
+        activeWindowManager = null
         if (lifecycleRegistry.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
         }
