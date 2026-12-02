@@ -60,7 +60,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
             new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context context, Intent intent) {
-                                onRefreshReports();
+                    onRefreshReports();
                 }
             };
 
@@ -378,7 +378,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         }
 
         if (legacyMigrationComplete) {
-    
             if (screenshotPending) {
                 screenshotPending = false;
                 runScreenshot();
@@ -433,7 +432,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                             "Legacy history migration failed: " + finalResult);
                 }
 
-        
                 if (screenshotPending && screenshotUserService != null) {
                     screenshotPending = false;
                     runScreenshot();
