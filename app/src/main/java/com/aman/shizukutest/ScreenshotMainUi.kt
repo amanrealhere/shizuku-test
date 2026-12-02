@@ -222,7 +222,7 @@ private fun ScreenshotMainScreen(
     var destination by rememberSaveable { mutableStateOf("capture") }
     var selectedReportId by rememberSaveable { mutableStateOf("") }
     var search by rememberSaveable { mutableStateOf("") }
-    val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
+    val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -280,6 +280,21 @@ private fun ScreenshotMainScreen(
             }
             Column(Modifier.weight(1f).fillMaxSize()) {
                 MainTopBar(destination)
+                if (state.notice.isNotBlank()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(state.notice, Modifier.weight(1f),
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = holder::clearNotice) { Text("Dismiss") }
+                        }
+                    }
+                }
                 when (destination) {
                     "capture" -> CaptureDestination(state, actions) { destination = "categories" }
                     "history" -> HistoryDestination(
@@ -781,14 +796,7 @@ private fun CategoriesDestination(
                 name = category.name,
                 path = category.path,
                 active = category.id == state.activeCategoryId,
-                onUse = { actions.onSelectCategory(category.id) },
-                onEdit = {
-                    editingId = category.id
-                    name = category.name
-                    path = category.path
-                    editorError = ""
-                    showEditor = true
-                }
+                onUse = { actions.onSelectCategory(category.id) }
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = {
@@ -858,8 +866,7 @@ private fun CategoryCard(
     name: String,
     path: String,
     active: Boolean,
-    onUse: () -> Unit,
-    onEdit: (() -> Unit)?
+    onUse: () -> Unit
 ) {
     OutlinedCard(
         shape = RoundedCornerShape(20.dp),
