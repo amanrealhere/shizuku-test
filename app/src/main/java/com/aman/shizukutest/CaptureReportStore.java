@@ -422,6 +422,24 @@ public final class CaptureReportStore {
                 extractReportDouble(reportText, "PNG encoding duration: "));
         putMetric(metrics, "userServiceCallTotalMs",
                 extractReportDouble(reportText, "UserService call total: "));
+        putMetric(metrics, "floatingCaptureDurationMs",
+                extractReportDouble(reportText, "Floating capture duration: "));
+        putMetric(metrics, "buttonToScheduleMs",
+                extractReportDouble(reportText, "Button → scheduleScreenshot(): "));
+        putMetric(metrics, "buttonToBindMs",
+                extractReportDouble(reportText, "Button → bindUserService(): "));
+        putMetric(metrics, "buttonToUserServiceConnectedMs",
+                extractReportDouble(reportText, "Button → UserService connected: "));
+        putMetric(metrics, "userServiceConnectedToIpcCallMs",
+                extractReportDouble(reportText, "UserService connected → IPC call: "));
+        putMetric(metrics, "ipcCallToUserServiceReturnMs",
+                extractReportDouble(reportText, "IPC call → UserService return: "));
+        putMetric(metrics, "buttonToCaptureReturnMs",
+                extractReportDouble(reportText, "Button → return: "));
+        putMetric(metrics, "returnToUiUpdateMs",
+                extractReportDouble(reportText, "Return → UI update: "));
+        putMetric(metrics, "buttonToUiResultMs",
+                extractReportDouble(reportText, "Button → UI result: "));
         putMetric(metrics, "rawRgbaBytes",
                 extractReportLong(reportText, "Raw RGBA bytes: "));
         putMetric(metrics, "pngBytes",
