@@ -314,6 +314,9 @@ public final class CaptureReportStore {
 
         File temporary = new File(reportsDirectory, ".tmp-" + UUID.randomUUID() + ".json");
         byte[] data = object.toString(2).getBytes(StandardCharsets.UTF_8);
+        if (data.length > MAX_REPORT_FILE_BYTES) {
+            throw new IOException("Report exceeds the supported 2 MB size limit");
+        }
         try {
             try (FileOutputStream output = new FileOutputStream(temporary)) {
                 output.write(data);
