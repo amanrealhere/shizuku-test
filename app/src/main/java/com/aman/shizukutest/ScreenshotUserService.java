@@ -57,7 +57,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     new CaptureReportStore(requested);
             try {
                 candidate.appendEvent(null, "REPORT_STORE_OPENED",
-                        "root=" + requested.getAbsolutePath() + "; reportSchema=2");
+                        "root=" + requested.getAbsolutePath() + "; reportSchema=3");
             } catch (Exception ignored) {
                 // A diagnostic write must not block report-store initialization.
             }
@@ -146,6 +146,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 store.appendEvent(captureId, "CAPTURE_STARTED",
                         "Capture attempt started; source=" + source
                                 + "; compressionLevel=" + compressionLevel
+                                + "; categoryId=" + categoryId
+                                + "; categoryName=" + categoryName
+                                + "; categoryPath=" + categoryPath
                                 + ("Assistant Timer".equals(source)
                                 ? "; timerDurationSeconds=" + timerDurationSeconds
                                     + "; timerElapsedMillis=" + timerElapsedMillis : ""));
