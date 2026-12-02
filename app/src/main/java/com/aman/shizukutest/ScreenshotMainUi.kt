@@ -44,8 +44,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,90 +63,6 @@ import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 import java.util.Locale
 
-data class ScreenshotMainUiState(
-    val shizukuAvailable: Boolean = false,
-    val shizukuPermissionGranted: Boolean = false,
-    val overlayPermissionGranted: Boolean = false,
-    val directStorageAccess: Boolean = false,
-    val userServiceConnected: Boolean = false,
-    val captureMessage: String = "Ready to capture",
-    val captureInProgress: Boolean = false,
-    val compressionLevel: Int = 1,
-    val categories: List<CaptureCategoryStore.Category> = emptyList(),
-    val activeCategoryId: String = "",
-    val reports: List<JSONObject> = emptyList(),
-    val reportsLoading: Boolean = false,
-    val diagnosticsText: String = "",
-    val diagnosticsLoading: Boolean = false,
-    val folderPickerResult: String? = null,
-    val notice: String = ""
-)
-
-class ScreenshotMainUiStateHolder {
-    var state by mutableStateOf(ScreenshotMainUiState())
-        private set
-
-    fun setSystemStatus(shizuku: Boolean, permission: Boolean, overlay: Boolean,
-                        directStorage: Boolean, service: Boolean) {
-        state = state.copy(
-            shizukuAvailable = shizuku,
-            shizukuPermissionGranted = permission,
-            overlayPermissionGranted = overlay,
-            directStorageAccess = directStorage,
-            userServiceConnected = service
-        )
-    }
-
-    fun setCaptureMessage(message: String, inProgress: Boolean = false) {
-        state = state.copy(captureMessage = message, captureInProgress = inProgress)
-    }
-
-    fun setCompressionLevel(level: Int) {
-        state = state.copy(compressionLevel = level.coerceIn(0, 9))
-    }
-
-    fun setCategories(categories: List<CaptureCategoryStore.Category>, activeId: String) {
-        state = state.copy(categories = categories, activeCategoryId = activeId)
-    }
-
-    fun setReports(reports: List<JSONObject>, loading: Boolean = false) {
-        state = state.copy(reports = reports, reportsLoading = loading)
-    }
-
-    fun setDiagnostics(text: String, loading: Boolean = false) {
-        state = state.copy(diagnosticsText = text, diagnosticsLoading = loading)
-    }
-
-    fun setFolderPickerResult(path: String?) {
-        state = state.copy(folderPickerResult = path)
-    }
-
-    fun setNotice(message: String) {
-        state = state.copy(notice = message)
-    }
-
-    fun clearNotice() {
-        state = state.copy(notice = "")
-    }
-}
-
-interface ScreenshotMainActions {
-    fun onCapture()
-    fun onRequestShizukuPermission()
-    fun onRequestOverlayPermission()
-    fun onRequestStorageAccess()
-    fun onCompressionChanged(level: Int)
-    fun onSelectCategory(id: String)
-    fun onSaveCategory(id: String?, name: String, path: String): String?
-    fun onDeleteCategory(id: String): String?
-    fun onBrowseFolder()
-    fun onRefreshReports()
-    fun onRefreshDiagnostics()
-    fun onCopyText(label: String, text: String)
-    fun onExportReports()
-    fun onExportLogs()
-    fun onRunNativeTests()
-}
 
 fun setScreenshotMainContent(
     composeView: ComposeView,
@@ -162,52 +76,6 @@ fun setScreenshotMainContent(
     }
 }
 
-@Composable
-fun ScreenshotTheme(
-    darkTheme: Boolean = androidx.compose.foundation.isSystemInDarkTheme(),
-    content: @Composable () -> Unit
-) {
-    val light = lightColorScheme(
-        primary = Color(0xFF315B91),
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFFD8E7FF),
-        onPrimaryContainer = Color(0xFF102F56),
-        secondary = Color(0xFF526477),
-        onSecondary = Color.White,
-        secondaryContainer = Color(0xFFDCE5F1),
-        onSecondaryContainer = Color(0xFF1B2B3C),
-        background = Color(0xFFF4F6FA),
-        onBackground = Color(0xFF171C24),
-        surface = Color(0xFFFFFFFF),
-        onSurface = Color(0xFF171C24),
-        surfaceVariant = Color(0xFFE8EDF4),
-        onSurfaceVariant = Color(0xFF465365),
-        outline = Color(0xFF77869A),
-        error = Color(0xFFBA1A1A)
-    )
-    val dark = darkColorScheme(
-        primary = Color(0xFFB3CCF5),
-        onPrimary = Color(0xFF17365D),
-        primaryContainer = Color(0xFF294B75),
-        onPrimaryContainer = Color(0xFFD9E7FF),
-        secondary = Color(0xFFBEC9D9),
-        onSecondary = Color(0xFF293544),
-        secondaryContainer = Color(0xFF3A4859),
-        onSecondaryContainer = Color(0xFFDCE5F1),
-        background = Color(0xFF111821),
-        onBackground = Color(0xFFE5EAF2),
-        surface = Color(0xFF18222D),
-        onSurface = Color(0xFFE5EAF2),
-        surfaceVariant = Color(0xFF293645),
-        onSurfaceVariant = Color(0xFFC1CAD7),
-        outline = Color(0xFF637286),
-        error = Color(0xFFFFB4AB)
-    )
-    MaterialTheme(
-        colorScheme = if (darkTheme) dark else light,
-        content = content
-    )
-}
 
 private data class MainDestination(val id: String, val label: String, val glyph: String)
 
