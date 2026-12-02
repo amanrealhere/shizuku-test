@@ -134,8 +134,8 @@ class AssistantMenuController(
             )
         }
 
-        val menuWidth = minOf(dp(360), (displayWidth - dp(16)).coerceAtLeast(dp(220)))
-        val menuHeightEstimate = minOf(dp(560), (displayHeight - dp(24)).coerceAtLeast(dp(240)))
+        val menuWidth = minOf(dp(356), (displayWidth - dp(24)).coerceAtLeast(dp(260)))
+        val menuHeightEstimate = minOf(dp(540), (displayHeight - dp(32)).coerceAtLeast(dp(280)))
         val fitsToRight = anchorX + dp(48) + dp(12) + menuWidth <= displayWidth
         val preferredX = if (fitsToRight) {
             anchorX + dp(60)
@@ -144,12 +144,8 @@ class AssistantMenuController(
         }
         val maximumX = (displayWidth - menuWidth - dp(8)).coerceAtLeast(dp(8))
         val x = preferredX.coerceIn(dp(8), maximumX)
-        val below = anchorY + dp(60)
-        val y = if (below + menuHeightEstimate < displayHeight - dp(12)) {
-            below
-        } else {
-            (anchorY - menuHeightEstimate - dp(12)).coerceAtLeast(dp(8))
-        }
+        val centeredY = anchorY - (menuHeightEstimate / 3)
+        val y = centeredY.coerceIn(dp(8), (displayHeight - menuHeightEstimate - dp(8)).coerceAtLeast(dp(8)))
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -237,20 +233,16 @@ private fun AssistantMenuContent(
     val seconds = selectedSeconds.toIntOrNull()
     val valid = seconds != null && seconds in 1..999
     val activeCategory = categories.firstOrNull { it.id == currentCategoryId }
-    val desiredWidth = when (screen) {
-        "timer" -> 320.dp
-        "categories" -> 360.dp
-        else -> 270.dp
-    }.coerceAtMost(maxWidthDp.dp).coerceAtLeast(minOf(240.dp, maxWidthDp.dp))
+    val desiredWidth = minOf(356f, maxWidthDp).coerceAtLeast(240f).dp
 
     MaterialTheme(colorScheme = AssistantColors) {
         Surface(
             modifier = Modifier.width(desiredWidth),
-            shape = RoundedCornerShape(30.dp),
-            color = Color(0xFF191919),
+            shape = RoundedCornerShape(28.dp),
+            color = Color(0xFF151A21),
             contentColor = Color(0xFFF5F5F5),
-            border = BorderStroke(1.dp, Color(0xFF3A3A3A)),
-            shadowElevation = 20.dp
+            border = BorderStroke(1.dp, Color(0xFF394453)),
+            shadowElevation = 28.dp
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)
@@ -264,6 +256,8 @@ private fun AssistantMenuContent(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
+                        Text("SCREENSHOT", style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF9DB8DD), fontWeight = FontWeight.Bold)
                         Text("Assistant", style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.SemiBold)
                         Text(
@@ -285,12 +279,12 @@ private fun AssistantMenuContent(
                 when (screen) {
                     "home" -> {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFF252525),
-                            border = BorderStroke(1.dp, Color(0xFF414141))
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color(0xFF202936),
+                            border = BorderStroke(1.dp, Color(0xFF35465B))
                         ) {
                             Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                Text("CURRENT CATEGORY",
+                                Text("SAVING TO",
                                     color = Color(0xFFBDBDBD),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold)
@@ -323,12 +317,12 @@ private fun AssistantMenuContent(
                                 Text("Cancel running timer")
                             }
                         }
-                        Text("A single tap on the floating button still takes a screenshot.",
+                        Text("Single tap the floating handle to capture now.",
                             color = Color(0xFF8F8F8F),
                             style = MaterialTheme.typography.bodySmall)
                     }
                     "categories" -> {
-                        Text("Select a category for future screenshots.",
+                        Text("Choose where new screenshots are saved. Existing files are never moved.",
                             color = Color(0xFFD2D2D2),
                             style = MaterialTheme.typography.bodyMedium)
                         OutlinedButton(
@@ -351,7 +345,7 @@ private fun AssistantMenuContent(
                             }
                         }
                         if (categories.isEmpty()) {
-                            Text("No categories created yet. Add them in the main app.",
+                            Text("No custom categories yet. Add them in the main app.",
                                 color = Color(0xFFAAAAAA),
                                 style = MaterialTheme.typography.bodySmall)
                         }
@@ -462,7 +456,7 @@ private fun AssistantMenuContent(
                                     disabledContainerColor = Color(0xFF3A3A3A),
                                     disabledContentColor = Color(0xFF888888)),
                                 shape = RoundedCornerShape(16.dp)
-                            ) { Text("Start screenshot timer") }
+                            ) { Text("Start timer") }
                         }
                         TextButton(onClick = { screen = "home" }) { Text("Back") }
                     }
