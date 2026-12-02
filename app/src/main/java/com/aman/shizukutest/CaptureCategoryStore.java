@@ -143,7 +143,7 @@ public final class CaptureCategoryStore {
     }
 
     public static boolean isValidAbsolutePath(String path) {
-        if (path == null || !path.startsWith("/") || path.length() < 2) return false;
+        if (path == null || !path.startsWith("/") || path.length() < 2 || path.indexOf(0) >= 0) return false;
         String[] parts = path.split("/");
         for (String part : parts) if ("..".equals(part)) return false;
         return true;
