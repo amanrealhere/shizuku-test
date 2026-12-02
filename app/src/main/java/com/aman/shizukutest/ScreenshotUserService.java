@@ -721,6 +721,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             return "REPORT_SAVE_SUCCESS";
 
         } catch (Exception e) {
+            appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, captureId,
+                    "REPORT_SAVE_FAILED", e.getClass().getSimpleName() + ": " + e.getMessage());
             return "REPORT_SAVE_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
@@ -741,6 +743,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             return array.toString();
 
         } catch (Exception e) {
+            appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
+                    "REPORT_LIST_FAILED", e.getClass().getSimpleName() + ": " + e.getMessage());
             return "REPORT_LIST_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
@@ -753,6 +757,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
             return store.buildAllDiagnosticEventsLog();
         } catch (Exception e) {
+            appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
+                    "DIAGNOSTIC_LIST_FAILED", e.getClass().getSimpleName() + ": " + e.getMessage());
             return "DIAGNOSTIC_LIST_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
@@ -780,6 +786,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             return "EXPORT_SUCCESS\nPATH=" + output.getAbsolutePath();
 
         } catch (Exception e) {
+            appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
+                    "REPORT_EXPORT_FAILED", "kind=reports; "
+                            + e.getClass().getSimpleName() + ": " + e.getMessage());
             return "EXPORT_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
@@ -819,6 +828,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             return "EXPORT_SUCCESS\nPATH=" + output.getAbsolutePath();
 
         } catch (Exception e) {
+            appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
+                    "REPORT_EXPORT_FAILED", "kind=all-logs; "
+                            + e.getClass().getSimpleName() + ": " + e.getMessage());
             return "EXPORT_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + e.getMessage();
         }
