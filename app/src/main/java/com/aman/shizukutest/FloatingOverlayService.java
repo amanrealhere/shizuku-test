@@ -35,6 +35,7 @@ import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.ImageView;
+import android.widget.Toast;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -65,6 +66,10 @@ public class FloatingOverlayService extends Service {
     private static final int NOTIFICATION_ID = 4101;
     private static final int BUTTON_SIZE_DP = 48;
     private static final int SNAP_DURATION_MS = 180;
+    private static final long DOUBLE_TAP_WINDOW_MS = 250L;
+    private static final String KEY_TIMER_END = "assistant_timer_end_elapsed";
+    private static final String KEY_TIMER_START = "assistant_timer_start_elapsed";
+    private static final String KEY_TIMER_DURATION = "assistant_timer_duration_seconds";
 
     private static final long CAPTURE_BIND_TIMEOUT_MS = 15000L;
 
@@ -82,6 +87,20 @@ public class FloatingOverlayService extends Service {
     private boolean captureInProgress;
     private boolean capturePending;
     private boolean userServiceBinding;
+
+    private AssistantMenuController assistantMenu;
+    private Runnable pendingSingleTap;
+    private long assistantTimerEndElapsedRealtime;
+    private long assistantTimerStartedElapsedRealtime;
+    private int assistantTimerDurationSeconds;
+    private boolean pendingTimerCapture;
+    private int pendingTimerDurationSeconds;
+    private long pendingTimerElapsedMillis;
+    private String activeCaptureSource = "Floating Overlay";
+    private int activeTimerDurationSeconds;
+    private long activeTimerElapsedMillis;
+
+    private final Runnable assistantTimerTick = this::updateAssistantTimer;
 
     private IScreenshotUserService screenshotUserService;
 
@@ -162,6 +181,8 @@ public class FloatingOverlayService extends Service {
         String action = intent == null ? null : intent.getAction();
 
         if (ACTION_STOP.equals(action)) {
+            cancelAssistantTimer();
+            if (assistantMenu != null) assistantMenu.dismiss();
             hideOverlay();
             stopForeground(true);
             stopSelf();
@@ -185,6 +206,7 @@ public class FloatingOverlayService extends Service {
         }
 
         showOverlay();
+        restoreAssistantTimer();
         ensureUserServiceBound();
 
         return START_STICKY;
@@ -481,7 +503,7 @@ public class FloatingOverlayService extends Service {
                             snapToNearestEdge();
                         } else {
                             mainHandler.postDelayed(
-                                    FloatingOverlayService.this::performOverlayClick,
+                                    FloatingOverlayService.this::handleOverlayTap,
                                     45
                             );
                         }
@@ -599,13 +621,205 @@ public class FloatingOverlayService extends Service {
                 .apply();
     }
 
-    private void performOverlayClick() {
+    private void handleOverlayTap() {
 
         if (captureInProgress || !overlayAdded) {
             return;
         }
 
-        if (floatingButton == null) {
+        if (pendingSingleTap != null) {
+            mainHandler.removeCallbacks(pendingSingleTap);
+            pendingSingleTap = null;
+            toggleAssistantMenu();
+            return;
+        }
+
+        pendingSingleTap = () -> {
+            pendingSingleTap = null;
+            performOverlayClick();
+        };
+
+        mainHandler.postDelayed(pendingSingleTap, DOUBLE_TAP_WINDOW_MS);
+    }
+
+    private void toggleAssistantMenu() {
+
+        if (assistantMenu == null) {
+            assistantMenu = new AssistantMenuController(
+                    this,
+                    windowManager,
+                    seconds -> {
+                        if (seconds == 0 || assistantTimerEndElapsedRealtime > 0) {
+                            cancelAssistantTimer();
+                        } else {
+                            startAssistantTimer(seconds);
+                        }
+                    });
+        }
+
+        if (assistantMenu.isVisible()) {
+            assistantMenu.dismiss();
+            return;
+        }
+
+        if (buttonParams == null) return;
+
+        Point displaySize = new Point();
+        getDisplaySize(displaySize);
+
+        long remaining = Math.max(
+                0L, assistantTimerEndElapsedRealtime - SystemClock.elapsedRealtime());
+        int secondsRemaining = (int) ((remaining + 999L) / 1000L);
+
+        try {
+            assistantMenu.show(
+                    buttonParams.x,
+                    buttonParams.y,
+                    displaySize.x,
+                    displaySize.y,
+                    assistantTimerEndElapsedRealtime > 0,
+                    secondsRemaining);
+        } catch (Exception e) {
+            Log.e(TAG, "Could not show assistant menu", e);
+        }
+    }
+
+    private void startAssistantTimer(int seconds) {
+
+        if (seconds < 1 || seconds > 999) return;
+
+        mainHandler.removeCallbacks(assistantTimerTick);
+
+        long now = SystemClock.elapsedRealtime();
+        assistantTimerStartedElapsedRealtime = now;
+        assistantTimerDurationSeconds = seconds;
+        assistantTimerEndElapsedRealtime = now + seconds * 1000L;
+
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                .putLong(KEY_TIMER_END, assistantTimerEndElapsedRealtime)
+                .putLong(KEY_TIMER_START, assistantTimerStartedElapsedRealtime)
+                .putInt(KEY_TIMER_DURATION, assistantTimerDurationSeconds)
+                .apply();
+
+        updateAssistantTimer();
+    }
+
+    private void restoreAssistantTimer() {
+
+        android.content.SharedPreferences preferences =
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+
+        long end = preferences.getLong(KEY_TIMER_END, 0L);
+        long start = preferences.getLong(KEY_TIMER_START, 0L);
+        int duration = preferences.getInt(KEY_TIMER_DURATION, 0);
+
+        if (end > SystemClock.elapsedRealtime()
+                && start > 0 && duration >= 1 && duration <= 999) {
+            assistantTimerEndElapsedRealtime = end;
+            assistantTimerStartedElapsedRealtime = start;
+            assistantTimerDurationSeconds = duration;
+            updateAssistantTimer();
+        } else {
+            clearAssistantTimerState();
+        }
+    }
+
+    private void cancelAssistantTimer() {
+
+        mainHandler.removeCallbacks(assistantTimerTick);
+        clearAssistantTimerState();
+
+        if (assistantMenu != null) {
+            assistantMenu.updateTimerState(false, 0);
+        }
+    }
+
+    private void clearAssistantTimerState() {
+
+        assistantTimerEndElapsedRealtime = 0L;
+        assistantTimerStartedElapsedRealtime = 0L;
+        assistantTimerDurationSeconds = 0;
+
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                .remove(KEY_TIMER_END)
+                .remove(KEY_TIMER_START)
+                .remove(KEY_TIMER_DURATION)
+                .apply();
+    }
+
+    private void updateAssistantTimer() {
+
+        if (assistantTimerEndElapsedRealtime <= 0) return;
+
+        long remainingMillis =
+                assistantTimerEndElapsedRealtime - SystemClock.elapsedRealtime();
+
+        if (remainingMillis <= 0) {
+            handleAssistantTimerExpired();
+            return;
+        }
+
+        int secondsRemaining = (int) ((remainingMillis + 999L) / 1000L);
+
+        if (assistantMenu != null) {
+            assistantMenu.updateTimerState(true, secondsRemaining);
+        }
+
+        mainHandler.removeCallbacks(assistantTimerTick);
+        mainHandler.postDelayed(
+                assistantTimerTick,
+                Math.min(250L, remainingMillis));
+    }
+
+    private void handleAssistantTimerExpired() {
+
+        mainHandler.removeCallbacks(assistantTimerTick);
+
+        final int configuredSeconds = assistantTimerDurationSeconds;
+        final long elapsedMillis = Math.max(
+                0L,
+                SystemClock.elapsedRealtime() - assistantTimerStartedElapsedRealtime);
+
+        clearAssistantTimerState();
+
+        if (assistantMenu != null) {
+            assistantMenu.updateTimerState(false, 0);
+        }
+
+        if (captureInProgress) {
+            pendingTimerCapture = true;
+            pendingTimerDurationSeconds = configuredSeconds;
+            pendingTimerElapsedMillis = elapsedMillis;
+            return;
+        }
+
+        hideOverlay();
+        mainHandler.postDelayed(
+                () -> startCaptureFromOverlay(
+                        "Assistant Timer", configuredSeconds, elapsedMillis),
+                100L);
+    }
+
+    private void startQueuedTimerCapture() {
+
+        if (!pendingTimerCapture || captureInProgress) return;
+
+        int duration = pendingTimerDurationSeconds;
+        long elapsed = pendingTimerElapsedMillis;
+
+        pendingTimerCapture = false;
+        pendingTimerDurationSeconds = 0;
+        pendingTimerElapsedMillis = 0L;
+
+        hideOverlay();
+        mainHandler.postDelayed(
+                () -> startCaptureFromOverlay("Assistant Timer", duration, elapsed),
+                100L);
+    }
+
+    private void performOverlayClick() {
+
+        if (captureInProgress || !overlayAdded || floatingButton == null) {
             return;
         }
 
@@ -614,13 +828,10 @@ public class FloatingOverlayService extends Service {
                 .scaleY(0.88f)
                 .setDuration(75)
                 .withEndAction(() -> {
-
                     hideOverlay();
-
                     mainHandler.postDelayed(
-                            this::startCaptureFromOverlay,
-                            100
-                    );
+                            () -> startCaptureFromOverlay("Floating Overlay", 0, 0L),
+                            100L);
                 })
                 .start();
     }
@@ -640,17 +851,32 @@ public class FloatingOverlayService extends Service {
         overlayAdded = false;
     }
 
-    private void startCaptureFromOverlay() {
+    private void startCaptureFromOverlay(
+            String source,
+            int timerDurationSeconds,
+            long timerElapsedMillis) {
 
         if (captureInProgress) {
+            if ("Assistant Timer".equals(source)) {
+                pendingTimerCapture = true;
+                pendingTimerDurationSeconds = timerDurationSeconds;
+                pendingTimerElapsedMillis = timerElapsedMillis;
+            }
             return;
         }
+
+        activeCaptureSource = source == null ? "Floating Overlay" : source;
+        activeTimerDurationSeconds = timerDurationSeconds;
+        activeTimerElapsedMillis = timerElapsedMillis;
 
         try {
             if (!Shizuku.pingBinder()) {
                 persistPreCaptureFailure(
                         "SHIZUKU_UNAVAILABLE",
-                        "Shizuku binder is unavailable.");
+                        "Shizuku binder is unavailable.",
+                        activeCaptureSource,
+                        activeTimerDurationSeconds,
+                        activeTimerElapsedMillis);
                 updateNotification(
                         "Shizuku is unavailable. Report saved if storage access is allowed.");
                 showOverlay();
@@ -661,7 +887,10 @@ public class FloatingOverlayService extends Service {
                     != PackageManager.PERMISSION_GRANTED) {
                 persistPreCaptureFailure(
                         "SHIZUKU_PERMISSION_MISSING",
-                        "Shizuku permission has not been granted.");
+                        "Shizuku permission has not been granted.",
+                        activeCaptureSource,
+                        activeTimerDurationSeconds,
+                        activeTimerElapsedMillis);
                 updateNotification(
                         "Shizuku permission is required. Open the app.");
                 showOverlay();
@@ -671,7 +900,10 @@ public class FloatingOverlayService extends Service {
         } catch (Exception e) {
             persistPreCaptureFailure(
                     "SHIZUKU_PERMISSION_CHECK_FAILED",
-                    e.getClass().getSimpleName() + ": " + e.getMessage());
+                    e.getClass().getSimpleName() + ": " + e.getMessage(),
+                    activeCaptureSource,
+                    activeTimerDurationSeconds,
+                    activeTimerElapsedMillis);
             updateNotification(
                     "Could not check Shizuku permission. Open the app.");
             showOverlay();
@@ -767,13 +999,27 @@ public class FloatingOverlayService extends Service {
         final IScreenshotUserService remote =
                 screenshotUserService;
 
-        captureExecutor.execute(() -> performCapture(remote));
+        final String captureSource = activeCaptureSource;
+        final int timerDuration = activeTimerDurationSeconds;
+        final long timerElapsed = activeTimerElapsedMillis;
+        captureExecutor.execute(() ->
+                performCapture(remote, captureSource, timerDuration, timerElapsed));
     }
 
 
     private void persistPreCaptureFailure(
             String reasonCode,
             String reason) {
+        persistPreCaptureFailure(
+                reasonCode, reason, "Floating Overlay", 0, 0L);
+    }
+
+    private void persistPreCaptureFailure(
+            String reasonCode,
+            String reason,
+            String source,
+            int timerDurationSeconds,
+            long timerElapsedMillis) {
 
         final String captureId = UUID.randomUUID().toString();
         final long createdAtMillis = System.currentTimeMillis();
@@ -786,7 +1032,12 @@ public class FloatingOverlayService extends Service {
                 "===== FLOATING SCREENSHOT REPORT =====\n"
                 + "Capture ID: " + captureId + "\n"
                 + "Created: " + createdAtMillis + "\n"
-                + "Source: Floating overlay\n"
+                + "Source: " + source + "\n"
+                + ("Assistant Timer".equals(source)
+                ? "Timer triggered: true\nConfigured timer duration: "
+                        + timerDurationSeconds + " seconds\nTimer elapsed before capture: "
+                        + timerElapsedMillis + " ms\n"
+                : "Timer triggered: false\n")
                 + "Status: FAILED\n"
                 + "Screenshot: unavailable\n"
                 + "Compression level: " + compressionLevel + "\n"
@@ -806,7 +1057,7 @@ public class FloatingOverlayService extends Service {
                         null,
                         compressionLevel,
                         report,
-                        "FloatingOverlay:" + reasonCode);
+                        source.replace(" ", "") + ":" + reasonCode);
 
                 Log.i(TAG, "Pre-capture failure report: " + result);
 
@@ -817,7 +1068,11 @@ public class FloatingOverlayService extends Service {
         });
     }
 
-    private void performCapture(IScreenshotUserService remote) {
+    private void performCapture(
+            IScreenshotUserService remote,
+            String source,
+            int timerDurationSeconds,
+            long timerElapsedMillis) {
 
         final String captureId = UUID.randomUUID().toString();
         final long createdAtMillis = System.currentTimeMillis();
@@ -946,7 +1201,12 @@ public class FloatingOverlayService extends Service {
                 "===== FLOATING SCREENSHOT REPORT =====\n"
                         + "Capture ID: " + captureId + "\n"
                         + "Created: " + createdAtMillis + "\n"
-                        + "Source: Floating overlay\n"
+                        + "Source: " + source + "\n"
+                        + ("Assistant Timer".equals(source)
+                        ? "Timer triggered: true\nConfigured timer duration: "
+                                + timerDurationSeconds + " seconds\nTimer elapsed before capture: "
+                                + timerElapsedMillis + " ms\n"
+                        : "Timer triggered: false\n")
                         + "Status: " + status + "\n"
                         + "Screenshot: "
                         + (screenshotPath == null
@@ -972,7 +1232,7 @@ public class FloatingOverlayService extends Service {
                     screenshotPath,
                     compressionLevel,
                     report,
-                    "FloatingOverlay");
+                    source);
 
             Log.i(TAG, "Floating capture report save: " + saveResult);
 
@@ -985,6 +1245,7 @@ public class FloatingOverlayService extends Service {
 
         final String finalStatus = status;
         final String finalPath = screenshotPath;
+        final String finalSource = source;
 
         if ("SUCCESS".equals(finalStatus) && finalPath != null) {
 
@@ -1007,6 +1268,21 @@ public class FloatingOverlayService extends Service {
                             ? "Screenshot saved."
                             : "Screenshot failed. Open the app for details."
             );
+
+            if ("Assistant Timer".equals(finalSource)
+                    && "SUCCESS".equals(finalStatus)
+                    && finalPath != null) {
+                Toast.makeText(
+                        FloatingOverlayService.this,
+                        "Timer screenshot saved",
+                        Toast.LENGTH_SHORT).show();
+            }
+
+            if (pendingTimerCapture) {
+                mainHandler.postDelayed(
+                        FloatingOverlayService.this::startQueuedTimerCapture,
+                        100L);
+            }
         });
     }
 
@@ -1063,6 +1339,11 @@ public class FloatingOverlayService extends Service {
     public void onDestroy() {
 
         mainHandler.removeCallbacksAndMessages(null);
+
+        if (assistantMenu != null) {
+            assistantMenu.dismiss();
+            assistantMenu = null;
+        }
 
         hideOverlay();
 
