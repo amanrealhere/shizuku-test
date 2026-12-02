@@ -223,238 +223,246 @@ private fun AssistantMenuContent(
     val seconds = selectedSeconds.toIntOrNull()
     val valid = seconds != null && seconds in 1..999
     val activeCategory = categories.firstOrNull { it.id == currentCategoryId }
-    val desiredWidth = minOf(356f, maxWidthDp).coerceAtLeast(240f).dp
+    val desiredWidth = minOf(340f, maxWidthDp).coerceAtLeast(240f).dp
 
     Surface(
-            modifier = Modifier.width(desiredWidth),
-            shape = RoundedCornerShape(28.dp),
-            color = Color(0xFF151A21),
-            contentColor = Color(0xFFF5F5F5),
-            border = BorderStroke(1.dp, Color(0xFF394453)),
-            shadowElevation = 28.dp
+        modifier = Modifier.width(desiredWidth),
+        shape = RoundedCornerShape(18.dp),
+        color = Color(0xFF111720),
+        contentColor = Color(0xFFE7EDF6),
+        border = BorderStroke(1.dp, Color(0xFF303D4D)),
+        shadowElevation = 18.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp)
+                .heightIn(max = maxHeightDp.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp)
-                    .heightIn(max = maxHeightDp.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text("SCREENSHOT", style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF9DB8DD), fontWeight = FontWeight.Bold)
-                        Text("Assistant", style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold)
-                        Text(
-                            when (screen) {
-                                "timer" -> "Screenshot timer"
-                                "categories" -> "Choose save category"
-                                else -> "Quick actions"
-                            },
-                            color = Color(0xFFAAAAAA),
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Screenshot",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        when (screen) {
+                            "timer" -> "Timer"
+                            "categories" -> "Save location"
+                            else -> "Quick capture"
+                        },
+                        color = Color(0xFF9EADBF),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("×", style = MaterialTheme.typography.titleLarge, color = Color(0xFFE7EDF6))
+                }
+            }
+
+            when (screen) {
+                "home" -> {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF1A2532)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(11.dp)) {
+                            Text(
+                                "SAVING TO",
+                                color = Color(0xFF9EADBF),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                activeCategory?.name ?: "Default",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                activeCategory?.path ?: CaptureCategoryStore.DEFAULT_DIRECTORY,
+                                color = Color(0xFF9EADBF),
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
                     }
-                    TextButton(onClick = onDismiss) {
-                        Text("×", style = MaterialTheme.typography.headlineSmall,
-                            color = Color(0xFFEAEAEA))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onCaptureNow,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(11.dp)
+                        ) { Text("Capture") }
+                        OutlinedButton(
+                            onClick = { screen = "timer" },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(11.dp)
+                        ) { Text("Timer") }
+                    }
+                    TextButton(
+                        onClick = { screen = "categories" },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Change save location") }
+                    if (timerRunning) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Timer running · " + "%02ds".format(remainingSeconds),
+                                Modifier.weight(1f),
+                                color = Color(0xFFB9C7D9),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            TextButton(onClick = { onTimerAction(0) }) { Text("Cancel") }
+                        }
                     }
                 }
 
-                when (screen) {
-                    "home" -> {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = Color(0xFF202936),
-                            border = BorderStroke(1.dp, Color(0xFF35465B))
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                Text("SAVING TO",
-                                    color = Color(0xFFBDBDBD),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold)
-                                Text(activeCategory?.name ?: "Default",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold)
-                                Text(activeCategory?.path ?: CaptureCategoryStore.DEFAULT_DIRECTORY,
-                                    color = Color(0xFFAAAAAA),
-                                    style = MaterialTheme.typography.bodySmall)
-                            }
+                "categories" -> {
+                    Text(
+                        "Choose where new screenshots are saved.",
+                        color = Color(0xFFB9C7D9),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            currentCategoryId = ""
+                            onCategorySelected("")
+                            screen = "home"
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(11.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            if (currentCategoryId.isEmpty()) Color(0xFFB8D0F5) else Color(0xFF3B4858)
+                        )
+                    ) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text((if (currentCategoryId.isEmpty()) "✓  " else "") + "Default")
+                            Text(
+                                CaptureCategoryStore.DEFAULT_DIRECTORY,
+                                color = Color(0xFF9EADBF),
+                                style = MaterialTheme.typography.labelSmall
+                            )
                         }
-                        Button(
-                            onClick = onCaptureNow,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp)
-                        ) { Text("Capture now") }
-                        Button(
-                            onClick = { screen = "timer" },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFFEAEAEA),
-                                contentColor = Color(0xFF111111)),
-                            shape = RoundedCornerShape(16.dp)
-                        ) { Text("Timer") }
-                        OutlinedButton(
-                            onClick = { screen = "categories" },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp)
-                        ) { Text("Categories") }
-                        if (timerRunning) {
-                            Text("A screenshot timer is running · %02ds".format(remainingSeconds),
-                                color = Color(0xFFBDBDBD),
-                                style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { onTimerAction(0) }) {
-                                Text("Cancel running timer")
-                            }
-                        }
-                        Text("Single tap the floating handle to capture now.",
-                            color = Color(0xFF8F8F8F),
-                            style = MaterialTheme.typography.bodySmall)
                     }
-                    "categories" -> {
-                        Text("Choose where new screenshots are saved. Existing files are never moved.",
-                            color = Color(0xFFD2D2D2),
-                            style = MaterialTheme.typography.bodyMedium)
+                    if (categories.isEmpty()) {
+                        Text(
+                            "No custom folders. Add them in the main app.",
+                            color = Color(0xFF9EADBF),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                    categories.forEach { category ->
                         OutlinedButton(
                             onClick = {
-                                currentCategoryId = ""
-                                onCategorySelected("")
+                                currentCategoryId = category.id
+                                onCategorySelected(category.id)
                                 screen = "home"
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(17.dp),
-                            border = BorderStroke(1.dp,
-                                if (currentCategoryId.isEmpty()) Color(0xFFB8D0F2) else Color(0xFF3B4858))
+                            shape = RoundedCornerShape(11.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (currentCategoryId == category.id) Color(0xFFB8D0F5) else Color(0xFF3B4858)
+                            )
                         ) {
                             Column(Modifier.fillMaxWidth()) {
-                                Text((if (currentCategoryId.isEmpty()) "✓  " else "") + "Default",
-                                    fontWeight = FontWeight.SemiBold)
-                                Text(CaptureCategoryStore.DEFAULT_DIRECTORY,
-                                    color = Color(0xFFAAAAAA),
-                                    style = MaterialTheme.typography.bodySmall)
+                                Text((if (currentCategoryId == category.id) "✓  " else "") + category.name)
+                                Text(
+                                    category.path,
+                                    color = Color(0xFF9EADBF),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
                             }
                         }
-                        if (categories.isEmpty()) {
-                            Text("No custom categories yet. Add them in the main app.",
-                                color = Color(0xFFAAAAAA),
-                                style = MaterialTheme.typography.bodySmall)
-                        }
-                        categories.forEach { category ->
-                            OutlinedButton(
-                                onClick = {
-                                    currentCategoryId = category.id
-                                    onCategorySelected(category.id)
-                                    screen = "home"
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(17.dp),
-                                border = BorderStroke(1.dp,
-                                    if (currentCategoryId == category.id) Color(0xFFB8D0F2) else Color(0xFF3B4858))
-                            ) {
-                                Column(Modifier.fillMaxWidth()) {
-                                    Text((if (currentCategoryId == category.id) "✓  " else "")
-                                            + category.name,
-                                        fontWeight = FontWeight.SemiBold)
-                                    Text(category.path,
-                                        color = Color(0xFFAAAAAA),
-                                        style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
-                        }
-                        TextButton(onClick = { screen = "home" }) { Text("Back") }
                     }
-                    else -> {
+                    TextButton(onClick = { screen = "home" }) { Text("Back") }
+                }
+
+                else -> {
+                    if (timerRunning) {
                         Text(
-                            if (timerRunning) "A screenshot is scheduled"
-                            else "Take a screenshot after a short delay",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFD2D2D2)
+                            "Screenshot scheduled in " + remainingSeconds + " seconds.",
+                            style = MaterialTheme.typography.bodyMedium
                         )
-                        if (timerRunning) {
-                            Surface(
-                                shape = RoundedCornerShape(22.dp),
-                                color = Color(0xFF202936),
-                                border = BorderStroke(1.dp, Color(0xFF35465B))
-                            ) {
-                                Column(
-                                    Modifier.fillMaxWidth().padding(16.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                        Button(
+                            onClick = { onTimerAction(0) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF2A3543),
+                                contentColor = Color(0xFFE7EDF6)
+                            ),
+                            shape = RoundedCornerShape(11.dp)
+                        ) { Text("Cancel timer") }
+                    } else {
+                        Text(
+                            "Capture after a short delay.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFFB9C7D9)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(2, 3, 4, 5).forEach { preset ->
+                                OutlinedButton(
+                                    onClick = { selectedSeconds = preset.toString() },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (selectedSeconds == preset.toString()) Color(0xFFB8D0F5)
+                                        else Color(0xFF3B4858)
+                                    )
                                 ) {
-                                    Text("SCREENSHOT IN", color = Color(0xFFBDBDBD),
-                                        style = MaterialTheme.typography.labelMedium)
-                                    Text("%02d".format(remainingSeconds) + "s",
-                                        style = MaterialTheme.typography.displaySmall,
-                                        fontWeight = FontWeight.Medium)
+                                    Text(
+                                        preset.toString(),
+                                        color = if (selectedSeconds == preset.toString()) Color.White
+                                        else Color(0xFFB9C7D9)
+                                    )
                                 }
                             }
-                            Button(
-                                onClick = { onTimerAction(0) },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFFE5E5E5),
-                                    contentColor = Color(0xFF111111)),
-                                shape = RoundedCornerShape(16.dp)
-                            ) { Text("Cancel timer") }
-                        } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(2, 3, 4, 5).forEach { preset ->
-                                    OutlinedButton(
-                                        onClick = { selectedSeconds = preset.toString() },
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(14.dp),
-                                        border = BorderStroke(1.dp,
-                                            if (selectedSeconds == preset.toString()) Color.White else Color(0xFF494949))
-                                    ) {
-                                        Text(preset.toString(),
-                                            color = if (selectedSeconds == preset.toString()) Color.White else Color(0xFFCCCCCC))
-                                    }
-                                }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(6, 7, 8, 9).forEach { preset ->
-                                    OutlinedButton(
-                                        onClick = { selectedSeconds = preset.toString() },
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(14.dp),
-                                        border = BorderStroke(1.dp,
-                                            if (selectedSeconds == preset.toString()) Color.White else Color(0xFF494949))
-                                    ) {
-                                        Text(preset.toString(),
-                                            color = if (selectedSeconds == preset.toString()) Color.White else Color(0xFFCCCCCC))
-                                    }
-                                }
-                            }
-                            OutlinedTextField(
-                                value = selectedSeconds,
-                                onValueChange = { value ->
-                                    selectedSeconds = value.filter { it in '0'..'9' }.take(3)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text("Seconds (1–999)") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                isError = selectedSeconds.isNotEmpty() && !valid,
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                            Button(
-                                onClick = { if (valid) onTimerAction(seconds!!) },
-                                enabled = valid,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFFF0F0F0),
-                                    contentColor = Color(0xFF111111),
-                                    disabledContainerColor = Color(0xFF3A3A3A),
-                                    disabledContentColor = Color(0xFF888888)),
-                                shape = RoundedCornerShape(16.dp)
-                            ) { Text("Start timer") }
                         }
-                        TextButton(onClick = { screen = "home" }) { Text("Back") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(6, 7, 8, 9).forEach { preset ->
+                                OutlinedButton(
+                                    onClick = { selectedSeconds = preset.toString() },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (selectedSeconds == preset.toString()) Color(0xFFB8D0F5)
+                                        else Color(0xFF3B4858)
+                                    )
+                                ) {
+                                    Text(
+                                        preset.toString(),
+                                        color = if (selectedSeconds == preset.toString()) Color.White
+                                        else Color(0xFFB9C7D9)
+                                    )
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = selectedSeconds,
+                            onValueChange = { value ->
+                                selectedSeconds = value.filter { it in '0'..'9' }.take(3)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Seconds (1–999)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            isError = selectedSeconds.isNotEmpty() && !valid,
+                            shape = RoundedCornerShape(11.dp)
+                        )
+                        Button(
+                            onClick = { if (valid) onTimerAction(seconds!!) },
+                            enabled = valid,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(11.dp)
+                        ) { Text("Start timer") }
                     }
+                    TextButton(onClick = { screen = "home" }) { Text("Back") }
                 }
             }
         }
+    }
 }
