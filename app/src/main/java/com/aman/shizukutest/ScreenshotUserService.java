@@ -635,7 +635,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             String status,
             String screenshotPath,
             int compressionLevel,
-            String reportText) throws RemoteException {
+            String reportText,
+            String source) throws RemoteException {
 
         try {
             if (!"SUCCESS".equals(status)
@@ -653,7 +654,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     status,
                     screenshotPath,
                     compressionLevel,
-                    reportText);
+                    reportText,
+                    source);
 
             store.appendEvent(
                     captureId,
