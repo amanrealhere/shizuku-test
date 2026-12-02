@@ -1,6 +1,5 @@
 package com.aman.shizukutest
 
-import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -225,7 +223,6 @@ private fun ScreenshotMainScreen(
     val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 720
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (!tablet) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
