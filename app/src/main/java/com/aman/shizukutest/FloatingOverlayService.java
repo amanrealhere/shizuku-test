@@ -677,6 +677,9 @@ public class FloatingOverlayService extends Service {
                     },
                     categoryId -> {
                         CaptureCategoryStore.setActive(this, categoryId);
+                        Toast.makeText(this,
+                                "Active category: " + CaptureCategoryStore.getActiveName(this),
+                                Toast.LENGTH_SHORT).show();
                         return kotlin.Unit.INSTANCE;
                     },
                     () -> {
