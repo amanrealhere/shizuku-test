@@ -544,9 +544,28 @@ public final class CaptureReportStore {
         if (!report.has("schemaVersion")) report.put("schemaVersion", 1);
         String source = normalizeSource(report.optString("source", "Legacy"));
         report.put("source", source);
-        if (!report.has("timerTriggered")) {
-            report.put("timerTriggered", "Assistant Timer".equals(source));
+        report.put("status", normalizeStatus(report.optString("status", "UNKNOWN")));
+
+        boolean timerTriggered = "Assistant Timer".equals(source);
+        report.put("timerTriggered", timerTriggered);
+        if (timerTriggered) {
+            if (!report.has("timerDurationSeconds") || report.isNull("timerDurationSeconds")) {
+                int duration = extractReportInt(report.optString("reportText", ""),
+                        "Configured timer duration: ");
+                report.put("timerDurationSeconds",
+                        duration >= 1 && duration <= 999 ? duration : JSONObject.NULL);
+            }
+            if (!report.has("timerElapsedMillis") || report.isNull("timerElapsedMillis")) {
+                long elapsed = extractReportLong(report.optString("reportText", ""),
+                        "Timer elapsed before capture: ");
+                report.put("timerElapsedMillis",
+                        elapsed >= 0L ? elapsed : JSONObject.NULL);
+            }
+        } else {
+            report.put("timerDurationSeconds", 0);
+            report.put("timerElapsedMillis", 0L);
         }
+
         if (!report.has("createdAtIso")) {
             report.put("createdAtIso",
                     formatIsoTimestamp(report.optLong("createdAtMillis", 0L)));
@@ -555,8 +574,10 @@ public final class CaptureReportStore {
             report.put("savedAtMillis", report.optLong("createdAtMillis", 0L));
             report.put("savedAtIso", report.optString("createdAtIso"));
         }
-        if (!report.has("metrics")) {
-            report.put("metrics", new JSONObject());
+        if (!report.has("metrics") || report.optJSONObject("metrics") == null) {
+            report.put("metrics", extractMetrics(
+                    report.optString("reportText", ""),
+                    report.optInt("compressionLevel", 1)));
         }
         if (!report.has("reportText")) report.put("reportText", "");
     }
