@@ -722,7 +722,11 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             eventDetails.put("screenshotPath", screenshotPath == null
                     ? JSONObject.NULL : screenshotPath);
             eventDetails.put("compressionLevel", compressionLevel);
-            store.appendEvent(captureId, "CAPTURE_REPORT_SAVED", eventDetails.toString());
+            try {
+                store.appendEvent(captureId, "CAPTURE_REPORT_SAVED", eventDetails.toString());
+            } catch (Exception ignored) {
+                // The report file is already committed; event logging is best-effort.
+            }
 
             return "REPORT_SAVE_SUCCESS";
 
