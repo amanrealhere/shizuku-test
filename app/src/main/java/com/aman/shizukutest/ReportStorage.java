@@ -56,7 +56,8 @@ public final class ReportStorage {
                         status,
                         screenshotPath,
                         compressionLevel,
-                        reportText);
+                        reportText,
+                        source);
 
                 if (result != null
                         && result.startsWith("REPORT_SAVE_SUCCESS")) {
@@ -86,7 +87,8 @@ public final class ReportStorage {
                     status,
                     screenshotPath,
                     compressionLevel,
-                    reportText);
+                    reportText,
+                    source);
         }
 
         String sourceName = source == null ? "unknown" : source;
