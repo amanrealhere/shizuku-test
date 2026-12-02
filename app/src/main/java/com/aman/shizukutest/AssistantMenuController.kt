@@ -258,8 +258,6 @@ private fun AssistantMenuContent(
                     Column {
                         Text("SCREENSHOT", style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF9DB8DD), fontWeight = FontWeight.Bold)
-                        Text("SCREENSHOT", style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF9DB8DD), fontWeight = FontWeight.Bold)
                         Text("Assistant", style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.SemiBold)
                         Text(
