@@ -36,6 +36,9 @@ public final class CaptureReportStore {
     private final File rootDirectory;
     private final File reportsDirectory;
     private final File diagnosticEventsFile;
+    private final File diagnosticEventsArchiveFile;
+    private static final long MAX_DIAGNOSTIC_FILE_BYTES = 5L * 1024L * 1024L;
+    private String lastDamagedReportSignature;
 
     /*
      * Legacy constructor. MainActivity uses this only to read the
@@ -72,6 +75,8 @@ public final class CaptureReportStore {
         reportsDirectory = new File(rootDirectory, "reports");
         diagnosticEventsFile =
                 new File(rootDirectory, "diagnostic-events.ndjson");
+        diagnosticEventsArchiveFile =
+                new File(rootDirectory, "diagnostic-events.previous.ndjson");
 
         if (!reportsDirectory.exists() && !reportsDirectory.mkdirs()) {
             throw new IOException("Could not create reports directory");
@@ -288,8 +293,9 @@ public final class CaptureReportStore {
         object.put("captureId", captureId);
         object.put("createdAtMillis", createdAtMillis);
         object.put("createdAtIso", formatIsoTimestamp(createdAtMillis));
-        object.put("savedAtMillis", System.currentTimeMillis());
-        object.put("savedAtIso", formatIsoTimestamp(System.currentTimeMillis()));
+        long savedAtMillis = System.currentTimeMillis();
+        object.put("savedAtMillis", savedAtMillis);
+        object.put("savedAtIso", formatIsoTimestamp(savedAtMillis));
         object.put("status", normalizedStatus);
         object.put("source", sourceValue);
         object.put("screenshotPath",
@@ -447,9 +453,11 @@ public final class CaptureReportStore {
         if (files == null) return reports;
 
         int damagedRecords = 0;
+        StringBuilder damagedSignature = new StringBuilder();
         for (File file : files) {
             if (file.length() > MAX_REPORT_FILE_BYTES) {
                 damagedRecords++;
+                damagedSignature.append(file.getName()).append(':').append(file.length()).append(';');
                 continue;
             }
             try {
@@ -468,6 +476,7 @@ public final class CaptureReportStore {
                 reports.add(report);
             } catch (Exception ignored) {
                 damagedRecords++;
+                damagedSignature.append(file.getName()).append(';');
             }
         }
 
@@ -478,10 +487,14 @@ public final class CaptureReportStore {
             return second.optString("captureId").compareTo(first.optString("captureId"));
         });
 
-        if (damagedRecords > 0) {
-            appendEvent(null, "REPORT_RECORDS_SKIPPED",
-                    "Skipped " + damagedRecords
-                            + " unreadable or oversized report record(s)");
+        String signature = damagedSignature.toString();
+        if (!signature.equals(lastDamagedReportSignature)) {
+            if (damagedRecords > 0) {
+                appendEvent(null, "REPORT_RECORDS_SKIPPED",
+                        "Skipped " + damagedRecords
+                                + " unreadable or oversized report record(s): " + signature);
+            }
+            lastDamagedReportSignature = signature;
         }
         return reports;
     }
@@ -521,6 +534,9 @@ public final class CaptureReportStore {
 
         if (!file.isFile()) {
             return null;
+        }
+        if (file.length() > MAX_REPORT_FILE_BYTES) {
+            throw new IOException("Report file exceeds the supported size limit");
         }
 
         byte[] data;
@@ -563,6 +579,17 @@ public final class CaptureReportStore {
         object.put("event", eventName);
         object.put("details", details == null ? "" : details);
 
+        if (diagnosticEventsFile.isFile()
+                && diagnosticEventsFile.length() >= MAX_DIAGNOSTIC_FILE_BYTES) {
+            if (diagnosticEventsArchiveFile.exists()
+                    && !diagnosticEventsArchiveFile.delete()) {
+                throw new IOException("Could not rotate previous diagnostic archive");
+            }
+            if (!diagnosticEventsFile.renameTo(diagnosticEventsArchiveFile)) {
+                throw new IOException("Could not rotate diagnostic event history");
+            }
+        }
+
         byte[] data = (object.toString() + "\n").getBytes(StandardCharsets.UTF_8);
         try (FileOutputStream output = new FileOutputStream(diagnosticEventsFile, true)) {
             output.write(data);
@@ -572,7 +599,8 @@ public final class CaptureReportStore {
 
     private static String inferEventSeverity(String event) {
         String value = event.toUpperCase(Locale.US);
-        if (value.contains("FAILED") || value.contains("ERROR")
+        if (value.contains("FAILED") || value.contains("FAILURE")
+                || value.contains("ERROR") || value.contains("MISSING")
                 || value.contains("CORRUPT") || value.contains("SKIPPED")) return "ERROR";
         if (value.contains("WARNING") || value.contains("FALLBACK")
                 || value.contains("INTERRUPT")) return "WARNING";
@@ -582,6 +610,7 @@ public final class CaptureReportStore {
     private static String inferEventCategory(String event) {
         String value = event.toUpperCase(Locale.US);
         if (value.contains("CAPTURE")) return "CAPTURE";
+        if (value.contains("DIAGNOSTIC")) return "DIAGNOSTICS";
         if (value.contains("REPORT") || value.contains("EXPORT")
                 || value.contains("LEGACY")) return "REPORT_STORAGE";
         if (value.contains("RECOVERY")) return "RECOVERY";
