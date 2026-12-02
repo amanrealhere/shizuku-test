@@ -37,7 +37,6 @@ public final class CaptureReportStore {
     private final File rootDirectory;
     private final File reportsDirectory;
     private final File diagnosticEventsFile;
-    private final File diagnosticEventsArchiveFile;
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 5L * 1024L * 1024L;
     private String lastDamagedReportSignature;
 
@@ -76,8 +75,6 @@ public final class CaptureReportStore {
         reportsDirectory = new File(rootDirectory, "reports");
         diagnosticEventsFile =
                 new File(rootDirectory, "diagnostic-events.ndjson");
-        diagnosticEventsArchiveFile =
-                new File(rootDirectory, "diagnostic-events.previous.ndjson");
 
         if (!reportsDirectory.exists() && !reportsDirectory.mkdirs()) {
             throw new IOException("Could not create reports directory");
@@ -627,11 +624,9 @@ public final class CaptureReportStore {
 
         if (diagnosticEventsFile.isFile()
                 && diagnosticEventsFile.length() >= MAX_DIAGNOSTIC_FILE_BYTES) {
-            if (diagnosticEventsArchiveFile.exists()
-                    && !diagnosticEventsArchiveFile.delete()) {
-                throw new IOException("Could not rotate previous diagnostic archive");
-            }
-            if (!diagnosticEventsFile.renameTo(diagnosticEventsArchiveFile)) {
+            File archive = new File(rootDirectory,
+                    "diagnostic-events-" + now + "-" + UUID.randomUUID() + ".ndjson");
+            if (!diagnosticEventsFile.renameTo(archive)) {
                 throw new IOException("Could not rotate diagnostic event history");
             }
         }
@@ -664,14 +659,30 @@ public final class CaptureReportStore {
         return "SYSTEM";
     }
 
+    private File[] getDiagnosticEventFiles() {
+        File[] archives = rootDirectory.listFiles((directory, name) ->
+                name.startsWith("diagnostic-events-") && name.endsWith(".ndjson"));
+        List<File> ordered = new ArrayList<>();
+        File legacyArchive = new File(rootDirectory, "diagnostic-events.previous.ndjson");
+        if (legacyArchive.isFile()) ordered.add(legacyArchive);
+        if (archives != null) {
+            List<File> sortedArchives = new ArrayList<>();
+            Collections.addAll(sortedArchives, archives);
+            Collections.sort(sortedArchives, Comparator.comparing(File::getName));
+            ordered.addAll(sortedArchives);
+        }
+        if (diagnosticEventsFile.isFile()) ordered.add(diagnosticEventsFile);
+        return ordered.toArray(new File[0]);
+    }
+
     public synchronized String buildAllDiagnosticEventsLog() throws IOException {
-        if (!diagnosticEventsArchiveFile.isFile() && !diagnosticEventsFile.isFile()) {
+        if (getDiagnosticEventFiles().length == 0) {
             return "No diagnostic events recorded.\n";
         }
         StringBuilder output = new StringBuilder();
         output.append("DIAGNOSTIC EVENT HISTORY\n");
         output.append("========================\n");
-        File[] sources = new File[]{diagnosticEventsArchiveFile, diagnosticEventsFile};
+        File[] sources = getDiagnosticEventFiles();
         for (File source : sources) {
             if (!source.isFile()) continue;
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(
@@ -716,7 +727,7 @@ public final class CaptureReportStore {
             throws IOException {
         int limit = Math.max(1, Math.min(requestedLimit, 500));
         List<String> recent = new ArrayList<>();
-        File[] sources = new File[]{diagnosticEventsArchiveFile, diagnosticEventsFile};
+        File[] sources = getDiagnosticEventFiles();
         for (File source : sources) {
             if (!source.isFile()) continue;
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(
@@ -804,11 +815,11 @@ public final class CaptureReportStore {
     }
     public synchronized String readAllDiagnosticEvents()
             throws IOException {
-        if (!diagnosticEventsArchiveFile.isFile() && !diagnosticEventsFile.isFile()) {
+        if (getDiagnosticEventFiles().length == 0) {
             return "No diagnostic events have been recorded yet.\n";
         }
         StringBuilder output = new StringBuilder();
-        File[] sources = new File[]{diagnosticEventsArchiveFile, diagnosticEventsFile};
+        File[] sources = getDiagnosticEventFiles();
         for (File source : sources) {
             if (!source.isFile()) continue;
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(
