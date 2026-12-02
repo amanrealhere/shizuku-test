@@ -235,8 +235,8 @@ public final class ReportStorage {
                     + "DIAGNOSTIC EVENTS\n"
                     + "----------------------------------------\n"
                     + store.buildAllDiagnosticEventsLog()
-                    + "\\n\\nDIAGNOSTIC EVENTS (RAW NDJSON)\\n"
-                    + "----------------------------------------\\n"
+                    + "\n\nDIAGNOSTIC EVENTS (RAW NDJSON)\n"
+                    + "----------------------------------------\n"
                     + store.readAllDiagnosticEvents()
                     + "\n\nALL CAPTURE REPORTS\n"
                     + "========================================\n"
