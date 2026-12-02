@@ -17,7 +17,6 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.graphics.Bitmap;
 import android.provider.Settings;
-import android.widget.Button;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
