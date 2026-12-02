@@ -431,6 +431,23 @@ public final class CaptureReportStore {
         String activityName = extractReportValue(reportText, "ACTIVITY_NAME=");
         if (packageName != null) metrics.put("packageName", packageName);
         if (activityName != null) metrics.put("activityName", activityName);
+        String dimensions = extractReportValue(reportText, "Screen dimensions: ");
+        if (dimensions != null) {
+            String[] parts = dimensions.split("x", 2);
+            if (parts.length == 2) {
+                try {
+                    metrics.put("screenWidth", Long.parseLong(parts[0].trim()));
+                    metrics.put("screenHeight", Long.parseLong(parts[1].trim()));
+                } catch (NumberFormatException ignored) {
+                    // Keep the original report text if a legacy dimension line is malformed.
+                }
+            }
+        }
+        String pixelFormat = extractReportValue(reportText, "Screencap pixel format: ");
+        if (pixelFormat != null) {
+            try { metrics.put("screencapPixelFormat", Long.parseLong(pixelFormat)); }
+            catch (NumberFormatException ignored) { }
+        }
         return metrics;
     }
 
@@ -605,7 +622,8 @@ public final class CaptureReportStore {
         String value = event.toUpperCase(Locale.US);
         if (value.contains("FAILED") || value.contains("FAILURE")
                 || value.contains("ERROR") || value.contains("MISSING")
-                || value.contains("CORRUPT") || value.contains("SKIPPED")) return "ERROR";
+                || value.contains("INVALID") || value.contains("CORRUPT")
+                || value.contains("SKIPPED")) return "ERROR";
         if (value.contains("WARNING") || value.contains("FALLBACK")
                 || value.contains("INTERRUPT")) return "WARNING";
         return "INFO";
