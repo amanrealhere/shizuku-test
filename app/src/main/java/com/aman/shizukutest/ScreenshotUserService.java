@@ -115,12 +115,17 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         long encodeStart = 0;
         long encodeEnd = 0;
         long rawBytes = 0;
+        long frameWidth = 0;
+        long frameHeight = 0;
+        long frameFormat = 0;
 
         final String nl = System.lineSeparator();
         String journalWarning = null;
 
         try {
             if (compressionLevel < 0 || compressionLevel > 9) {
+                appendDiagnosticEventQuietly(directory, captureId,
+                        "CAPTURE_INVALID_COMPRESSION", "compressionLevel=" + compressionLevel);
                 return "RAW_RGBA_PNG_FAILED" + nl
                         + "Invalid compression level";
             }
@@ -222,6 +227,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 long width = headerView.getInt() & 0xffffffffL;
                 long height = headerView.getInt() & 0xffffffffL;
                 long format = headerView.getInt() & 0xffffffffL;
+                frameWidth = width;
+                frameHeight = height;
+                frameFormat = format;
 
                 if (width == 0 || height == 0
                         || width > 32768 || height > 32768
@@ -378,6 +386,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     + nl + "CAPTURE_DATETIME=" + captureDateTime
                     + nl + "PACKAGE_NAME=" + packageName
                     + nl + "ACTIVITY_NAME=" + activityName
+                    + nl + "Screen dimensions: " + frameWidth + "x" + frameHeight
+                    + nl + "Screencap pixel format: " + frameFormat
                     + nl + "Raw capture duration: "
                     + ((captureEnd - captureStart) / 1_000_000.0)
                     + " ms"
