@@ -201,7 +201,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         uiState.setCaptureMessage("Ready to capture");
         ComposeView composeView = new ComposeView(this);
         composeView.setViewCompositionStrategy(
-                androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed);
+                androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed.INSTANCE);
         setContentView(composeView);
         ScreenshotMainUiKt.setScreenshotMainContent(composeView, uiState, this);
         refreshCategories();
