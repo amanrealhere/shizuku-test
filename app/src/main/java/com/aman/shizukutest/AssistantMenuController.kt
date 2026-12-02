@@ -5,15 +5,12 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.view.Gravity
 import android.view.WindowManager
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
@@ -22,9 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -206,16 +200,11 @@ class AssistantMenuController(
 
 @Composable
 private fun AssistantMenuContent(
-    timerRunning: Boolean,
-    remainingSeconds: Int,
-    categories: List<CaptureCategoryStore.Category>,
-    activeCategoryId: String,
-    maxWidthDp: Float,
-    maxHeightDp: Float,
-    onTimerAction: (Int) -> Unit,
-    onCaptureNow: () -> Unit,
-    onCategorySelected: (String) -> Unit,
-    onDismiss: () -> Unit
+    timerRunning: Boolean, remainingSeconds: Int,
+    categories: List<CaptureCategoryStore.Category>, activeCategoryId: String,
+    maxWidthDp: Float, maxHeightDp: Float,
+    onTimerAction: (Int) -> Unit, onCaptureNow: () -> Unit,
+    onCategorySelected: (String) -> Unit, onDismiss: () -> Unit
 ) {
     var selectedSeconds by remember { mutableStateOf("5") }
     var screen by remember { mutableStateOf("home") }
@@ -223,246 +212,96 @@ private fun AssistantMenuContent(
     val seconds = selectedSeconds.toIntOrNull()
     val valid = seconds != null && seconds in 1..999
     val activeCategory = categories.firstOrNull { it.id == currentCategoryId }
-    val desiredWidth = minOf(340f, maxWidthDp).coerceAtLeast(240f).dp
+    val desiredWidth = minOf(320f, maxWidthDp).coerceAtLeast(240f).dp
 
     Surface(
-        modifier = Modifier.width(desiredWidth),
-        shape = RoundedCornerShape(8.dp),
-        color = Color(0xFF292929),
-        contentColor = Color(0xFFF0F0F0),
-        border = BorderStroke(1.dp, Color(0xFF494949)),
-        shadowElevation = 8.dp
+        modifier = Modifier.width(desiredWidth), shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 6.dp
     ) {
         Column(
-            modifier = Modifier.padding(14.dp)
-                .heightIn(max = maxHeightDp.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            Modifier.padding(16.dp).heightIn(max = maxHeightDp.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Screenshot",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        when (screen) {
-                            "timer" -> "Timer"
-                            "categories" -> "Save location"
-                            else -> "Quick capture"
-                        },
-                        color = Color(0xFFB8B8B8),
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-                TextButton(onClick = onDismiss) {
-                    Text("×", style = MaterialTheme.typography.titleLarge, color = Color(0xFFF0F0F0))
-                }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(when (screen) { "timer" -> "Timer"; "categories" -> "Save location"; else -> "Screenshot" },
+                    Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = onDismiss) { Text("Close") }
             }
-
             when (screen) {
                 "home" -> {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFF353535)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(11.dp)) {
-                            Text(
-                                "SAVING TO",
-                                color = Color(0xFFB8B8B8),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                activeCategory?.name ?: "Default",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                activeCategory?.path ?: CaptureCategoryStore.DEFAULT_DIRECTORY,
-                                color = Color(0xFFB8B8B8),
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Saving to", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(activeCategory?.name ?: "Default", style = MaterialTheme.typography.bodyLarge)
+                        Text(activeCategory?.path ?: CaptureCategoryStore.DEFAULT_DIRECTORY, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { screen = "categories" }, modifier = Modifier.align(Alignment.Start)) { Text("Change location") }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = onCaptureNow,
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(8.dp)
-                        ) { Text("Capture") }
-                        OutlinedButton(
-                            onClick = { screen = "timer" },
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(8.dp)
-                        ) { Text("Timer") }
-                    }
-                    TextButton(
-                        onClick = { screen = "categories" },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Change save location") }
+                    Button(onClick = onCaptureNow, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)) { Text("Capture screenshot") }
                     if (timerRunning) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "Timer running · " + "%02ds".format(remainingSeconds),
-                                Modifier.weight(1f),
-                                color = Color(0xFFD0D0D0),
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            Text("Timer · %02ds".format(remainingSeconds), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             TextButton(onClick = { onTimerAction(0) }) { Text("Cancel") }
                         }
+                    } else {
+                        TextButton(onClick = { screen = "timer" }, modifier = Modifier.align(Alignment.Start)) { Text("Set timer") }
                     }
                 }
-
                 "categories" -> {
-                    Text(
-                        "Choose where new screenshots are saved.",
-                        color = Color(0xFFD0D0D0),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    OutlinedButton(
-                        onClick = {
-                            currentCategoryId = ""
-                            onCategorySelected("")
-                            screen = "home"
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(
-                            1.dp,
-                            if (currentCategoryId.isEmpty()) Color(0xFFD6D6D6) else Color(0xFF555555)
-                        )
-                    ) {
-                        Column(Modifier.fillMaxWidth()) {
-                            Text((if (currentCategoryId.isEmpty()) "✓  " else "") + "Default")
-                            Text(
-                                CaptureCategoryStore.DEFAULT_DIRECTORY,
-                                color = Color(0xFFB8B8B8),
-                                style = MaterialTheme.typography.labelSmall
-                            )
+                    Text("Choose where new screenshots are saved.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column {
+                        AssistantCategoryRow("Default", CaptureCategoryStore.DEFAULT_DIRECTORY, currentCategoryId.isEmpty()) {
+                            currentCategoryId = ""; onCategorySelected(""); screen = "home"
                         }
-                    }
-                    if (categories.isEmpty()) {
-                        Text(
-                            "No custom folders. Add them in the main app.",
-                            color = Color(0xFFB8B8B8),
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                    categories.forEach { category ->
-                        OutlinedButton(
-                            onClick = {
-                                currentCategoryId = category.id
-                                onCategorySelected(category.id)
-                                screen = "home"
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                if (currentCategoryId == category.id) Color(0xFFD6D6D6) else Color(0xFF555555)
-                            )
-                        ) {
-                            Column(Modifier.fillMaxWidth()) {
-                                Text((if (currentCategoryId == category.id) "✓  " else "") + category.name)
-                                Text(
-                                    category.path,
-                                    color = Color(0xFFB8B8B8),
-                                    style = MaterialTheme.typography.labelSmall
-                                )
+                        categories.forEach { category ->
+                            AssistantCategoryRow(category.name, category.path, currentCategoryId == category.id) {
+                                currentCategoryId = category.id; onCategorySelected(category.id); screen = "home"
                             }
                         }
                     }
-                    TextButton(onClick = { screen = "home" }) { Text("Back") }
+                    TextButton(onClick = { screen = "home" }, modifier = Modifier.align(Alignment.Start)) { Text("Back") }
                 }
-
                 else -> {
                     if (timerRunning) {
-                        Text(
-                            "Screenshot scheduled in " + remainingSeconds + " seconds.",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Button(
-                            onClick = { onTimerAction(0) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF4A4A4A),
-                                contentColor = Color(0xFFF0F0F0)
-                            ),
-                            shape = RoundedCornerShape(8.dp)
-                        ) { Text("Cancel timer") }
+                        Text("Screenshot scheduled in $remainingSeconds seconds.", style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = { onTimerAction(0) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Cancel timer") }
                     } else {
-                        Text(
-                            "Capture after a short delay.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFFD0D0D0)
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(2, 3, 4, 5).forEach { preset ->
-                                OutlinedButton(
-                                    onClick = { selectedSeconds = preset.toString() },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (selectedSeconds == preset.toString()) Color(0xFFD6D6D6)
-                                        else Color(0xFF555555)
-                                    )
-                                ) {
-                                    Text(
-                                        preset.toString(),
-                                        color = if (selectedSeconds == preset.toString()) Color(0xFF202020)
-                                        else Color(0xFFBDBDBD)
-                                    )
-                                }
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(6, 7, 8, 9).forEach { preset ->
-                                OutlinedButton(
-                                    onClick = { selectedSeconds = preset.toString() },
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (selectedSeconds == preset.toString()) Color(0xFFD6D6D6)
-                                        else Color(0xFF555555)
-                                    )
-                                ) {
-                                    Text(
-                                        preset.toString(),
-                                        color = if (selectedSeconds == preset.toString()) Color(0xFF202020)
-                                        else Color(0xFFBDBDBD)
-                                    )
+                        Text("Capture after a delay.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf(3, 5, 10, 15).forEach { preset ->
+                                if (selectedSeconds == preset.toString()) {
+                                    Button(onClick = { selectedSeconds = preset.toString() }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text(preset.toString() + "s") }
+                                } else {
+                                    TextButton(onClick = { selectedSeconds = preset.toString() }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text(preset.toString() + "s") }
                                 }
                             }
                         }
                         OutlinedTextField(
                             value = selectedSeconds,
-                            onValueChange = { value ->
-                                selectedSeconds = value.filter { it in '0'..'9' }.take(3)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Seconds (1–999)") },
-                            singleLine = true,
+                            onValueChange = { selectedSeconds = it.filter { ch -> ch in '0'..'9' }.take(3) },
+                            modifier = Modifier.fillMaxWidth(), label = { Text("Seconds") }, singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            isError = selectedSeconds.isNotEmpty() && !valid,
-                            shape = RoundedCornerShape(8.dp)
+                            isError = selectedSeconds.isNotEmpty() && !valid, shape = RoundedCornerShape(10.dp)
                         )
-                        Button(
-                            onClick = { if (valid) onTimerAction(seconds!!) },
-                            enabled = valid,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(8.dp)
-                        ) { Text("Start timer") }
+                        Button(onClick = { if (valid) onTimerAction(seconds!!) }, enabled = valid,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Start timer") }
                     }
-                    TextButton(onClick = { screen = "home" }) { Text("Back") }
+                    TextButton(onClick = { screen = "home" }, modifier = Modifier.align(Alignment.Start)) { Text("Back") }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AssistantCategoryRow(name: String, path: String, selected: Boolean, onClick: () -> Unit) {
+    Column {
+        Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(name, style = MaterialTheme.typography.bodyMedium)
+                Text(path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (selected) Text("Current", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        }
+        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
     }
 }
