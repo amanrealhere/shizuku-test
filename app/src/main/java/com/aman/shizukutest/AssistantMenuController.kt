@@ -225,8 +225,7 @@ private fun AssistantMenuContent(
     val activeCategory = categories.firstOrNull { it.id == currentCategoryId }
     val desiredWidth = minOf(356f, maxWidthDp).coerceAtLeast(240f).dp
 
-    MaterialTheme(colorScheme = AssistantColors) {
-        Surface(
+    Surface(
             modifier = Modifier.width(desiredWidth),
             shape = RoundedCornerShape(28.dp),
             color = Color(0xFF151A21),
@@ -458,5 +457,4 @@ private fun AssistantMenuContent(
                 }
             }
         }
-    }
 }
