@@ -1496,6 +1496,10 @@ public class MainActivity extends AppCompatActivity {
             if (metrics.has("pngBytes")) {
                 metricSummary += "\nPNG SIZE     " + metrics.optLong("pngBytes") + " bytes";
             }
+            if (metrics.has("screenWidth") && metrics.has("screenHeight")) {
+                metricSummary += "\nDISPLAY      " + metrics.optLong("screenWidth")
+                        + " × " + metrics.optLong("screenHeight");
+            }
             if (metrics.has("packageName")) {
                 metricSummary += "\nAPP          " + metrics.optString("packageName");
             }
