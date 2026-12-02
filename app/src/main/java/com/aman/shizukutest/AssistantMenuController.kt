@@ -54,7 +54,8 @@ import androidx.savedstate.ViewTreeSavedStateRegistryOwner
 class AssistantMenuController(
     private val service: Service,
     private val windowManager: WindowManager,
-    private val onTimerAction: (Int) -> Unit
+    private val onTimerAction: (Int) -> Unit,
+    private val onDismiss: () -> Unit
 ) : LifecycleOwner, SavedStateRegistryOwner {
 
     private val lifecycleRegistry = LifecycleRegistry(this)
@@ -116,7 +117,7 @@ class AssistantMenuController(
                 timerRunning = timerRunning,
                 remainingSeconds = remainingSeconds,
                 onTimerAction = onTimerAction,
-                onDismiss = { dismiss() }
+                onDismiss = onDismiss
             )
         }
 
