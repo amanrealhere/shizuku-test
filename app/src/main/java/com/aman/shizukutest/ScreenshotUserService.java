@@ -763,6 +763,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             JSONObject eventDetails = new JSONObject();
             eventDetails.put("status", status);
             eventDetails.put("source", source == null ? "Unknown" : source);
+            eventDetails.put("categoryId", categoryId == null ? "" : categoryId);
+            eventDetails.put("categoryName", categoryName == null ? "Uncategorized" : categoryName);
+            eventDetails.put("categoryPath", categoryPath == null ? "" : categoryPath);
             eventDetails.put("screenshotPath", screenshotPath == null
                     ? JSONObject.NULL : screenshotPath);
             eventDetails.put("compressionLevel", compressionLevel);
