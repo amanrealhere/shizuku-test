@@ -350,7 +350,7 @@ private fun AssistantMenuContent(
                     }
                 }
                 Text(
-                    "A normal tap on the floating button still captures immediately.",
+                    "A single tap on the floating button still takes a screenshot.",
                     color = Color(0xFF8F8F8F),
                     style = MaterialTheme.typography.bodySmall
                 )
