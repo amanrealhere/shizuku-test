@@ -954,6 +954,10 @@ public class FloatingOverlayService extends Service {
                 pendingTimerDurationSeconds = timerDurationSeconds;
                 pendingTimerStartedElapsedRealtime =
                         SystemClock.elapsedRealtime() - timerElapsedMillis;
+                pendingTimerCategoryId = categoryId == null ? "" : categoryId;
+                pendingTimerCategoryName = categoryName == null ? "" : categoryName;
+                pendingTimerCategoryPath = categoryPath == null
+                        ? CaptureCategoryStore.DEFAULT_DIRECTORY : categoryPath;
             }
             return;
         }
@@ -1414,6 +1418,14 @@ public class FloatingOverlayService extends Service {
                         FloatingOverlayService.this,
                         "Timer screenshot saved",
                         Toast.LENGTH_SHORT).show();
+            }
+            String addedSuffix = reportValue(finalResult, "FILENAME_SUFFIX");
+            if ("SUCCESS".equals(finalStatus) && addedSuffix != null) {
+                String finalName = finalPath == null ? "screenshot"
+                        : finalPath.substring(finalPath.lastIndexOf('/') + 1);
+                Toast.makeText(FloatingOverlayService.this,
+                        "Filename already existed. Saved as " + finalName,
+                        Toast.LENGTH_LONG).show();
             }
 
             if (pendingTimerCapture) {
