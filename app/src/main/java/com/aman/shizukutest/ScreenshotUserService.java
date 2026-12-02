@@ -747,6 +747,18 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     }
 
     @Override
+    public String listDiagnosticEvents() throws RemoteException {
+        try {
+            CaptureReportStore store =
+                    getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
+            return store.buildAllDiagnosticEventsLog();
+        } catch (Exception e) {
+            return "DIAGNOSTIC_LIST_FAILED\\n"
+                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+        }
+    }
+
+    @Override
     public String exportAllReports() throws RemoteException {
         try {
             CaptureReportStore store =
