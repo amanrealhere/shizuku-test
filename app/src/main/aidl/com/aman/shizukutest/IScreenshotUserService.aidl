@@ -9,7 +9,8 @@ interface IScreenshotUserService {
             String directory,
             int compressionLevel,
             String captureId,
-            long createdAtMillis) = 3;
+            long createdAtMillis,
+            String source) = 3;
 
     String renameScreenshot(
             String path,
