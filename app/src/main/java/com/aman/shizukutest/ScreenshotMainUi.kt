@@ -70,8 +70,7 @@ private data class MainDestination(val id: String, val label: String, val icon: 
 private val mainDestinations = listOf(
     MainDestination("capture", "Capture", R.drawable.ic_nav_capture),
     MainDestination("history", "History", R.drawable.ic_nav_history),
-    MainDestination("categories", "Folders", R.drawable.ic_nav_folders),
-    MainDestination("diagnostics", "System", R.drawable.ic_nav_system)
+    MainDestination("more", "More", R.drawable.ic_nav_system)
 )
 
 @Composable
@@ -86,7 +85,7 @@ private fun ScreenshotMainScreen(state: ScreenshotMainUiState, holder: Screensho
             if (!tablet) NavigationBar(containerColor = MaterialTheme.colorScheme.background, tonalElevation = 0.dp) {
                 mainDestinations.forEach { item ->
                     NavigationBarItem(
-                        selected = destination == item.id,
+                        selected = destination == item.id || (item.id == "more" && destination in listOf("categories", "diagnostics")),
                         onClick = { destination = item.id },
                         icon = { Icon(painterResource(item.icon), item.label, Modifier.size(22.dp)) },
                         label = { Text(item.label) },
@@ -130,6 +129,10 @@ private fun ScreenshotMainScreen(state: ScreenshotMainUiState, holder: Screensho
                         state, selectedReportId, { selectedReportId = it }, search, { search = it },
                         actions::onRefreshReports, actions::onExportReports, actions::onExportLogs, actions::onCopyText
                     )
+                    "more" -> MoreDestination(
+                        openFolders = { destination = "categories" },
+                        openSystem = { destination = "diagnostics" }
+                    )
                     "categories" -> CategoriesDestination(state, holder, actions)
                     else -> DiagnosticsDestination(state, actions)
                 }
@@ -140,15 +143,65 @@ private fun ScreenshotMainScreen(state: ScreenshotMainUiState, holder: Screensho
 
 @Composable
 private fun MainTopBar(destination: String) {
-    val title = when (destination) { "capture" -> "Screenshot"; "history" -> "History"; "categories" -> "Folders"; else -> "System" }
+    val title = when (destination) { "capture" -> "Screenshot"; "history" -> "History"; "categories" -> "Save locations"
+        "more" -> "More"; else -> "System" }
     Text(title, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+}
+
+@Composable
+private fun MoreDestination(openFolders: () -> Unit, openSystem: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            "Less-used controls",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        MoreRow(
+            "Save locations",
+            "Choose the folder used for new screenshots.",
+            R.drawable.ic_nav_folders,
+            openFolders
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+        MoreRow(
+            "System",
+            "Shizuku status, permissions and diagnostics.",
+            R.drawable.ic_nav_system,
+            openSystem
+        )
+    }
+}
+
+@Composable
+private fun MoreRow(title: String, description: String, icon: Int, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painterResource(icon),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp)
+        )
+        Column(
+            Modifier.weight(1f).padding(start = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
 @Composable
 private fun CaptureDestination(state: ScreenshotMainUiState, actions: ScreenshotMainActions, openCategories: () -> Unit, openLatestReport: (String) -> Unit) {
     val latestReport = state.reports.firstOrNull()
     val activeCategory = state.categories.firstOrNull { it.id == state.activeCategoryId }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (!state.shizukuAvailable || !state.shizukuPermissionGranted || !state.overlayPermissionGranted) SetupNotice(state, actions)
         Button(
             onClick = actions::onCapture,
@@ -174,7 +227,7 @@ private fun CaptureDestination(state: ScreenshotMainUiState, actions: Screenshot
                     Text(activeCategory?.name ?: "Default", style = MaterialTheme.typography.bodyLarge)
                     Text(activeCategory?.path ?: CaptureCategoryStore.DEFAULT_DIRECTORY, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                TextButton(onClick = openCategories) { Text("Change") }
+                Text("Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
