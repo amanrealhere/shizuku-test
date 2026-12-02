@@ -402,7 +402,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
             String successReport =
                     "SUCCESS"
-                    + nl + "CAPTURE_PATH=" + path
+                    + nl + "CAPTURE_PATH=" + pngFile.getAbsolutePath()
                     + nl + "CAPTURE_TIMESTAMP=" + timestamp
                     + nl + "CAPTURE_DATETIME=" + captureDateTime
                     + nl + "PACKAGE_NAME=" + packageName
