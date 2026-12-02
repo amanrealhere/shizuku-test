@@ -675,6 +675,10 @@ public class FloatingOverlayService extends Service {
                         }
                         return kotlin.Unit.INSTANCE;
                     },
+                    categoryId -> {
+                        CaptureCategoryStore.setActive(this, categoryId);
+                        return kotlin.Unit.INSTANCE;
+                    },
                     () -> {
                         dismissAssistantMenu();
                         return kotlin.Unit.INSTANCE;
@@ -1107,8 +1111,11 @@ public class FloatingOverlayService extends Service {
         final String captureSource = activeCaptureSource;
         final int timerDuration = activeTimerDurationSeconds;
         final long timerStartedAt = activeTimerStartedElapsedRealtime;
-        captureExecutor.execute(() ->
-                performCapture(remote, captureSource, timerDuration, timerStartedAt));
+        final String categoryId = activeCaptureCategoryId;
+        final String categoryName = activeCaptureCategoryName;
+        final String categoryPath = activeCaptureCategoryPath;
+        captureExecutor.execute(() -> performCapture(remote, captureSource,
+                timerDuration, timerStartedAt, categoryId, categoryName, categoryPath));
     }
 
 
@@ -1142,6 +1149,8 @@ public class FloatingOverlayService extends Service {
                 + "Capture ID: " + captureId + "\n"
                 + "Created: " + createdAtMillis + "\n"
                 + "Source: " + source + "\n"
+                + "Category: " + (activeCaptureCategoryName.isEmpty() ? "Default" : activeCaptureCategoryName) + "\n"
+                + "Category path: " + activeCaptureCategoryPath + "\n"
                 + ("Assistant Timer".equals(source)
                 ? "Timer triggered: true\nConfigured timer duration: "
                         + timerDurationSeconds + " seconds\nTimer elapsed before capture: "
@@ -1166,7 +1175,10 @@ public class FloatingOverlayService extends Service {
                         null,
                         compressionLevel,
                         report,
-                        source + ":" + reasonCode);
+                        source + ":" + reasonCode,
+                        activeCaptureCategoryId,
+                        activeCaptureCategoryName,
+                        activeCaptureCategoryPath);
 
                 Log.i(TAG, "Pre-capture failure report: " + result);
 
@@ -1181,7 +1193,10 @@ public class FloatingOverlayService extends Service {
             IScreenshotUserService remote,
             String source,
             int timerDurationSeconds,
-            long timerStartedAtElapsedRealtime) {
+            long timerStartedAtElapsedRealtime,
+            String categoryId,
+            String categoryName,
+            String categoryPath) {
 
         final long timerElapsedMillis = "Assistant Timer".equals(source)
                 && timerStartedAtElapsedRealtime > 0
@@ -1214,7 +1229,10 @@ public class FloatingOverlayService extends Service {
                     createdAtMillis,
                     source,
                     timerDurationSeconds,
-                    timerElapsedMillis
+                    timerElapsedMillis,
+                    categoryId,
+                    categoryName,
+                    categoryPath
             );
 
             if (result == null) {
@@ -1349,7 +1367,10 @@ public class FloatingOverlayService extends Service {
                     screenshotPath,
                     compressionLevel,
                     report,
-                    source);
+                    source,
+                    categoryId,
+                    categoryName,
+                    categoryPath);
 
             Log.i(TAG, "Floating capture report save: " + saveResult);
 
