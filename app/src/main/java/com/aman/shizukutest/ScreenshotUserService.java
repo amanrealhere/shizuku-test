@@ -622,7 +622,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         }
     }
 
-    public String renameScreenshot(
+    public synchronized String renameScreenshot(
             String path,
             String captureTimestamp,
             String appLabel,
@@ -664,11 +664,11 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             do {
                 target = new File(parent, baseName
                         + (suffix == 0 ? "" : "_" + suffix) + ".png");
-                if (!target.exists()) break;
+                if (target.createNewFile()) break;
                 suffix++;
             } while (suffix < 100000);
-            if (target.exists()) {
-                return "RENAME_FAILED\nReason: Could not find an unused screenshot filename";
+            if (!target.isFile() || target.length() != 0L) {
+                return "RENAME_FAILED\\nReason: Could not reserve an unused screenshot filename";
             }
 
             String xmpResult;
@@ -690,8 +690,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     SystemClock.elapsedRealtimeNanos() - xmpStartNanos;
 
             if (!source.renameTo(target)) {
-                return "RENAME_FAILED\nReason: File.renameTo returned false"
-                        + "\n" + xmpResult;
+                target.delete();
+                return "RENAME_FAILED\\nReason: File.renameTo returned false"
+                        + "\\n" + xmpResult;
             }
 
             boolean xmpVerified =
