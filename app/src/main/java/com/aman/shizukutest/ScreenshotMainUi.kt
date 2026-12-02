@@ -709,6 +709,7 @@ private fun CategoriesDestination(
             path = CaptureCategoryStore.DEFAULT_DIRECTORY,
             active = state.activeCategoryId.isEmpty(),
             onUse = { actions.onSelectCategory("") },
+            onEdit = null
         )
         state.categories.forEach { category ->
             CategoryCard(
