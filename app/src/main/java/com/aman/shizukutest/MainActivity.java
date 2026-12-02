@@ -1,9 +1,7 @@
 package com.aman.shizukutest;
 
-import android.content.ClipData;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
-import android.content.ClipboardManager;
 import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Context;
@@ -18,35 +16,14 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.graphics.Bitmap;
-import android.graphics.Color;
-import android.graphics.PixelFormat;
-import android.graphics.drawable.GradientDrawable;
 import android.provider.Settings;
-import android.view.Gravity;
-import android.view.MotionEvent;
-import android.view.View;
-import android.view.WindowManager;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.text.SpannableStringBuilder;
-import android.text.style.ForegroundColorSpan;
-import android.text.style.StyleSpan;
-import android.graphics.Typeface;
 import android.widget.Button;
-import android.widget.EditText;
-import android.widget.ScrollView;
-import android.widget.LinearLayout;
-import android.widget.SeekBar;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.compose.ui.platform.ComposeView;
 
-import java.io.FileInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.Locale;
 import java.util.List;
 import java.util.ArrayList;
@@ -212,53 +189,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
     }
 
-
-    private String exportTestImageToDownloads(
-            java.io.File source, String displayName) throws Exception {
-
-        final IScreenshotUserService service = screenshotUserService;
-
-        if (service == null) {
-            throw new IOException("Shizuku UserService is unavailable");
-        }
-
-        byte[] data;
-
-        try (InputStream input = new FileInputStream(source);
-             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-
-            byte[] buffer = new byte[8192];
-            int count;
-
-            while ((count = input.read(buffer)) != -1) {
-                output.write(buffer, 0, count);
-            }
-
-            data = output.toByteArray();
-        }
-
-        String result = service.writeSharedFile(
-                "Download", displayName, data);
-
-        if (result == null || !result.startsWith("FILE_WRITE_SUCCESS")) {
-            throw new IOException(
-                    result == null ? "Service returned null" : result);
-        }
-
-        String path = reportValue(result, "PATH");
-
-        if (path == null || path.isEmpty()) {
-            throw new IOException("Service returned no output path");
-        }
-
-        MediaScannerConnection.scanFile(
-                this,
-                new String[]{path},
-                new String[]{"image/png"},
-                null);
-
-        return path;
-    }
 
     private void requestAllFilesAccess() {
         if (android.os.Build.VERSION.SDK_INT < 30
