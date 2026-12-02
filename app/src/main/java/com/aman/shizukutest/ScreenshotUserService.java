@@ -658,17 +658,17 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 safeLabel = "UnknownApp";
             }
 
-            File target = new File(
-                    parent,
-                    "Screenshot_"
-                            + captureTimestamp
-                            + "_"
-                            + safeLabel
-                            + ".png"
-            );
-
+            String baseName = "Screenshot_" + captureTimestamp + "_" + safeLabel;
+            int suffix = 0;
+            File target;
+            do {
+                target = new File(parent, baseName
+                        + (suffix == 0 ? "" : "_" + suffix) + ".png");
+                if (!target.exists()) break;
+                suffix++;
+            } while (suffix < 100000);
             if (target.exists()) {
-                return "RENAME_FAILED\nReason: Target filename already exists";
+                return "RENAME_FAILED\nReason: Could not find an unused screenshot filename";
             }
 
             String xmpResult;
@@ -704,6 +704,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     + "\nXMP_DURATION_NANOS=" + xmpDurationNanos
                     + "\nXMP_VERIFICATION_STATUS="
                     + (xmpVerified ? "SUCCESS" : "FAILED")
+                    + (suffix > 0 ? "\nFILENAME_SUFFIX_ADDED=true\nFILENAME_SUFFIX=_" + suffix : "")
                     + "\n" + xmpResult;
 
         } catch (Exception e) {
@@ -723,7 +724,10 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             String screenshotPath,
             int compressionLevel,
             String reportText,
-            String source) throws RemoteException {
+            String source,
+            String categoryId,
+            String categoryName,
+            String categoryPath) throws RemoteException {
 
         try {
             if (!"SUCCESS".equals(status)
@@ -742,7 +746,10 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     screenshotPath,
                     compressionLevel,
                     reportText,
-                    source);
+                    source,
+                    categoryId,
+                    categoryName,
+                    categoryPath);
 
             JSONObject eventDetails = new JSONObject();
             eventDetails.put("status", status);
