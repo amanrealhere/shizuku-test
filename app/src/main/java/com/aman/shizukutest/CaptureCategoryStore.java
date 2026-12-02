@@ -78,7 +78,7 @@ public final class CaptureCategoryStore {
 
     public static synchronized String getActiveName(Context context) {
         Category active = getActive(context);
-        return active == null ? "" : active.name;
+        return active == null ? "Default" : active.name;
     }
 
     public static synchronized Category add(Context context, String name, String path)
