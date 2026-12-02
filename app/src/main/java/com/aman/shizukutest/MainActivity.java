@@ -1219,6 +1219,9 @@ public class MainActivity extends AppCompatActivity {
 
         activeReportSaved = true;
         final IScreenshotUserService service = screenshotUserService;
+        final String categoryId = activeCaptureCategoryId;
+        final String categoryName = activeCaptureCategoryName;
+        final String categoryPath = activeCaptureCategoryPath;
 
         new Thread(() -> {
             try {
@@ -1231,9 +1234,9 @@ public class MainActivity extends AppCompatActivity {
                         compressionLevel,
                         reportText,
                         "Main Activity",
-                        activeCaptureCategoryId,
-                        activeCaptureCategoryName,
-                        activeCaptureCategoryPath);
+                        categoryId,
+                        categoryName,
+                        categoryPath);
 
                 if (result == null
                         || !result.startsWith("REPORT_SAVE_SUCCESS")) {
