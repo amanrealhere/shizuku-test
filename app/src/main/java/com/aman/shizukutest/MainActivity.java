@@ -1271,6 +1271,7 @@ public class MainActivity extends AppCompatActivity {
         int mainActivityCount = 0;
         int floatingOverlayCount = 0;
         int assistantTimerCount = 0;
+        int otherSourceCount = 0;
         int successCount = 0;
         int failedCount = 0;
         int interruptedCount = 0;
@@ -1281,10 +1282,13 @@ public class MainActivity extends AppCompatActivity {
             if ("Main Activity".equals(source)) mainActivityCount++;
             else if ("Floating Overlay".equals(source)) floatingOverlayCount++;
             else if ("Assistant Timer".equals(source)) assistantTimerCount++;
+            else otherSourceCount++;
             if ("SUCCESS".equals(status)) successCount++;
             else if ("FAILED".equals(status)) failedCount++;
             else if ("INTERRUPTED".equals(status)) interruptedCount++;
         }
+        int otherStatusCount = validReports.size()
+                - successCount - failedCount - interruptedCount;
 
         int padding = dp(16);
         LinearLayout content = new LinearLayout(this);
@@ -1296,9 +1300,11 @@ public class MainActivity extends AppCompatActivity {
                 + "       SUCCESS  " + successCount
                 + "       FAILED  " + failedCount
                 + "       INTERRUPTED  " + interruptedCount
+                + "       OTHER  " + otherStatusCount
                 + "\nMain Activity  " + mainActivityCount
                 + "     Floating Overlay  " + floatingOverlayCount
-                + "     Assistant Timer  " + assistantTimerCount);
+                + "     Assistant Timer  " + assistantTimerCount
+                + "     Other / Legacy  " + otherSourceCount);
         summary.setTextColor(Color.rgb(220, 224, 230));
         summary.setTextSize(12);
         summary.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
