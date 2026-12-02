@@ -42,6 +42,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.compose.ui.platform.ComposeView;
+import androidx.compose.ui.platform.ComposeView;
 
 import java.io.FileInputStream;
 import java.io.ByteArrayOutputStream;
@@ -1046,6 +1047,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 if (result.startsWith("REPORT_SAVE_SUCCESS_FALLBACK")) {
                     LogReportStorageFallback(result);
                 }
+                mainHandler.post(this::onRefreshReports);
 
             } catch (Exception e) {
                 final String failure = e.getClass().getSimpleName()
