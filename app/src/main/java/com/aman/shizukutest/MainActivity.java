@@ -42,7 +42,6 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.compose.ui.platform.ComposeView;
-import androidx.compose.ui.platform.ComposeView;
 
 import java.io.FileInputStream;
 import java.io.ByteArrayOutputStream;
@@ -200,8 +199,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         uiState.setCompressionLevel(Math.max(0, Math.min(9, savedCompressionLevel)));
         uiState.setCaptureMessage("Ready to capture");
         ComposeView composeView = new ComposeView(this);
-        composeView.setViewCompositionStrategy(
-                androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed.INSTANCE);
         setContentView(composeView);
         ScreenshotMainUiKt.setScreenshotMainContent(composeView, uiState, this);
         refreshCategories();
