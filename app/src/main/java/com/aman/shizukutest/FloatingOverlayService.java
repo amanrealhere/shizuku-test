@@ -100,6 +100,7 @@ public class FloatingOverlayService extends Service {
     private String activeCaptureSource = "Floating Overlay";
     private int activeTimerDurationSeconds;
     private long activeTimerElapsedMillis;
+    private long activeTimerStartedElapsedRealtime;
 
     private final Runnable assistantTimerTick = this::updateAssistantTimer;
 
@@ -899,6 +900,8 @@ public class FloatingOverlayService extends Service {
         activeCaptureSource = source == null ? "Floating Overlay" : source;
         activeTimerDurationSeconds = timerDurationSeconds;
         activeTimerElapsedMillis = timerElapsedMillis;
+        activeTimerStartedElapsedRealtime = "Assistant Timer".equals(activeCaptureSource)
+                ? SystemClock.elapsedRealtime() - timerElapsedMillis : 0L;
 
         try {
             if (!Shizuku.pingBinder()) {
@@ -1042,9 +1045,9 @@ public class FloatingOverlayService extends Service {
 
         final String captureSource = activeCaptureSource;
         final int timerDuration = activeTimerDurationSeconds;
-        final long timerElapsed = activeTimerElapsedMillis;
+        final long timerStartedAt = activeTimerStartedElapsedRealtime;
         captureExecutor.execute(() ->
-                performCapture(remote, captureSource, timerDuration, timerElapsed));
+                performCapture(remote, captureSource, timerDuration, timerStartedAt));
     }
 
 
@@ -1117,7 +1120,12 @@ public class FloatingOverlayService extends Service {
             IScreenshotUserService remote,
             String source,
             int timerDurationSeconds,
-            long timerElapsedMillis) {
+            long timerStartedAtElapsedRealtime) {
+
+        final long timerElapsedMillis = "Assistant Timer".equals(source)
+                && timerStartedAtElapsedRealtime > 0
+                ? SystemClock.elapsedRealtime() - timerStartedAtElapsedRealtime
+                : 0L;
 
         final String captureId = UUID.randomUUID().toString();
         final long createdAtMillis = System.currentTimeMillis();
