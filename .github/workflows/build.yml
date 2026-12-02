@@ -85,6 +85,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
+      - name: Download release keystore
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --retry-delay 2 "https://drive.google.com/uc?export=download&id=1A7b_lTbsM87PmYV6LAx9_aNhH5i4kWoz" -o app/screenshot-release.jks
+          test -s app/screenshot-release.jks
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -187,8 +193,8 @@ jobs:
 
       - name: Build optimized and signed release APK
         env:
-          KEYSTORE_PASSWORD: kkkkkk
-          KEY_PASSWORD: kkkkkk
+          KEYSTORE_PASSWORD: KKKKKKKKKK
+          KEY_PASSWORD: KKKKKKKKKK
         run: gradle assembleRelease
 
       - name: Report native compiler configuration
