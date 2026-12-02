@@ -1290,6 +1290,7 @@ public class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
+        final AlertDialog[] managerDialog = new AlertDialog[1];
         ScrollView scroll = new ScrollView(this);
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -1297,6 +1298,7 @@ public class MainActivity extends AppCompatActivity {
 
         addCategoryManagerRow(list, "Default", CaptureCategoryStore.DEFAULT_DIRECTORY,
                 activeId.isEmpty(), () -> {
+                    if (managerDialog[0] != null) managerDialog[0].dismiss();
                     CaptureCategoryStore.setActive(this, "");
                     Toast.makeText(this, "Default save location selected",
                             Toast.LENGTH_SHORT).show();
@@ -1307,12 +1309,16 @@ public class MainActivity extends AppCompatActivity {
             addCategoryManagerRow(list, category.name, category.path,
                     category.id.equals(activeId),
                     () -> {
+                        if (managerDialog[0] != null) managerDialog[0].dismiss();
                         CaptureCategoryStore.setActive(this, category.id);
                         Toast.makeText(this, "Saving to " + category.name,
                                 Toast.LENGTH_SHORT).show();
                         showCategoriesDialog();
                     },
-                    () -> showCategoryActions(category));
+                    () -> {
+                        if (managerDialog[0] != null) managerDialog[0].dismiss();
+                        showCategoryActions(category);
+                    });
         }
 
         if (categories.isEmpty()) {
@@ -1335,6 +1341,7 @@ public class MainActivity extends AppCompatActivity {
                 .setPositiveButton("Add category", null)
                 .setNegativeButton("Done", null)
                 .create();
+        managerDialog[0] = dialog;
         dialog.setOnShowListener(ignored -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 if (CaptureCategoryStore.getAll(this).size()
