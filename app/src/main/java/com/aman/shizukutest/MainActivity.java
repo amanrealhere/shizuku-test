@@ -1486,28 +1486,28 @@ public class MainActivity extends AppCompatActivity {
         String metricSummary = "";
         if (metrics != null) {
             if (metrics.has("rawCaptureDurationMs")) {
-                metricSummary += "\\nRAW CAPTURE  " + metrics.optString("rawCaptureDurationMs") + " ms";
+                metricSummary += "\nRAW CAPTURE  " + metrics.optString("rawCaptureDurationMs") + " ms";
             }
             if (metrics.has("pngEncodingDurationMs")) {
-                metricSummary += "\\nPNG ENCODE   " + metrics.optString("pngEncodingDurationMs") + " ms";
+                metricSummary += "\nPNG ENCODE   " + metrics.optString("pngEncodingDurationMs") + " ms";
             }
             if (metrics.has("pngBytes")) {
-                metricSummary += "\\nPNG SIZE     " + metrics.optLong("pngBytes") + " bytes";
+                metricSummary += "\nPNG SIZE     " + metrics.optLong("pngBytes") + " bytes";
             }
             if (metrics.has("packageName")) {
-                metricSummary += "\\nAPP          " + metrics.optString("packageName");
+                metricSummary += "\nAPP          " + metrics.optString("packageName");
             }
         }
         String screenshotPath = report.isNull("screenshotPath")
                 ? "Unavailable" : report.optString("screenshotPath");
         metadata.setText("SOURCE   " + source
-                + "\\nCREATED  " + date
-                + "\\nCAPTURE  " + id
-                + "\\nSTATUS   " + status
-                + "\\nSCREENSHOT " + screenshotPath
+                + "\nCREATED  " + date
+                + "\nCAPTURE  " + id
+                + "\nSTATUS   " + status
+                + "\nSCREENSHOT " + screenshotPath
                 + metricSummary
                 + (report.optBoolean("timerTriggered")
-                ? "\\nTIMER    " + (report.isNull("timerDurationSeconds")
+                ? "\nTIMER    " + (report.isNull("timerDurationSeconds")
                     ? "duration unknown"
                     : report.optInt("timerDurationSeconds") + " seconds")
                     + (report.isNull("timerElapsedMillis") ? ""
