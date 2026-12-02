@@ -144,6 +144,7 @@ interface ScreenshotMainActions {
     fun onBrowseFolder()
     fun onRefreshReports()
     fun onRefreshDiagnostics()
+    fun onCopyText(label: String, text: String)
     fun onExportReports()
     fun onExportLogs()
     fun onRunNativeTests()
@@ -309,7 +310,8 @@ private fun ScreenshotMainScreen(
                         onSearch = { search = it },
                         onRefresh = actions::onRefreshReports,
                         onExport = actions::onExportReports,
-                        onExportLogs = actions::onExportLogs
+                        onExportLogs = actions::onExportLogs,
+                        onCopyText = actions::onCopyText
                     )
                     "categories" -> CategoriesDestination(state, holder, actions)
                     else -> DiagnosticsDestination(state, actions)
@@ -580,7 +582,8 @@ private fun HistoryDestination(
     onSearch: (String) -> Unit,
     onRefresh: () -> Unit,
     onExport: () -> Unit,
-    onExportLogs: () -> Unit
+    onExportLogs: () -> Unit,
+    onCopyText: (String, String) -> Unit
 ) {
     val filtered = remember(state.reports, search) {
         state.reports.filter {
@@ -597,20 +600,20 @@ private fun HistoryDestination(
             Row(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 HistoryList(state, filtered, selectedReportId, onSelectReport, search, onSearch,
-                    onRefresh, onExport, onExportLogs, Modifier.width(360.dp).fillMaxSize())
+                    onRefresh, onExport, onExportLogs, onCopyText, Modifier.width(360.dp).fillMaxSize())
                 val selected = filtered.firstOrNull { it.optString("captureId") == selectedReportId }
-                ReportDetailPane(selected, Modifier.weight(1f).fillMaxSize())
+                ReportDetailPane(selected, Modifier.weight(1f).fillMaxSize(), onCopyText)
             }
         } else {
             val selected = filtered.firstOrNull { it.optString("captureId") == selectedReportId }
             if (selected != null) {
                 Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp)) {
                     TextButton(onClick = { onSelectReport("") }) { Text("← All reports") }
-                    ReportDetailPane(selected, Modifier.weight(1f).fillMaxWidth())
+                    ReportDetailPane(selected, Modifier.weight(1f).fillMaxWidth(), onCopyText)
                 }
             } else {
                 HistoryList(state, filtered, selectedReportId, onSelectReport, search, onSearch,
-                    onRefresh, onExport, onExportLogs, Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp))
+                    onRefresh, onExport, onExportLogs, onCopyText, Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp))
             }
         }
     }
@@ -627,6 +630,7 @@ private fun HistoryList(
     onRefresh: () -> Unit,
     onExport: () -> Unit,
     onExportLogs: () -> Unit,
+    onCopyText: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier) {
@@ -713,7 +717,11 @@ private fun ReportRow(report: JSONObject, selected: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier) {
+private fun ReportDetailPane(
+    report: JSONObject?,
+    modifier: Modifier = Modifier,
+    onCopyText: (String, String) -> Unit
+) {
     if (report == null) {
         EmptyState("Select a report", "Choose a capture from the list to inspect its result and timing.")
         return
@@ -763,6 +771,9 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier)
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        TextButton(onClick = {
+            onCopyText("Capture report", report.optString("reportText", ""))
+        }) { Text("Copy full report") }
     }
 }
 
@@ -954,6 +965,11 @@ private fun DiagnosticsDestination(state: ScreenshotMainUiState, actions: Screen
                 Text(state.diagnosticsText.ifBlank { "No diagnostic events loaded yet." },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (state.diagnosticsText.isNotBlank()) {
+                    TextButton(onClick = { actions.onCopyText("Diagnostic events", state.diagnosticsText) }) {
+                        Text("Copy recent events")
+                    }
+                }
             }
         }
         Card(shape = RoundedCornerShape(22.dp)) {
