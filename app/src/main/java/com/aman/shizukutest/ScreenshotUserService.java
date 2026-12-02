@@ -676,7 +676,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 suffix++;
             }
             if (!targetReserved || target == null) {
-                return "RENAME_FAILED\\nReason: Could not reserve an unused screenshot filename";
+                return "RENAME_FAILED\nReason: Could not reserve an unused screenshot filename";
             }
 
             String xmpResult;
@@ -699,8 +699,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
             if (!source.renameTo(target)) {
                 target.delete();
-                return "RENAME_FAILED\\nReason: File.renameTo returned false"
-                        + "\\n" + xmpResult;
+                return "RENAME_FAILED\nReason: File.renameTo returned false"
+                        + "\n" + xmpResult;
             }
 
             boolean xmpVerified =
