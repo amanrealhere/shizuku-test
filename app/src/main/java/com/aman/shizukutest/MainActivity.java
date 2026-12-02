@@ -959,7 +959,9 @@ public class MainActivity extends AppCompatActivity {
                                         selectedCompressionLevel,
                                         captureId,
                                         captureCreatedAtMillis,
-                                        "Main Activity");
+                                        "Main Activity",
+                                        0,
+                                        0L);
 
                 screenshotReturnNanos =
                         SystemClock.elapsedRealtimeNanos();
