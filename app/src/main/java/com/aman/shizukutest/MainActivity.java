@@ -957,7 +957,8 @@ public class MainActivity extends AppCompatActivity {
                                         SCREENSHOT_DIRECTORY,
                                         selectedCompressionLevel,
                                         captureId,
-                                        captureCreatedAtMillis);
+                                        captureCreatedAtMillis,
+                                        "Main Activity");
 
                 screenshotReturnNanos =
                         SystemClock.elapsedRealtimeNanos();
