@@ -43,7 +43,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -148,7 +147,7 @@ private fun ScreenshotMainScreen(
                         )
                     }
                 }
-                VerticalDivider(
+                HorizontalDivider(
                     modifier = Modifier.fillMaxHeight().width(1.dp),
                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
                 )

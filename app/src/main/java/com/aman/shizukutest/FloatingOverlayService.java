@@ -399,11 +399,11 @@ public class FloatingOverlayService extends Service {
 
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.OVAL);
-        background.setColor(Color.rgb(49, 91, 145));
-        background.setStroke(dp(1), 0x66FFFFFF);
+        background.setColor(Color.rgb(184, 208, 245));
+        background.setStroke(dp(1), 0x667E99BF);
 
         RippleDrawable ripple = new RippleDrawable(
-                ColorStateList.valueOf(0x66FFFFFF),
+                ColorStateList.valueOf(0x44304A6A),
                 background,
                 null
         );
@@ -411,7 +411,7 @@ public class FloatingOverlayService extends Service {
         ImageView button = new ImageView(this);
 
         button.setImageResource(R.drawable.ic_screenshot_camera);
-        button.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
+        button.setColorFilter(Color.rgb(20, 42, 70), PorterDuff.Mode.SRC_IN);
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         button.setPadding(dp(12), dp(12), dp(12), dp(12));
         button.setBackground(ripple);

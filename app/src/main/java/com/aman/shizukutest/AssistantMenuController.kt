@@ -121,7 +121,7 @@ class AssistantMenuController(
         view.setViewTreeLifecycleOwner(this)
         view.setViewTreeSavedStateRegistryOwner(this)
         view.setContent {
-            ScreenshotTheme {
+            ScreenshotTheme(darkTheme = true) {
                 AssistantMenuContent(
                 timerRunning = timerRunning,
                 remainingSeconds = remainingSeconds,
