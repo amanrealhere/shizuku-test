@@ -88,14 +88,24 @@ jobs:
       - name: Download release keystore
         run: |
           set -euo pipefail
-          curl -fL --retry 3 --retry-delay 2 "https://drive.google.com/uc?export=download&id=1A7b_lTbsM87PmYV6LAx9_aNhH5i4kWoz" -o app/screenshot-release.jks
-          test -s app/screenshot-release.jks
+          curl -fL --retry 3 --retry-delay 2 "https://drive.google.com/uc?export=download&id=1A7b_lTbsM87PmYV6LAx9_aNhH5i4kWoz" -o app/screenshot-release.p12
+          test -s app/screenshot-release.p12
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Validate PKCS12 release keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_INFO="$(keytool -list -v -storetype PKCS12 -keystore app/screenshot-release.p12 -storepass "$KEYSTORE_PASSWORD")"
+          printf '%s\n' "$KEYSTORE_INFO" | grep -Fq 'Alias name: android'
+          printf '%s\n' "$KEYSTORE_INFO" | grep -Fq 'Entry type: PrivateKeyEntry'
+          echo 'PKCS12 keystore and android private-key entry validated.'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -193,8 +203,8 @@ jobs:
 
       - name: Build optimized and signed release APK
         env:
-          KEYSTORE_PASSWORD: KKKKKKKKKK
-          KEY_PASSWORD: KKKKKKKKKK
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: gradle assembleRelease
 
       - name: Report native compiler configuration

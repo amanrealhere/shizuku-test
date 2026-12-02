@@ -19,10 +19,10 @@ android {
 
     signingConfigs {
         release {
-            storeFile file('screenshot-release.jks')
-            storeType 'jks'
+            storeFile file('screenshot-release.p12')
+            storeType 'pkcs12'
             storePassword System.getenv('KEYSTORE_PASSWORD')
-            keyAlias 'screenshot'
+            keyAlias 'android'
             keyPassword System.getenv('KEY_PASSWORD')
         }
     }
