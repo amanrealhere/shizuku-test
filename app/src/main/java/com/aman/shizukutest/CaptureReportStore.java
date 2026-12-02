@@ -77,6 +77,14 @@ public final class CaptureReportStore {
             String captureId,
             long createdAtMillis,
             int compressionLevel) throws Exception {
+        beginCapture(captureId, createdAtMillis, compressionLevel, "Unknown");
+    }
+
+    public synchronized void beginCapture(
+            String captureId,
+            long createdAtMillis,
+            int compressionLevel,
+            String source) throws Exception {
 
         if (captureId == null || !captureId.matches(
                 "[a-fA-F0-9-]{36}")) {
@@ -94,6 +102,7 @@ public final class CaptureReportStore {
         object.put("captureId", captureId);
         object.put("createdAtMillis", createdAtMillis);
         object.put("compressionLevel", compressionLevel);
+        object.put("source", source == null ? "Unknown" : source);
 
         File temporary = new File(
                 reportsDirectory, ".pending-" + UUID.randomUUID() + ".tmp");
@@ -149,6 +158,7 @@ public final class CaptureReportStore {
                 String id = object.getString("captureId");
                 long created = object.getLong("createdAtMillis");
                 int compression = object.optInt("compressionLevel", 1);
+                String source = object.optString("source", "Unknown");
 
                 File completed = new File(
                         reportsDirectory, "capture_" + id + ".json");
@@ -166,11 +176,13 @@ public final class CaptureReportStore {
                         compression,
                         "===== SCREENSHOT TIMING REPORT =====\n"
                                 + "Result: INTERRUPTED\n"
+                                + "Source: " + source + "\n"
                                 + "Capture ID: " + id + "\n"
                                 + "The application restarted before this capture "
                                 + "could save its final result.\n"
                                 + "No completion timings are available.\n"
-                                + "====================================");
+                                + "====================================",
+                        source);
 
                 recovered++;
 
