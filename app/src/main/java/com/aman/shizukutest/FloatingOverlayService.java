@@ -683,6 +683,7 @@ public class FloatingOverlayService extends Service {
                     secondsRemaining);
         } catch (Exception e) {
             Log.e(TAG, "Could not show assistant menu", e);
+            dismissAssistantMenu();
         }
     }
 
