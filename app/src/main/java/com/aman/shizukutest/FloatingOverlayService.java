@@ -756,7 +756,7 @@ public class FloatingOverlayService extends Service {
         long wallStart = preferences.getLong(KEY_TIMER_WALL_START, 0L);
         int duration = preferences.getInt(KEY_TIMER_DURATION, 0);
         assistantTimerCategoryId = preferences.getString(KEY_TIMER_CATEGORY_ID, "");
-        assistantTimerCategoryName = preferences.getString(KEY_TIMER_CATEGORY_NAME, "");
+        assistantTimerCategoryName = preferences.getString(KEY_TIMER_CATEGORY_NAME, "Default");
         assistantTimerCategoryPath = preferences.getString(
                 KEY_TIMER_CATEGORY_PATH, CaptureCategoryStore.DEFAULT_DIRECTORY);
 
