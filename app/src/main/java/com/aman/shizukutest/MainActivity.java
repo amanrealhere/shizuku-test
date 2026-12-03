@@ -750,7 +750,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         }
 
         activeReportSaved = true;
-        final IScreenshotUserService service = screenshotUserService;
+        final IScreenshotUserService service = userServiceManager.getService();
         final String categoryId = activeCaptureCategoryId;
         final String categoryName = activeCaptureCategoryName;
         final String categoryPath = activeCaptureCategoryPath;
@@ -896,7 +896,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     }
     @Override public void onRefreshReports() {
         uiState.setReports(uiState.getState().getReports(), true);
-        final IScreenshotUserService service = screenshotUserService;
+        final IScreenshotUserService service = userServiceManager.getService();
         new Thread(() -> {
             try {
                 JSONArray array = ReportStorage.listReports(service);
@@ -918,7 +918,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     }
     @Override public void onRefreshDiagnostics() {
         uiState.setDiagnostics(uiState.getState().getDiagnosticsText(), true);
-        final IScreenshotUserService service = screenshotUserService;
+        final IScreenshotUserService service = userServiceManager.getService();
         new Thread(() -> {
             try {
                 String result = ReportStorage.listDiagnosticEvents(service);
@@ -985,7 +985,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     }
 
     private void runLogExport(boolean allLogs) {
-        final IScreenshotUserService service = screenshotUserService;
+        final IScreenshotUserService service = userServiceManager.getService();
 
         final String operation =
                 allLogs ? "Export All Logs" : "Export All Reports";
