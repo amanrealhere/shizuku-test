@@ -115,6 +115,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
         userServiceManager = ScreenshotUserServiceManager.get(this);
         userServiceManager.addListener(userServiceListener);
+        warmUserService();
 
         int savedCompressionLevel = getSharedPreferences(
                 FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
@@ -132,7 +133,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         updateStatus();
 
         if (overlayEnabled && Settings.canDrawOverlays(this)) startFloatingOverlayService();
-        warmUserService();
 
     }
 
@@ -447,9 +447,9 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
             screenshotPending = false;
             runScreenshot();
         } else {
-            bindStartNanos = userServiceManager.getLastBindStartedNanos();
             setCaptureMessage("Screenshot: connecting to Shizuku...", true);
             userServiceManager.ensureConnected();
+            bindStartNanos = userServiceManager.getLastBindStartedNanos();
             final String waitingCaptureId = activeCaptureId;
             mainHandler.postDelayed(() -> {
                 if (screenshotPending
