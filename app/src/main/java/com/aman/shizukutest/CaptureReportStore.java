@@ -1079,11 +1079,6 @@ public final class CaptureReportStore {
         archive.put("format", "screenshot-report-archive");
         archive.put("schemaVersion", 1);
         archive.put("exportedAtMillis", exportedAt);
-        JSONObject counts = new JSONObject();
-        counts.put("successful", successful);
-        counts.put("failed", failed);
-        counts.put("interrupted", interrupted);
-        archive.put("statusCounts", counts);
         archive.put("reports", reports);
         return archive.toString(2);
     }
