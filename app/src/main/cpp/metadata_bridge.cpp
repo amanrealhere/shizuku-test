@@ -327,7 +327,7 @@ Java_com_aman_shizukutest_MetadataNative_nativeWriteScreenshotMetadata(
                     "XMP_METADATA_FAILED: Required value is empty");
         }
 
-        // Store the real display label, not its filename-sanitized version.
+        // Preserve the supplied application-name value; package ID is used when no display label is available.
         if (app.empty()) {
             app = packageId;
         }
