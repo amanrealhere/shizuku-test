@@ -725,7 +725,8 @@ public final class CaptureReportStore {
         File file = new File(
                 reportsDirectory, "capture_" + captureId + ".json");
 
-        if (!file.isFile()) {
+        File backup = new File(file.getAbsolutePath() + ".bak");
+        if (!file.isFile() && !backup.isFile()) {
             return null;
         }
         byte[] data;
