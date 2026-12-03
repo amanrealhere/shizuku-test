@@ -982,8 +982,6 @@ public final class CaptureReportStore {
         archive.put("exportedAtIso", formatIsoTimestamp(exportedAt));
         archive.put("diagnosticEventCount", events.length());
         archive.put("diagnosticEvents", events);
-        archive.put("captureReports", new JSONObject(buildAllReportsJson())
-                .optJSONArray("reports"));
         return archive.toString(2);
     }
 
@@ -1120,19 +1118,22 @@ public final class CaptureReportStore {
         int interrupted = 0;
         for (JSONObject source : sourceReports) {
             JSONObject report = new JSONObject(source.toString());
+            boolean currentFormat = "CURRENT".equals(report.optString("__formatStatus"));
             report.remove("__rawJson");
             report.remove("__formatStatus");
-            report.remove("categoryId");
-            report.remove("categoryName");
-            report.remove("categoryPath");
-            report.remove("screenshotPath");
-            report.remove("screenshotName");
-            report.remove("screenshotMimeType");
-            report.remove("screenshotExists");
-            report.remove("screenshotSizeBytes");
-            report.remove("screenshotSizeFormatted");
-            report.remove("compressionLevel");
-            report.remove("metrics");
+            if (currentFormat) {
+                report.remove("categoryId");
+                report.remove("categoryName");
+                report.remove("categoryPath");
+                report.remove("screenshotPath");
+                report.remove("screenshotName");
+                report.remove("screenshotMimeType");
+                report.remove("screenshotExists");
+                report.remove("screenshotSizeBytes");
+                report.remove("screenshotSizeFormatted");
+                report.remove("compressionLevel");
+                report.remove("metrics");
+            }
             String status = report.optString("status", "UNKNOWN");
             if ("SUCCESS".equals(status)) successful++;
             else if ("FAILED".equals(status)) failed++;
@@ -1141,7 +1142,8 @@ public final class CaptureReportStore {
         }
         JSONObject archive = new JSONObject();
         long exportedAt = System.currentTimeMillis();
-        archive.put("schemaVersion", REPORT_SCHEMA_VERSION);
+        archive.put("format", "screenshot-report-archive");
+        archive.put("schemaVersion", 1);
         archive.put("exportedAtMillis", exportedAt);
         archive.put("exportedAtIso", formatIsoTimestamp(exportedAt));
         archive.put("totalReports", reports.length());
@@ -1160,7 +1162,7 @@ public final class CaptureReportStore {
         long exportedAt = System.currentTimeMillis();
         output.append("SCREENSHOT APP — CAPTURE REPORT ARCHIVE\n");
         output.append("Exported: ").append(formatIsoTimestamp(exportedAt)).append('\n');
-        output.append("Report schema: v4 (legacy records are normalized on read)\n");
+        output.append("Legacy report files are displayed and exported in their original schema.\n");
         output.append("Total reports: ").append(reports.size()).append('\n');
         int successfulReports = 0;
         int failedReports = 0;
@@ -1225,49 +1227,21 @@ public final class CaptureReportStore {
         }
         return output.toString();
     }
-    public synchronized String readAllDiagnosticEvents()
-            throws IOException {
+    public synchronized String readAllDiagnosticEvents() throws IOException {
         if (getDiagnosticEventFiles().length == 0) {
             return "No diagnostic events have been recorded yet.\n";
         }
         StringBuilder output = new StringBuilder();
-        File[] sources = getDiagnosticEventFiles();
-        for (File source : sources) {
+        for (File source : getDiagnosticEventFiles()) {
             if (!source.isFile()) continue;
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                     new FileInputStream(source), StandardCharsets.UTF_8))) {
-                char[] buffer = new char[8192];
-                int count;
                 String line;
-                while ((line = reader.readLine()) != null) {
-                    try {
-                        JSONObject event = new JSONObject(line);
-                        event.remove("androidRelease");
-                        event.remove("sdkInt");
-                        event.remove("manufacturer");
-                        event.remove("deviceModel");
-                        event.remove("device");
-                        event.remove("brand");
-                        event.remove("androidBuildDisplay");
-                        event.remove("abi");
-                        String legacyDetails = event.optString("details", "");
-                        if (event.optJSONObject("detailsJson") == null && !legacyDetails.isEmpty()) {
-                            JSONObject structuredDetails = new JSONObject();
-                            structuredDetails.put("message", legacyDetails);
-                            event.put("detailsJson", structuredDetails);
-                        }
-                        event.remove("details");
-                        output.append(event.toString()).append('\n');
-                    } catch (Exception malformed) {
-                        // Preserve malformed legacy lines verbatim for diagnosis.
-                        output.append(line).append('\n');
-                    }
-                }
+                while ((line = reader.readLine()) != null) output.append(line).append('\n');
             }
         }
         return output.toString();
     }
-
 
     /*
      * Import the previous app-private history exactly once.
