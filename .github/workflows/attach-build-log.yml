@@ -1,9 +1,12 @@
 name: Attach Completed Build Log
 
 on:
-  workflow_run:
-    workflows: ["Android Release Build"]
-    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Completed Android Release Build workflow run ID
+        required: true
+        type: string
 
 permissions:
   actions: read
@@ -12,18 +15,37 @@ permissions:
 jobs:
   attach-build-log:
     name: Attach completed build log
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'workflow_dispatch' &&
-      github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
+      - name: Wait for source workflow to finish and identify release
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 120); do
+            STATUS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.status')"
+            if [[ "$STATUS" == "completed" ]]; then
+              break
+            fi
+            sleep 5
+          done
+          [[ "$STATUS" == "completed" ]] || { echo "::error::Source workflow did not complete within 10 minutes."; exit 1; }
+          CONCLUSION="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.conclusion')"
+          [[ "$CONCLUSION" == "success" ]] || { echo "::error::Source workflow conclusion: $CONCLUSION"; exit 1; }
+          HEAD_SHA="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq '.head_sha')"
+          TAG="screenshot-${HEAD_SHA:0:7}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Source run completed successfully; release tag is $TAG."
+
       - name: Download completed Build APK job log
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ inputs.run_id }}
+          RELEASE_TAG: ${{ steps.source.outputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
@@ -31,7 +53,6 @@ jobs:
           test -n "$JOB_ID"
           gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --job "$JOB_ID" --log > release-build.log
           test -s release-build.log
-          TAG="screenshot-${HEAD_SHA:0:7}"
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
-          gh release upload "$TAG" release-build.log --repo "$GITHUB_REPOSITORY" --clobber
-          echo "Attached completed Build APK job log to release $TAG."
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "$RELEASE_TAG" release-build.log --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Attached completed Build APK job log to release $RELEASE_TAG."
