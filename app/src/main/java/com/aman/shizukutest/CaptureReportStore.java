@@ -1,6 +1,5 @@
 package com.aman.shizukutest;
 
-import android.content.Context;
 import android.os.SystemClock;
 import android.util.AtomicFile;
 
@@ -39,24 +38,10 @@ public final class CaptureReportStore {
     private final File reportsDirectory;
     private final File diagnosticEventsFile;
     private static final long MAX_DIAGNOSTIC_FILE_BYTES = 5L * 1024L * 1024L;
-    private String lastDamagedReportSignature;
+    private String lastSkippedReportSignature;
 
     /*
-     * Legacy constructor. MainActivity uses this only to read the
-     * old private report history for one-time migration.
-     */
-    public CaptureReportStore(Context context) throws IOException {
-        this(new File(context.getFilesDir(), "screenshot-history"));
-    }
-
-    /*
-     * The UserService supplies the shared-storage root.
-     *
-     * For the Shizuku instance this is:
-     * Pictures/Screenshot Test/
-     *
-     * For the legacy instance it remains:
-     * app-private/files/screenshot-history/
+     * The Shizuku UserService owns the shared report and diagnostic store.
      */
     public CaptureReportStore(File root) throws IOException {
         if (root == null) {
@@ -84,33 +69,6 @@ public final class CaptureReportStore {
         if (!reportsDirectory.isDirectory()) {
             throw new IOException("Reports path is not a directory");
         }
-    }
-
-    public synchronized void beginCapture(
-            String captureId,
-            long createdAtMillis,
-            int compressionLevel) throws Exception {
-        beginCapture(captureId, createdAtMillis, compressionLevel, "Unknown");
-    }
-
-    public synchronized void beginCapture(
-            String captureId,
-            long createdAtMillis,
-            int compressionLevel,
-            String source) throws Exception {
-        beginCapture(captureId, createdAtMillis, compressionLevel,
-                source, 0, 0L);
-    }
-
-    public synchronized void beginCapture(
-            String captureId,
-            long createdAtMillis,
-            int compressionLevel,
-            String source,
-            int timerDurationSeconds,
-            long timerElapsedMillis) throws Exception {
-        beginCapture(captureId, createdAtMillis, compressionLevel, source,
-                timerDurationSeconds, timerElapsedMillis, "", "", "");
     }
 
     public synchronized void beginCapture(
@@ -205,15 +163,17 @@ public final class CaptureReportStore {
                 }
 
                 object = new JSONObject(new String(data, StandardCharsets.UTF_8));
+                if (object.optInt("schemaVersion", -1) != REPORT_SCHEMA_VERSION) {
+                    throw new IOException("Unsupported pending capture schema");
+                }
 
                 String id = object.getString("captureId");
                 long created = object.getLong("createdAtMillis");
-                int compression = object.optInt("compressionLevel", 1);
-                String source = object.optString("source", "Unknown");
-                boolean timerTriggered = object.optBoolean(
-                        "timerTriggered", "Assistant Timer".equals(source));
-                int timerDurationSeconds = object.optInt("timerDurationSeconds", 0);
-                long timerElapsedMillis = object.optLong("timerElapsedMillis", 0L);
+                int compression = object.getInt("compressionLevel");
+                String source = object.getString("source");
+                boolean timerTriggered = object.getBoolean("timerTriggered");
+                int timerDurationSeconds = object.getInt("timerDurationSeconds");
+                long timerElapsedMillis = object.getLong("timerElapsedMillis");
 
                 File completed = new File(
                         reportsDirectory, "capture_" + id + ".json");
@@ -242,7 +202,7 @@ public final class CaptureReportStore {
                                 + "could save its final result.\n"
                                 + "No completion timings are available.\n"
                                 + "====================================",
-                        source);
+                        source, "", "", "");
 
                 recovered++;
 
@@ -253,29 +213,6 @@ public final class CaptureReportStore {
         }
 
         return recovered;
-    }
-
-    public synchronized void saveReport(
-            String captureId,
-            long createdAtMillis,
-            String status,
-            String screenshotPath,
-            int compressionLevel,
-            String reportText) throws Exception {
-        saveReport(captureId, createdAtMillis, status, screenshotPath,
-                compressionLevel, reportText, "Unknown");
-    }
-
-    public synchronized void saveReport(
-            String captureId,
-            long createdAtMillis,
-            String status,
-            String screenshotPath,
-            int compressionLevel,
-            String reportText,
-            String source) throws Exception {
-        saveReport(captureId, createdAtMillis, status, screenshotPath,
-                compressionLevel, reportText, source, "", "", "");
     }
 
     public synchronized void saveReport(
@@ -461,7 +398,6 @@ public final class CaptureReportStore {
         if ("Main Activity".equalsIgnoreCase(value)) return "Main Activity";
         if ("Floating Overlay".equalsIgnoreCase(value)) return "Floating Overlay";
         if ("Assistant Timer".equalsIgnoreCase(value)) return "Assistant Timer";
-        if ("Legacy".equalsIgnoreCase(value)) return "Legacy";
         return value;
     }
 
@@ -506,7 +442,9 @@ public final class CaptureReportStore {
                 if (count < 0) return null;
                 offset += count;
             }
-            return new JSONObject(new String(data, StandardCharsets.UTF_8));
+            JSONObject object = new JSONObject(new String(data, StandardCharsets.UTF_8));
+            return object.optInt("schemaVersion", -1) == REPORT_SCHEMA_VERSION
+                    ? object : null;
         } catch (Exception ignored) {
             return null;
         }
@@ -599,7 +537,7 @@ public final class CaptureReportStore {
                     metrics.put("screenWidth", Long.parseLong(parts[0].trim()));
                     metrics.put("screenHeight", Long.parseLong(parts[1].trim()));
                 } catch (NumberFormatException ignored) {
-                    // Keep the original report text if a legacy dimension line is malformed.
+                    // Ignore malformed dimension metadata.
                 }
             }
         }
@@ -630,8 +568,8 @@ public final class CaptureReportStore {
                         && (name.endsWith(".json") || name.endsWith(".json.bak")));
         if (files == null) return reports;
 
-        int damagedRecords = 0;
-        StringBuilder damagedSignature = new StringBuilder();
+        int skippedRecords = 0;
+        StringBuilder skippedSignature = new StringBuilder();
         Set<String> visitedReports = new HashSet<>();
         for (File candidate : files) {
             File file = candidate.getName().endsWith(".json.bak")
@@ -644,8 +582,9 @@ public final class CaptureReportStore {
                 try (FileInputStream input = new AtomicFile(file).openRead()) {
                     long length = input.getChannel().size();
                     if (length > MAX_REPORT_FILE_BYTES) {
-                        damagedRecords++;
-                        damagedSignature.append(file.getName()).append(':').append(length).append(';');
+                        skippedRecords++;
+                        skippedSignature.append(file.getName()).append(":oversized-")
+                                .append(length).append(';');
                         continue;
                     }
                     data = new byte[(int) length];
@@ -658,18 +597,18 @@ public final class CaptureReportStore {
                 }
                 String rawJson = new String(data, StandardCharsets.UTF_8);
                 JSONObject report = new JSONObject(rawJson);
-                int fileSchema = report.optInt("schemaVersion", 0);
-                String formatStatus = fileSchema == REPORT_SCHEMA_VERSION
-                        && "screenshot-capture-report".equals(report.optString("format"))
-                        ? "CURRENT"
-                        : (fileSchema > REPORT_SCHEMA_VERSION ? "UNSUPPORTED" : "OLD");
+                if (!isCurrentReport(report)) {
+                    skippedRecords++;
+                    skippedSignature.append(file.getName()).append(":unsupported-schema-")
+                            .append(report.optInt("schemaVersion", -1)).append(';');
+                    continue;
+                }
                 report.put("__rawJson", rawJson);
-                report.put("__formatStatus", formatStatus);
-                if ("CURRENT".equals(formatStatus)) addCurrentReportDisplayFields(report);
+                addCurrentReportDisplayFields(report);
                 reports.add(report);
             } catch (Exception ignored) {
-                damagedRecords++;
-                damagedSignature.append(file.getName()).append(';');
+                skippedRecords++;
+                skippedSignature.append(file.getName()).append(":unreadable;");
             }
         }
 
@@ -680,20 +619,27 @@ public final class CaptureReportStore {
             return second.optString("captureId").compareTo(first.optString("captureId"));
         });
 
-        String signature = damagedSignature.toString();
-        if (!signature.equals(lastDamagedReportSignature)) {
-            if (damagedRecords > 0) {
+        String signature = skippedSignature.toString();
+        if (!signature.equals(lastSkippedReportSignature)) {
+            if (skippedRecords > 0) {
                 try {
                     appendEvent(null, "REPORT_RECORDS_SKIPPED",
-                            "Skipped " + damagedRecords
-                                    + " unreadable or oversized report record(s): " + signature);
+                            "Skipped " + skippedRecords
+                                    + " unsupported, unreadable, or oversized report record(s): "
+                                    + signature);
                 } catch (Exception ignored) {
                     // A damaged log must not hide the remaining readable reports.
                 }
             }
-            lastDamagedReportSignature = signature;
+            lastSkippedReportSignature = signature;
         }
         return reports;
+    }
+
+    private static boolean isCurrentReport(JSONObject report) {
+        return report != null
+                && report.optInt("schemaVersion", -1) == REPORT_SCHEMA_VERSION
+                && "screenshot-capture-report".equals(report.optString("format"));
     }
 
     private static void addCurrentReportDisplayFields(JSONObject report) throws Exception {
@@ -785,7 +731,11 @@ public final class CaptureReportStore {
             }
         }
 
-        return new JSONObject(new String(data, StandardCharsets.UTF_8));
+        JSONObject report = new JSONObject(new String(data, StandardCharsets.UTF_8));
+        if (!isCurrentReport(report)) {
+            throw new IOException("Unsupported capture report format");
+        }
+        return report;
     }
 
     public synchronized void appendEvent(
@@ -878,8 +828,7 @@ public final class CaptureReportStore {
         String value = event.toUpperCase(Locale.US);
         if (value.contains("CAPTURE")) return "CAPTURE";
         if (value.contains("DIAGNOSTIC")) return "DIAGNOSTICS";
-        if (value.contains("REPORT") || value.contains("EXPORT")
-                || value.contains("LEGACY")) return "REPORT_STORAGE";
+        if (value.contains("REPORT") || value.contains("EXPORT")) return "REPORT_STORAGE";
         if (value.contains("RECOVERY")) return "RECOVERY";
         return "SYSTEM";
     }
@@ -888,8 +837,6 @@ public final class CaptureReportStore {
         File[] archives = rootDirectory.listFiles((directory, name) ->
                 name.startsWith("diagnostic-events-") && name.endsWith(".ndjson"));
         List<File> ordered = new ArrayList<>();
-        File legacyArchive = new File(rootDirectory, "diagnostic-events.previous.ndjson");
-        if (legacyArchive.isFile()) ordered.add(legacyArchive);
         if (archives != null) {
             List<File> sortedArchives = new ArrayList<>();
             Collections.addAll(sortedArchives, archives);
@@ -898,6 +845,12 @@ public final class CaptureReportStore {
         }
         if (diagnosticEventsFile.isFile()) ordered.add(diagnosticEventsFile);
         return ordered.toArray(new File[0]);
+    }
+
+    private static boolean isCurrentDiagnosticEvent(JSONObject event) {
+        return event != null
+                && event.optInt("schemaVersion", -1) == 5
+                && "screenshot-diagnostic-event".equals(event.optString("format"));
     }
 
     public synchronized String buildAllLogsJson() throws Exception {
@@ -912,7 +865,7 @@ public final class CaptureReportStore {
                 while ((line = reader.readLine()) != null) {
                     try {
                         JSONObject event = new JSONObject(line);
-                        events.put(event);
+                        if (isCurrentDiagnosticEvent(event)) events.put(event);
                     } catch (Exception ignored) {
                         unparsedLines.put(line);
                     }
@@ -947,6 +900,7 @@ public final class CaptureReportStore {
                 while ((line = reader.readLine()) != null) {
                     try {
                         JSONObject event = new JSONObject(line);
+                        if (!isCurrentDiagnosticEvent(event)) continue;
                         output.append('[').append(formatIsoTimestamp(event.optLong("timestampMillis"))).append("] ")
                                 .append(event.optString("severity", "INFO")).append(" / ")
                                 .append(event.optString("category", "SYSTEM")).append(" / ")
@@ -962,20 +916,10 @@ public final class CaptureReportStore {
                                     .append('\n');
                         }
                         JSONObject detailsJson = event.optJSONObject("details");
-                        if (detailsJson == null) detailsJson = event.optJSONObject("detailsJson");
-                        if (detailsJson == null && event.has("details") && !event.isNull("details")) {
-                            detailsJson = new JSONObject();
-                            detailsJson.put("message", event.optString("details"));
-                        }
                         if (detailsJson != null) {
                             output.append("  Structured data: ")
                                     .append(detailsJson.toString(2).replace("\n", "\n                    "))
                                     .append('\n');
-                        }
-                        if (event.has("heapUsedBytes")) {
-                            output.append("  Heap: ").append(event.optLong("heapUsedBytes"))
-                                    .append(" / ").append(event.optLong("heapMaxBytes"))
-                                    .append(" bytes\n");
                         }
                         output.append('\n');
                     } catch (Exception malformed) {
@@ -1006,6 +950,7 @@ public final class CaptureReportStore {
                     StringBuilder block = new StringBuilder();
                     try {
                         JSONObject event = new JSONObject(line);
+                        if (!isCurrentDiagnosticEvent(event)) continue;
                         scannedEvents++;
                         String eventSeverity = event.optString("severity", "INFO");
                         if ("ERROR".equals(eventSeverity)) errorEvents++;
@@ -1025,17 +970,8 @@ public final class CaptureReportStore {
                                     .append('\n');
                         }
                         JSONObject detailsJson = event.optJSONObject("details");
-                        if (detailsJson == null) detailsJson = event.optJSONObject("detailsJson");
-                        if (detailsJson == null && event.has("details") && !event.isNull("details")) {
-                            detailsJson = new JSONObject();
-                            detailsJson.put("message", event.optString("details"));
-                        }
                         if (detailsJson != null) {
                             block.append("  Structured data: ").append(detailsJson.toString(2)).append('\n');
-                        }
-                        if (event.has("heapUsedBytes")) {
-                            block.append("  Heap: ").append(event.optLong("heapUsedBytes"))
-                                    .append(" / ").append(event.optLong("heapMaxBytes")).append(" bytes\n");
                         }
                     } catch (Exception malformed) {
                         block.append("[MALFORMED EVENT] ").append(line.substring(
@@ -1064,34 +1000,12 @@ public final class CaptureReportStore {
         List<JSONObject> sourceReports = listReports();
         JSONArray reports = new JSONArray();
         for (JSONObject source : sourceReports) {
-            boolean currentFormat = "CURRENT".equals(source.optString("__formatStatus"));
-            JSONObject report;
-            if (currentFormat) {
-                report = new JSONObject(source.toString());
-                report.remove("__rawJson");
-                report.remove("__formatStatus");
-                report.remove("categoryId");
-                report.remove("categoryName");
-                report.remove("categoryPath");
-                report.remove("screenshotPath");
-                report.remove("screenshotName");
-                report.remove("screenshotMimeType");
-                report.remove("screenshotExists");
-                report.remove("screenshotSizeBytes");
-                report.remove("screenshotSizeFormatted");
-                report.remove("compressionLevel");
-                report.remove("metrics");
-            } else {
-                String originalJson = source.optString("__rawJson", source.toString());
-                report = new JSONObject(originalJson);
-            }
-            reports.put(report);
+            reports.put(new JSONObject(source.optString("__rawJson", source.toString())));
         }
         JSONObject archive = new JSONObject();
-        long exportedAt = System.currentTimeMillis();
         archive.put("format", "screenshot-report-archive");
         archive.put("schemaVersion", 1);
-        archive.put("exportedAtMillis", exportedAt);
+        archive.put("exportedAtMillis", System.currentTimeMillis());
         archive.put("reports", reports);
         return archive.toString(2);
     }
@@ -1100,17 +1014,10 @@ public final class CaptureReportStore {
         List<JSONObject> reports = listReports();
         StringBuilder output = new StringBuilder();
         output.append("SCREENSHOT CAPTURE REPORTS\n");
-        output.append("Total: ").append(reports.size()).append("\n");
-        output.append("Old-format records are included as their original JSON.\n\n");
+        output.append("Total: ").append(reports.size()).append("\n\n");
         Collections.reverse(reports);
         for (JSONObject report : reports) {
             output.append("CAPTURE ").append(report.optString("captureId", "unknown")).append('\n');
-            if (!"CURRENT".equals(report.optString("__formatStatus"))) {
-                output.append("OLD FORMAT — original JSON\n");
-                output.append(report.optString("__rawJson", "{}")).append("\n");
-                output.append("----------------------------------------\n");
-                continue;
-            }
             output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\n');
             output.append("Created: ").append(formatIsoTimestamp(report.optLong("createdAtMillis"))).append('\n');
             output.append("Source: ").append(report.optString("source", "Unknown")).append('\n');
@@ -1144,121 +1051,6 @@ public final class CaptureReportStore {
             }
         }
         return output.toString();
-    }
-
-    /*
-     * Import the previous app-private history exactly once.
-     *
-     * The operation is retry-safe:
-     * - Existing report IDs are not overwritten.
-     * - Diagnostic lines are deduplicated.
-     * - The completion marker is written only after the import succeeds.
-     */
-    public synchronized int importLegacyHistory(
-            String reportsJson,
-            String legacyEvents) throws Exception {
-
-        File marker = new File(
-                reportsDirectory, ".legacy-import-v1.done");
-
-        if (marker.isFile()) {
-            return 0;
-        }
-
-        JSONArray array = new JSONArray(
-                reportsJson == null || reportsJson.trim().isEmpty()
-                        ? "[]" : reportsJson);
-
-        int imported = 0;
-
-        for (int i = 0; i < array.length(); i++) {
-            JSONObject object = array.getJSONObject(i);
-
-            String id = object.optString("captureId", "");
-
-            if (!id.matches("[a-fA-F0-9-]{36}")) {
-                throw new IOException("Invalid legacy capture ID at index " + i);
-            }
-
-            File destination = new File(
-                    reportsDirectory, "capture_" + id + ".json");
-
-            if (destination.exists()) {
-                continue;
-            }
-
-            byte[] originalRecord = object.optString("__rawJson", object.toString(2))
-                    .getBytes(StandardCharsets.UTF_8);
-            writeAtomically(destination, originalRecord);
-
-            imported++;
-        }
-
-        importLegacyEvents(legacyEvents);
-
-        File temporary = new File(
-                reportsDirectory,
-                ".legacy-import-" + UUID.randomUUID() + ".tmp");
-
-        try {
-            try (FileOutputStream output = new FileOutputStream(temporary)) {
-                output.write(
-                        Long.toString(System.currentTimeMillis())
-                                .getBytes(StandardCharsets.UTF_8));
-                output.getFD().sync();
-            }
-
-            if (!temporary.renameTo(marker)) {
-                throw new IOException("Could not finalize legacy migration marker");
-            }
-        } catch (Exception e) {
-            temporary.delete();
-            throw e;
-        }
-
-        try {
-            appendEvent(null, "LEGACY_HISTORY_IMPORTED",
-                    "Imported " + imported + " report(s) and legacy diagnostic events");
-        } catch (Exception ignored) {
-            // Migration is already committed; diagnostics must not roll it back.
-        }
-        return imported;
-    }
-
-    private void importLegacyEvents(String events) throws IOException {
-        if (events == null || events.isEmpty()) {
-            return;
-        }
-
-        Set<String> existing = new HashSet<>();
-
-        if (diagnosticEventsFile.isFile()) {
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(
-                            new FileInputStream(diagnosticEventsFile),
-                            StandardCharsets.UTF_8))) {
-
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    existing.add(line);
-                }
-            }
-        }
-
-        try (FileOutputStream output =
-                     new FileOutputStream(diagnosticEventsFile, true)) {
-
-            for (String line : events.split("\\r?\\n")) {
-                if (line.isEmpty() || !existing.add(line)) {
-                    continue;
-                }
-
-                output.write(line.getBytes(StandardCharsets.UTF_8));
-                output.write('\n');
-            }
-
-            output.getFD().sync();
-        }
     }
 
     /*
