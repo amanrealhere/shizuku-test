@@ -459,7 +459,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             String finalPath = rawPath;
             String finalizationStatus = "WARNING";
             if (finalizationResult != null
-                    && finalizationResult.startsWith("RENAME_SUCCESS\n")) {
+                    && finalizationResult.startsWith("FINALIZATION_SUCCESS\n")) {
                 String reportedFinalPath = reportValue(finalizationResult, "FINAL_PATH");
                 if (reportedFinalPath != null && !reportedFinalPath.isEmpty()) {
                     finalPath = reportedFinalPath;
@@ -572,13 +572,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             if (source == null || !source.isFile()
                     || captureTimestamp == null
                     || !captureTimestamp.matches("[0-9]{8}_[0-9]{6}_[0-9]{3}")) {
-                return "RENAME_FAILED\nReason: Invalid path or timestamp";
+                return "FINALIZATION_FAILED\nReason: Invalid path or timestamp";
             }
 
             File parent = source.getParentFile();
 
             if (parent == null || !source.isFile()) {
-                return "RENAME_FAILED\nReason: Source screenshot not found";
+                return "FINALIZATION_FAILED\nReason: Source screenshot not found";
             }
 
             // This shell-identity service has no app-process PackageManager.
@@ -613,7 +613,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 suffix++;
             }
             if (!targetReserved || target == null) {
-                return "RENAME_FAILED\nReason: Could not reserve an unused screenshot filename";
+                return "FINALIZATION_FAILED\nReason: Could not reserve an unused screenshot filename";
             }
 
             String xmpResult;
@@ -636,7 +636,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
             if (!source.renameTo(target)) {
                 target.delete();
-                return "RENAME_FAILED\nReason: File.renameTo returned false"
+                return "FINALIZATION_FAILED\nReason: File.renameTo returned false"
                         + "\n" + xmpResult;
             }
 
@@ -644,7 +644,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     xmpResult != null
                             && xmpResult.startsWith("XMP_METADATA_SUCCESS:");
 
-            return "RENAME_SUCCESS\nFINAL_PATH="
+            return "FINALIZATION_SUCCESS\nFINAL_PATH="
                     + target.getAbsolutePath()
                     + "\nFINAL_FILE_SIZE_BYTES=" + target.length()
                     + "\nXMP_DURATION_NANOS=" + xmpDurationNanos
@@ -654,7 +654,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     + "\n" + xmpResult;
 
         } catch (Exception e) {
-            return "RENAME_FAILED\nReason: "
+            return "FINALIZATION_FAILED\nReason: "
                     + e.getClass().getSimpleName()
                     + ": "
                     + safeErrorMessage(e);
