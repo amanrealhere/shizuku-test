@@ -933,9 +933,9 @@ public final class CaptureReportStore {
                                     .append("; Thread: ").append(event.optString("threadName", "unknown"))
                                     .append('\n');
                         }
-                        JSONObject detailsJson = event.optJSONObject("details");
-                        if (detailsJson != null) {
-                            block.append("  Structured data: ").append(detailsJson.toString(2)).append('\n');
+                        JSONObject details = event.optJSONObject("details");
+                        if (details != null) {
+                            block.append("  Structured data: ").append(details.toString(2)).append('\n');
                         }
                     } catch (Exception malformed) {
                         block.append("[MALFORMED EVENT] ").append(line.substring(
