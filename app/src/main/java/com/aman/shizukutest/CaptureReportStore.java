@@ -843,7 +843,8 @@ public final class CaptureReportStore {
                 || value.contains("INTERRUPT") || value.contains("DISCONNECT")
                 || value.contains("DEGRADED") || value.contains("RETRY")
                 || value.contains("REBOUND") || value.contains("CONNECTION_LOST")
-                || value.contains("BINDER_DIED") || value.contains("INVALIDATED")) return "WARNING";
+                || value.contains("BINDER_DIED") || value.contains("INVALIDATED")
+                || value.contains("BLOCKED")) return "WARNING";
         return "INFO";
     }
 
