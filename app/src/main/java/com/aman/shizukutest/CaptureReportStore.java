@@ -789,10 +789,13 @@ public final class CaptureReportStore {
                     report.optString("reportText", ""),
                     report.optInt("compressionLevel", 1)));
         }
-        if (!report.has("reportText") || report.isNull("reportText")
-                || "null".equalsIgnoreCase(report.optString("reportText", "").trim())) {
-            report.put("reportText", "");
+        String legacyReportText = report.optString("reportText", "");
+        if (report.optJSONObject("reportData") == null) {
+            report.put("reportData", extractReportData(legacyReportText));
         }
+        // Legacy text is consumed only to reconstruct structured fields in memory.
+        // The source JSON file is not rewritten.
+        report.remove("reportText");
         String legacyPath = report.optString("screenshotPath", "");
         if (report.isNull("screenshotName")
                 || "null".equalsIgnoreCase(report.optString("screenshotName", "").trim())) {
@@ -864,30 +867,30 @@ public final class CaptureReportStore {
         object.put("severity", severity);
         object.put("category", category);
         object.put("event", eventName);
-        String safeDetails = details == null ? "" : details;
-        object.put("details", safeDetails);
-        if (safeDetails.trim().startsWith("{")) {
+        String safeDetails = details == null ? "" : details.trim();
+        JSONObject structuredDetails = new JSONObject();
+        if (safeDetails.startsWith("{")) {
             try {
-                object.put("detailsJson", new JSONObject(safeDetails));
+                structuredDetails = new JSONObject(safeDetails);
             } catch (Exception ignored) {
-                // Keep the original detail string when it is not valid JSON.
+                structuredDetails.put("message", safeDetails);
             }
         } else {
-            JSONObject parsedDetails = new JSONObject();
             for (String part : safeDetails.split(";")) {
                 int separator = part.indexOf('=');
                 if (separator > 0 && separator < part.length() - 1) {
                     String key = part.substring(0, separator).trim();
                     String value = part.substring(separator + 1).trim();
                     if (!key.isEmpty() && !value.isEmpty()) {
-                        try { parsedDetails.put(key, value); } catch (Exception ignored) { }
+                        try { structuredDetails.put(key, value); } catch (Exception ignored) { }
                     }
                 }
             }
-            if (parsedDetails.length() > 0) {
-                object.put("detailsJson", parsedDetails);
+            if (structuredDetails.length() == 0 && !safeDetails.isEmpty()) {
+                structuredDetails.put("message", safeDetails);
             }
         }
+        object.put("detailsJson", structuredDetails);
         object.put("timeZone", java.util.TimeZone.getDefault().getID());
         object.put("processUptimeMillis", SystemClock.elapsedRealtime());
         object.put("availableProcessors", Runtime.getRuntime().availableProcessors());
