@@ -292,7 +292,7 @@ jobs:
           set -euo pipefail
           JOB_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | select(.name == "Build APK") | .id' | head -n1)"
           test -n "$JOB_ID"
-          gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --job "$JOB_ID" --log > release-build.log
+          gh run view --repo "$GITHUB_REPOSITORY" --job "$JOB_ID" --log > release-build.log
           test -s release-build.log
           echo "Collected the completed Build APK job log ($(wc -c < release-build.log) bytes)."
 
