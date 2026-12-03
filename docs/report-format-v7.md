@@ -13,47 +13,93 @@ A schema version describes the JSON file contract, not the APK version.
 
 | Field | Meaning |
 |---|---|
+| `format` | Identifies this document as a screenshot capture report |
+| `schemaVersion` | Capture report JSON schema version (`7`) |
 | `captureId` | Stable capture UUID |
 | `createdAtMillis` | Capture start wall-clock time, Unix epoch milliseconds |
 | `savedAtMillis` | Report commit wall-clock time, Unix epoch milliseconds |
-| `status` | `SUCCESS`, `FAILED`, or `INTERRUPTED` |
-| `source` | Capture entry point |
-| `category.id`, `category.name` | Category identity and label |
-| `category.path` | Optional intended folder, retained when there is no resolved screenshot path |
+| `status` | Capture result: `SUCCESS`, `FAILED`, `INTERRUPTED`, or `UNKNOWN` |
+| `source` | Capture entry point, such as `Main Activity`, `Floating Overlay`, or `Assistant Timer` |
+| `category.id`, `category.name` | Category identity and display label |
+| `category.path` | Optional intended category folder; stored when there is no resolved screenshot path |
 | `screenshot.path` | Resolved screenshot path, when available |
 | `imageEncoding.format` | Encoded image format (`PNG`) |
 | `imageEncoding.compressionLevel` | PNG compression level used |
 | `imageEncoding.width`, `height` | Captured pixel dimensions, when available |
-| `imageEncoding.pixelFormat` | Android screencap pixel format, when available |
+| `imageEncoding.pixelFormat` | Numeric Android screencap pixel-format value, when available |
 | `imageEncoding.rawPixelBytes` | Raw pixel buffer size measured during capture |
 | `imageEncoding.encodedBytes` | Encoded PNG byte count before metadata is appended |
-| `timingsMs` | Measured capture and UI timing values, in milliseconds |
+| `timingsMs` | Optional measured capture and UI timing values, in milliseconds |
 | `foreground.packageName`, `activityName` | Foreground app identity captured for the operation |
 | `metadata.format` | Metadata container (`XMP`) |
 | `metadata.verificationStatus` | Native metadata verification result |
 | `metadata.writeDurationNanos` | Measured metadata write duration, in nanoseconds |
 | `timer.durationSeconds`, `elapsedBeforeCaptureMillis` | Present only for assistant-timer captures |
 
-### Display-only values
+Fields whose values are unavailable may be omitted. Timer information is omitted for captures that were not triggered by the assistant timer. The category path is not duplicated when a resolved screenshot path already identifies the destination folder.
 
-Do not persist values that can be derived reliably from stored facts or current file state. The app calculates:
+### Timing fields
 
-- Localized capture and save timestamps from the millisecond timestamps.
-- Screenshot filename, existence, current size, and parent folder from `screenshot.path`.
-- Human-readable byte units, resolution in megapixels, raw-to-PNG ratio, and metadata/file overhead.
-- Status totals and report counts.
+All values in `timingsMs` are numeric milliseconds. Values may be fractional. The writer can include the measurements that apply to the capture path:
 
-A missing screenshot file is displayed as missing; its old size is not invented or retained as a stale file stat.
+- `capturePreparationDurationMs`
+- `rawCaptureDurationMs`
+- `pngEncodingDurationMs`
+- `userServiceCallTotalMs`
+- `floatingCaptureDurationMs`
+- `buttonToScheduleMs`
+- `buttonToBindMs`
+- `buttonToUserServiceConnectedMs`
+- `userServiceConnectedToIpcCallMs`
+- `ipcCallToUserServiceReturnMs`
+- `buttonToCaptureReturnMs`
+- `returnToUiUpdateMs`
+- `buttonToUiResultMs`
+
+Not every capture path produces every measurement. The UI displays a timing row only when that timing is present. Do not insert zero-valued placeholders for measurements that were not collected.
+
+### Display values and in-memory fields
+
+The persisted schema contains canonical facts. Values that can be derived from those facts or from the current screenshot file are prepared when reports are read for the History UI; they are not written back to the report file.
+
+The app derives or checks:
+
+| UI value | Source or calculation |
+|---|---|
+| Capture date/time | Localized from `createdAtMillis` |
+| File name | Basename of `screenshot.path` |
+| File path | `screenshot.path` |
+| Save location | Parent directory of `screenshot.path`; if no screenshot path is present, use `category.path` when available |
+| File existence | Current filesystem check for `screenshot.path` |
+| File size | Current filesystem length of the screenshot file |
+| Human-readable file size | Formatted from the current file length |
+| Compression level | `imageEncoding.compressionLevel` |
+| Resolution | `width × height`; megapixels are `width × height / 1,000,000` |
+| Raw pixel data size | Human-readable formatting of `rawPixelBytes` |
+| Encoded PNG size | Human-readable formatting of `encodedBytes` |
+| Raw-to-PNG ratio | `rawPixelBytes / encodedBytes` |
+| Metadata/file overhead | Current screenshot file length minus `encodedBytes`, when both are available and the final file is not smaller than the encoded PNG |
+| Metadata write time | `writeDurationNanos` converted to milliseconds |
+| Status totals and report counts | Calculated from the loaded report collection |
+
+Byte-size formatting uses binary units (1 KB = 1,024 bytes; 1 MB = 1,024 KB).
+
+The screenshot file's existence and size are live filesystem facts, not historical snapshots. If the file is missing, the UI reports it as missing and does not show a stale saved file size or calculate metadata/file overhead from an old size. The encoded PNG byte count remains the value recorded at capture time.
+
+The History reader adds temporary, in-memory compatibility/display properties to current report objects (for example, `screenshotName`, `screenshotExists`, `screenshotSizeBytes`, `compressionLevel`, and a temporary `metrics` object). That `metrics` object is assembled from `imageEncoding`, `timingsMs`, and `foreground` so the current UI can display those values. It is not part of the persisted schema 7 JSON and must not be written back into a report or included in a schema 7 archive export.
+
+The UI's **Raw report JSON** section and **Copy JSON** action use the original report JSON text read from disk, not the in-memory display-enriched object.
 
 ## Legacy compatibility
 
 - A report is current only when both the format identifier and schema version match the current writer.
 - Schema 1–6 and unversioned records are treated as old format.
-- Future schema versions are treated as unsupported.
+- A schema version greater than the current version is treated as unsupported.
 - The reader must not normalize, migrate, or rewrite old report files.
-- The History screen labels old records and displays/copies the original JSON text read from the file.
-- The report archive export retains the original legacy object shape. It removes only temporary, in-memory UI fields.
-- The one-time private-history import copies the original JSON string supplied by the reader instead of rebuilding it with the current writer.
+- The History screen labels old records **OLD FORMAT** and displays/copies the original JSON text read from the file.
+- Unsupported future reports are identified separately and their original JSON is shown without conversion.
+- The report archive export retains each legacy report's original JSON object shape. Temporary in-memory UI fields are not added to legacy records.
+- The one-time private-history import writes the original JSON record supplied by the reader instead of rebuilding it with the current writer.
 
 ## Diagnostic events
 
