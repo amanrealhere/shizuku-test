@@ -632,15 +632,16 @@ public final class CaptureReportStore {
         int damagedRecords = 0;
         StringBuilder damagedSignature = new StringBuilder();
         for (File file : files) {
-            if (file.length() > MAX_REPORT_FILE_BYTES) {
-                damagedRecords++;
-                damagedSignature.append(file.getName()).append(':').append(file.length()).append(';');
-                continue;
-            }
             try {
                 byte[] data;
-                try (FileInputStream input = new FileInputStream(file)) {
-                    data = new byte[(int) file.length()];
+                try (FileInputStream input = new AtomicFile(file).openRead()) {
+                    long length = input.getChannel().size();
+                    if (length > MAX_REPORT_FILE_BYTES) {
+                        damagedRecords++;
+                        damagedSignature.append(file.getName()).append(':').append(length).append(';');
+                        continue;
+                    }
+                    data = new byte[(int) length];
                     int offset = 0;
                     while (offset < data.length) {
                         int count = input.read(data, offset, data.length - offset);
@@ -761,21 +762,18 @@ public final class CaptureReportStore {
         if (!file.isFile()) {
             return null;
         }
-        if (file.length() > MAX_REPORT_FILE_BYTES) {
-            throw new IOException("Report file exceeds the supported size limit");
-        }
-
         byte[] data;
 
-        try (FileInputStream input = new FileInputStream(file)) {
-            data = new byte[(int) file.length()];
+        try (FileInputStream input = new AtomicFile(file).openRead()) {
+            long length = input.getChannel().size();
+            if (length > MAX_REPORT_FILE_BYTES) {
+                throw new IOException("Report file exceeds the supported size limit");
+            }
+            data = new byte[(int) length];
             int offset = 0;
-
             while (offset < data.length) {
                 int count = input.read(data, offset, data.length - offset);
-                if (count < 0) {
-                    throw new IOException("Incomplete report file");
-                }
+                if (count < 0) throw new IOException("Incomplete report file");
                 offset += count;
             }
         }
