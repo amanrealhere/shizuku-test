@@ -143,14 +143,19 @@ public final class CaptureReportStore {
         }
 
         int recovered = 0;
+        int skipped = 0;
 
         for (File pending : pendingFiles) {
-            JSONObject object;
-
             try {
+                long pendingLength = pending.length();
+                if (pendingLength <= 0L || pendingLength > MAX_REPORT_FILE_BYTES) {
+                    skipped++;
+                    continue;
+                }
+
                 byte[] data;
                 try (FileInputStream input = new FileInputStream(pending)) {
-                    data = new byte[(int) pending.length()];
+                    data = new byte[(int) pendingLength];
                     int offset = 0;
 
                     while (offset < data.length) {
@@ -162,9 +167,10 @@ public final class CaptureReportStore {
                     }
                 }
 
-                object = new JSONObject(new String(data, StandardCharsets.UTF_8));
+                JSONObject object = new JSONObject(new String(data, StandardCharsets.UTF_8));
                 if (object.optInt("schemaVersion", -1) != REPORT_SCHEMA_VERSION) {
-                    throw new IOException("Unsupported pending capture schema");
+                    skipped++;
+                    continue;
                 }
 
                 String id = object.getString("captureId");
@@ -207,11 +213,18 @@ public final class CaptureReportStore {
                 recovered++;
 
             } catch (Exception e) {
-                throw new IOException(
-                        "Could not recover pending capture " + pending.getName(), e);
+                skipped++;
             }
         }
 
+        if (skipped > 0) {
+            try {
+                appendEvent(null, "PENDING_CAPTURE_RECORDS_SKIPPED",
+                        "Skipped " + skipped + " unsupported, incomplete, or oversized pending capture record(s)");
+            } catch (Exception ignored) {
+                // Pending-record cleanup must not block service startup.
+            }
+        }
         return recovered;
     }
 
