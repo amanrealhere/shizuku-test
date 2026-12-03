@@ -179,6 +179,9 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
                 .getInt(FloatingOverlayService.KEY_COMPRESSION_LEVEL, 1);
         uiState.setCompressionLevel(Math.max(0, Math.min(9, savedCompressionLevel)));
+        boolean overlayEnabled = getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
+                .getBoolean(FloatingOverlayService.KEY_OVERLAY_ENABLED, true);
+        uiState.setOverlayEnabled(overlayEnabled);
         uiState.setCaptureMessage("Ready to capture", false);
         ComposeView composeView = new ComposeView(this);
         setContentView(composeView);
@@ -187,7 +190,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
         updateStatus();
 
-        if (Settings.canDrawOverlays(this)) startFloatingOverlayService();
+        if (overlayEnabled && Settings.canDrawOverlays(this)) startFloatingOverlayService();
         warmUserService();
 
     }
@@ -249,7 +252,10 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         refreshCategories();
         onRefreshReports();
 
-        if (Settings.canDrawOverlays(this)) {
+        boolean overlayEnabled = getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
+                .getBoolean(FloatingOverlayService.KEY_OVERLAY_ENABLED, true);
+        uiState.setOverlayEnabled(overlayEnabled);
+        if (overlayEnabled && Settings.canDrawOverlays(this)) {
             startFloatingOverlayService();
         }
     }
@@ -279,6 +285,11 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     }
 
     private void startFloatingOverlayService() {
+
+        if (!getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
+                .getBoolean(FloatingOverlayService.KEY_OVERLAY_ENABLED, true)) {
+            return;
+        }
 
         if (!Settings.canDrawOverlays(this)) {
             requestOverlayPermission();
@@ -989,6 +1000,31 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     }
     @Override public void onRequestShizukuPermission() { requestShizukuPermission(); }
     @Override public void onRequestOverlayPermission() { requestOverlayPermission(); }
+    @Override public void onOverlayEnabledChanged(boolean enabled) {
+        getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
+                .edit().putBoolean(FloatingOverlayService.KEY_OVERLAY_ENABLED, enabled).apply();
+        uiState.setOverlayEnabled(enabled);
+        if (enabled) {
+            if (Settings.canDrawOverlays(this)) {
+                startFloatingOverlayService();
+                uiState.setNotice("Floating overlay enabled.");
+            } else {
+                uiState.setNotice("Allow overlay access to show the floating screenshot button.");
+                requestOverlayPermission();
+            }
+        } else {
+            Intent stopIntent = new Intent(this, FloatingOverlayService.class)
+                    .setAction(FloatingOverlayService.ACTION_STOP);
+            try {
+                startService(stopIntent);
+            } catch (Exception e) {
+                stopService(new Intent(this, FloatingOverlayService.class));
+                uiState.setNotice("Floating overlay disabled. " + safeErrorMessage(e));
+                return;
+            }
+            uiState.setNotice("Floating overlay disabled.");
+        }
+    }
     @Override public void onRequestStorageAccess() {
         if (android.os.Build.VERSION.SDK_INT < 30) return;
         try {
