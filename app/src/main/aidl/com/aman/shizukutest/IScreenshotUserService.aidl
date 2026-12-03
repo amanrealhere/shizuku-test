@@ -3,9 +3,7 @@ package com.aman.shizukutest;
 interface IScreenshotUserService {
     void destroy() = 16777114;
 
-    String takeScreenshot(String directory) = 1;
-
-    String takeScreenshotRawRgba(
+    String captureScreenshot(
             String directory,
             int compressionLevel,
             String captureId,
@@ -16,14 +14,6 @@ interface IScreenshotUserService {
             String categoryId,
             String categoryName,
             String categoryPath) = 3;
-
-    String renameScreenshot(
-            String path,
-            String captureTimestamp,
-            String appLabel,
-            String packageName,
-            String activityName,
-            String captureDateTime) = 2;
 
     String saveCaptureReport(
             String captureId,
