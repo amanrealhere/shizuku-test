@@ -39,9 +39,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     }
 
     private void appendDiagnosticEventQuietly(
-            String directory, String captureId, String event, String details) {
+            String captureId, String event, String details) {
         try {
-            getReportStore(DEFAULT_SCREENSHOT_DIRECTORY).appendEvent(captureId, event, details);
+            getReportStore().appendEvent(captureId, event, details);
         } catch (Throwable ignored) {
             // Diagnostics must never prevent the screenshot operation itself.
         }
@@ -51,40 +51,25 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             "/storage/emulated/0/Pictures/Screenshot Test";
 
     private CaptureReportStore reportStore;
-    private String reportStoreRoot;
 
-    private synchronized CaptureReportStore getReportStore(
-            String screenshotDirectory) throws Exception {
-
-        // Reports and diagnostics always remain in the original central folder.
-        File requested = new File(DEFAULT_SCREENSHOT_DIRECTORY).getCanonicalFile();
-
+    private synchronized CaptureReportStore getReportStore() throws Exception {
         if (reportStore == null) {
-            CaptureReportStore candidate =
-                    new CaptureReportStore(requested);
+            File root = new File(DEFAULT_SCREENSHOT_DIRECTORY).getCanonicalFile();
+            CaptureReportStore candidate = new CaptureReportStore(root);
             try {
                 candidate.appendEvent(null, "REPORT_STORE_OPENED",
-                        "root=" + requested.getAbsolutePath() + "; reportSchema=7; diagnosticSchema=5");
+                        "root=" + root.getAbsolutePath() + "; reportSchema=7; diagnosticSchema=5");
             } catch (Exception ignored) {
                 // A diagnostic write must not block report-store initialization.
             }
 
             int recovered = candidate.recoverInterruptedCaptures();
-
             if (recovered > 0) {
-                candidate.appendEvent(
-                        null,
-                        "INTERRUPTION_RECOVERY",
+                candidate.appendEvent(null, "INTERRUPTION_RECOVERY",
                         "Recovered " + recovered + " interrupted capture(s)");
             }
-
             reportStore = candidate;
-            reportStoreRoot = requested.getAbsolutePath();
-
-        } else if (!requested.getAbsolutePath().equals(reportStoreRoot)) {
-            throw new IOException("Report store root changed unexpectedly");
         }
-
         return reportStore;
     }
 
@@ -126,7 +111,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
         try {
             if (compressionLevel < 0 || compressionLevel > 9) {
-                appendDiagnosticEventQuietly(directory, captureId,
+                appendDiagnosticEventQuietly(captureId,
                         "CAPTURE_INVALID_COMPRESSION", "compressionLevel=" + compressionLevel);
                 return "RAW_RGBA_PNG_FAILED" + nl
                         + "Invalid compression level";
@@ -138,7 +123,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
              * screenshot from being captured.
              */
             try {
-                CaptureReportStore store = getReportStore(directory);
+                CaptureReportStore store = getReportStore();
 
                 store.beginCapture(
                         captureId,
@@ -767,7 +752,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     public String recordDiagnosticEvent(
             String captureId, String event, String details) throws RemoteException {
         try {
-            getReportStore(DEFAULT_SCREENSHOT_DIRECTORY).appendEvent(
+            getReportStore().appendEvent(
                     captureId, event, details);
             return "EVENT_LOG_SUCCESS";
         } catch (Exception e) {
@@ -821,7 +806,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             return "REPORT_SAVE_SUCCESS";
 
         } catch (Exception e) {
-            appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, captureId,
+            appendDiagnosticEventQuietly(captureId,
                     "REPORT_SAVE_FAILED", e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
             return "REPORT_SAVE_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
