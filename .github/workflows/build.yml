@@ -21,7 +21,7 @@ on:
         required: true
         type: string
       release_notes:
-        description: Changes included in this build only (do not include previous releases)
+        description: Changes included in this build only
         required: true
         type: string
 
@@ -34,51 +34,51 @@ concurrency:
 
 jobs:
   build:
-    name: Build, sign and publish ARM64 APK
+    name: Build APK
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     permissions:
-      contents: write
+      contents: read
     env:
       ANDROID_NDK_VERSION: '27.2.12479018'
       ANDROID_API_LEVEL: '24'
-      ANDROID_ABI: 'arm64-v8a'
+      ANDROID_ABI: arm64-v8a
+      ANDROID_DEPS_PREFIX: ${{ runner.temp }}/android-deps
       GRADLE_VERSION: '8.13'
 
     steps:
-      - name: Validate dispatch branch and release inputs
+      - name: Check inputs and release tag
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN_NAME: ${{ inputs.run_name }}
           RELEASE_TITLE: ${{ inputs.release_title }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           BUILD_DATE: ${{ inputs.build_date }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
-          RUN_NAME: ${{ inputs.run_name }}
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF" == "refs/heads/main" ]] || { echo "::error::Builds must run from main."; exit 1; }
-          SHORT_SHA="$(printf '%s' "$GITHUB_SHA" | cut -c1-7)"
-          if [[ ! "$BUILD_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] ||
-             [[ "$(date -d "$BUILD_DATE" +%F 2>/dev/null || true)" != "$BUILD_DATE" ]]; then
-            echo "::error::Build date must be a valid YYYY-MM-DD date."; exit 1
-          fi
+          [[ "$GITHUB_REF" == "refs/heads/main" ]] || { echo "::error::Run this workflow from main."; exit 1; }
+          SHORT_SHA="${GITHUB_SHA:0:7}"
           [[ -n "$RUN_NAME" && -n "$RELEASE_TITLE" && -n "$RELEASE_NOTES" ]] || {
             echo "::error::Run name, release title and release notes are required."; exit 1;
           }
           [[ "$RELEASE_TAG" == "screenshot-$SHORT_SHA" ]] || {
             echo "::error::Release tag must be screenshot-$SHORT_SHA."; exit 1;
           }
+          [[ "$BUILD_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] &&
+            [[ "$(date -d "$BUILD_DATE" +%F 2>/dev/null || true)" == "$BUILD_DATE" ]] || {
+              echo "::error::Build date must be a valid YYYY-MM-DD date."; exit 1;
+            }
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "::error::Release tag already exists: $RELEASE_TAG"; exit 1
+            echo "::error::Tag already exists: $RELEASE_TAG"; exit 1
           fi
-          echo "Validated release metadata for $GITHUB_SHA."
+          echo "Inputs validated for $GITHUB_SHA."
 
-      - name: Check out exact dispatched commit
+      - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 1
           persist-credentials: false
 
       - name: Set up Java 17
@@ -87,43 +87,64 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK, Build Tools, NDK and CMake
+      # Check the real files before spending time compiling native dependencies.
+      - name: Download and validate signing pair
+        shell: bash
+        env:
+          SIGNING_KEY_URL: https://raw.githubusercontent.com/amanrealhere/web/main/assets/Signing%20Setup/PERSONAL-USE-ONLY-FOR-PERSONAL-PROJECTS-PUBLIC-AND-PRIVATE-REPOSITORIES-UNENCRYPTED-PKCS8-RSA-2048-PRIVATE-SIGNING-KEY.pk8
+          SIGNING_CERT_URL: https://raw.githubusercontent.com/amanrealhere/web/main/assets/Signing%20Setup/PERSONAL-USE-ONLY-FOR-PERSONAL-PROJECTS-PUBLIC-AND-PRIVATE-REPOSITORIES-SELF-SIGNED-X509-RSA-2048-PUBLIC-SIGNING-KEY-CERTIFICATE.pem
+        run: |
+          set -euo pipefail
+          KEY="$RUNNER_TEMP/signing-key.pk8"
+          CERT="$RUNNER_TEMP/signing-certificate.pem"
+          curl -fLsS --retry 3 --retry-all-errors --connect-timeout 15 --max-time 90 "$SIGNING_KEY_URL" -o "$KEY"
+          curl -fLsS --retry 3 --retry-all-errors --connect-timeout 15 --max-time 90 "$SIGNING_CERT_URL" -o "$CERT"
+          chmod 600 "$KEY" "$CERT"
+          openssl pkey -inform DER -in "$KEY" -noout
+          openssl x509 -in "$CERT" -noout
+          KEY_BITS="$(openssl pkey -inform DER -in "$KEY" -text -noout | grep -m1 -o '2048 bit')"
+          CERT_BITS="$(openssl x509 -in "$CERT" -pubkey -noout | openssl pkey -pubin -text -noout | grep -m1 -o '2048 bit')"
+          [[ "$KEY_BITS" == "2048 bit" && "$CERT_BITS" == "2048 bit" ]]
+          KEY_SHA="$(openssl pkey -inform DER -in "$KEY" -pubout -outform DER | sha256sum | cut -d' ' -f1)"
+          CERT_SHA="$(openssl x509 -in "$CERT" -pubkey -noout | openssl pkey -pubin -outform DER | sha256sum | cut -d' ' -f1)"
+          [[ "$KEY_SHA" == "$CERT_SHA" ]] || { echo "::error::Signing key and certificate do not match."; exit 1; }
+          echo "SIGNING_KEY=$KEY" >> "$GITHUB_ENV"
+          echo "SIGNING_CERT=$CERT" >> "$GITHUB_ENV"
+          echo "SIGNING_CERT_FINGERPRINT=$(openssl x509 -in "$CERT" -noout -fingerprint -sha256 | cut -d= -f2)" >> "$GITHUB_ENV"
+          echo "Signing files downloaded and validated."
+
+      - name: Install Android SDK, NDK and CMake
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1'
 
-      - name: Verify Android toolchain and configure native paths
+      - name: Configure Android native build
         shell: bash
         run: |
           set -euo pipefail
-          java -version
-          sdkmanager --list_installed
           test -f "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake"
-          grep -E 'Pkg.Desc|Pkg.Revision' "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/source.properties"
-          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
-          echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
-          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --version
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/36.0.0/zipalign"
+          echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
-          echo "ANDROID_DEPS_PREFIX=$RUNNER_TEMP/android-deps" >> "$GITHUB_ENV"
-          echo "CMAKE_PREFIX_PATH=$RUNNER_TEMP/android-deps" >> "$GITHUB_ENV"
-          mkdir -p "$RUNNER_TEMP/android-deps"
+          echo "CMAKE_PREFIX_PATH=$ANDROID_DEPS_PREFIX" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_DEPS_PREFIX"
 
-      - name: Restore compiled Android native dependencies
+      - name: Cache compiled ARM64 dependencies
         id: native-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/android-deps
-          key: android-native-v2-${{ runner.os }}-ndk-27.2.12479018-cmake-3.22.1-api-24-arm64-zlib-1.3.1-libpng-1.6.50-expat-2.7.1-${{ hashFiles('app/src/main/cpp/CMakeLists.txt') }}
+          key: android-native-arm64-ndk27.2.12479018-api24-cmake3.22.1-zlib1.3.1-libpng1.6.50-expat2.7.1-${{ hashFiles('app/src/main/cpp/CMakeLists.txt') }}
+          restore-keys: |
+            android-native-arm64-ndk27.2.12479018-api24-cmake3.22.1-zlib1.3.1-libpng1.6.50-expat2.7.1-
 
-      - name: Build zlib 1.3.1 for Android ARM64
+      - name: Build zlib 1.3.1
         if: steps.native-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 --max-time 180 \
-            https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz -o "$RUNNER_TEMP/zlib.tar.gz"
+          curl -fLsS --retry 3 --retry-all-errors https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz -o "$RUNNER_TEMP/zlib.tar.gz"
           mkdir -p "$RUNNER_TEMP/zlib-src"
           tar -xzf "$RUNNER_TEMP/zlib.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/zlib-src"
           cmake -S "$RUNNER_TEMP/zlib-src" -B "$RUNNER_TEMP/zlib-build" \
@@ -131,16 +152,15 @@ jobs:
             -DANDROID_ABI="$ANDROID_ABI" -DANDROID_PLATFORM="android-$ANDROID_API_LEVEL" \
             -DCMAKE_INSTALL_PREFIX="$ANDROID_DEPS_PREFIX" -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_C_FLAGS=-O2 -DZLIB_BUILD_EXAMPLES=OFF
-          cmake --build "$RUNNER_TEMP/zlib-build" --parallel 2
+          cmake --build "$RUNNER_TEMP/zlib-build" --parallel "$(nproc)"
           cmake --install "$RUNNER_TEMP/zlib-build"
 
-      - name: Build libpng 1.6.50 for Android ARM64
+      - name: Build libpng 1.6.50
         if: steps.native-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 --max-time 180 \
-            https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.50.tar.gz -o "$RUNNER_TEMP/libpng.tar.gz"
+          curl -fLsS --retry 3 --retry-all-errors https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.50.tar.gz -o "$RUNNER_TEMP/libpng.tar.gz"
           mkdir -p "$RUNNER_TEMP/libpng-src"
           tar -xzf "$RUNNER_TEMP/libpng.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/libpng-src"
           cmake -S "$RUNNER_TEMP/libpng-src" -B "$RUNNER_TEMP/libpng-build" \
@@ -151,16 +171,15 @@ jobs:
             -DPNG_SHARED=OFF -DPNG_STATIC=ON -DPNG_TESTS=OFF -DPNG_TOOLS=OFF \
             -DZLIB_ROOT="$ANDROID_DEPS_PREFIX" -DZLIB_INCLUDE_DIR="$ANDROID_DEPS_PREFIX/include" \
             -DZLIB_LIBRARY="$ANDROID_DEPS_PREFIX/lib/libz.a"
-          cmake --build "$RUNNER_TEMP/libpng-build" --parallel 2
+          cmake --build "$RUNNER_TEMP/libpng-build" --parallel "$(nproc)"
           cmake --install "$RUNNER_TEMP/libpng-build"
 
-      - name: Build Expat 2.7.1 for Android ARM64
+      - name: Build Expat 2.7.1
         if: steps.native-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 --max-time 180 \
-            https://github.com/libexpat/libexpat/archive/refs/tags/R_2_7_1.tar.gz -o "$RUNNER_TEMP/expat.tar.gz"
+          curl -fLsS --retry 3 --retry-all-errors https://github.com/libexpat/libexpat/archive/refs/tags/R_2_7_1.tar.gz -o "$RUNNER_TEMP/expat.tar.gz"
           mkdir -p "$RUNNER_TEMP/expat-src"
           tar -xzf "$RUNNER_TEMP/expat.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/expat-src"
           cmake -S "$RUNNER_TEMP/expat-src/expat" -B "$RUNNER_TEMP/expat-build" \
@@ -170,26 +189,19 @@ jobs:
             -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_C_FLAGS=-O2 \
             -DEXPAT_SHARED_LIBS=OFF -DEXPAT_BUILD_TOOLS=OFF -DEXPAT_BUILD_EXAMPLES=OFF \
             -DEXPAT_BUILD_TESTS=OFF
-          cmake --build "$RUNNER_TEMP/expat-build" --parallel 2
+          cmake --build "$RUNNER_TEMP/expat-build" --parallel "$(nproc)"
           cmake --install "$RUNNER_TEMP/expat-build"
 
-      - name: Validate native libraries and headers
+      - name: Verify native dependencies
         shell: bash
         run: |
           set -euo pipefail
-          for f in include/zlib.h include/png.h include/expat.h lib/libz.a lib/libpng16.a lib/libexpat.a; do
-            test -s "$ANDROID_DEPS_PREFIX/$f" || { echo "::error::Missing $f"; exit 1; }
-            ls -lh "$ANDROID_DEPS_PREFIX/$f"
+          for file in include/zlib.h include/png.h include/expat.h lib/libz.a lib/libpng16.a lib/libexpat.a; do
+            test -s "$ANDROID_DEPS_PREFIX/$file" || { echo "::error::Missing native dependency: $file"; exit 1; }
           done
+          echo "zlib, libpng and Expat are ready for the Android ARM64 build."
 
-      - name: Save compiled native dependency cache
-        if: success() && steps.native-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/android-deps
-          key: android-native-v2-${{ runner.os }}-ndk-27.2.12479018-cmake-3.22.1-api-24-arm64-zlib-1.3.1-libpng-1.6.50-expat-2.7.1-${{ hashFiles('app/src/main/cpp/CMakeLists.txt') }}
-
-      - name: Set up Gradle 8.13 with enhanced caching
+      - name: Set up Gradle with enhanced caching
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           gradle-version: '8.13'
@@ -197,200 +209,119 @@ jobs:
           cache-read-only: false
           cache-cleanup: on-success
 
-      - name: Verify Gradle runtime
+      - name: Assemble release APK
         shell: bash
         run: |
           set -euo pipefail
-          gradle --version
+          gradle --stacktrace --console=plain --build-cache --parallel --max-workers="$(nproc)" assembleRelease
 
-      - name: Assemble optimized unsigned release APK
-        shell: bash
-        run: |
-          set -euo pipefail
-          gradle --stacktrace --console=plain --build-cache --parallel --max-workers=2 assembleRelease
-
-      - name: Print CMake compiler diagnostics
-        if: always()
-        shell: bash
-        run: |
-          python3 - <<'PYDIAG'
-          import os
-          from pathlib import Path
-          roots = [Path("app/.cxx"), Path("app/build")]
-          roots += [Path(os.environ.get("RUNNER_TEMP", "/tmp")) / x for x in ("zlib-build", "libpng-build", "expat-build")]
-          wanted = {"CMAKE_BUILD_TYPE", "CMAKE_C_COMPILER", "CMAKE_CXX_COMPILER", "CMAKE_C_FLAGS", "CMAKE_CXX_FLAGS", "ANDROID_ABI", "ANDROID_PLATFORM"}
-          for root in roots:
-              if not root.exists():
-                  continue
-              for cache in root.rglob("CMakeCache.txt"):
-                  print(f"--- {cache} ---")
-                  for line in cache.read_text(errors="replace").splitlines():
-                      if not line.startswith(("//", "#")) and line.split(":", 1)[0] in wanted:
-                          print(line)
-          PYDIAG
-
-      - name: Verify unsigned APK and ARM64 native library
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
-          test -s "$APK"
-          ls -lh "$APK"
-          unzip -Z1 "$APK" | grep -Fxq 'lib/arm64-v8a/libmetadata_bridge.so'
-          echo "Verified native ARM64 library packaging."
-
-      - name: Download and validate passwordless test signing pair
-        shell: bash
-        env:
-          SIGNING_KEY_URL: https://amanrealhere.github.io/web/assets/Signing%20Setup/PERSONAL-USE-ONLY-FOR-PERSONAL-PROJECTS-UNENCRYPTED-PKCS8-RSA-2048-PRIVATE-SIGNING-KEY.pk8
-          SIGNING_CERT_URL: https://amanrealhere.github.io/web/assets/Signing%20Setup/PERSONAL-USE-ONLY-FOR-PERSONAL-PROJECTS-SELF-SIGNED-X509-RSA-2048-PUBLIC-SIGNING-KEY-CERTIFICATE.pem
-        run: |
-          set -euo pipefail
-          KEY="$RUNNER_TEMP/test-signing-key.pk8"
-          CERT="$RUNNER_TEMP/test-signing-certificate.pem"
-          curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 --max-time 120 "$SIGNING_KEY_URL" -o "$KEY"
-          curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 --max-time 120 "$SIGNING_CERT_URL" -o "$CERT"
-          chmod 600 "$KEY" "$CERT"
-          test -s "$KEY" && test -s "$CERT"
-          openssl pkey -inform DER -in "$KEY" -noout >/dev/null
-          openssl x509 -in "$CERT" -noout >/dev/null
-          KEY_BITS="$(openssl pkey -inform DER -in "$KEY" -text -noout 2>/dev/null | awk 'NR == 1 {gsub(/[^0-9]/, "", $2); print $2}')"
-          CERT_BITS="$(openssl x509 -in "$CERT" -pubkey -noout | openssl pkey -pubin -text -noout 2>/dev/null | awk 'NR == 1 {gsub(/[^0-9]/, "", $2); print $2}')"
-          [[ "$KEY_BITS" == "2048" && "$CERT_BITS" == "2048" ]] || { echo "::error::Expected RSA-2048 key and certificate."; exit 1; }
-          KEY_SHA="$(openssl pkey -inform DER -in "$KEY" -pubout -outform DER | sha256sum | cut -d' ' -f1)"
-          CERT_SHA="$(openssl x509 -in "$CERT" -pubkey -noout | openssl pkey -pubin -outform DER | sha256sum | cut -d' ' -f1)"
-          [[ "$KEY_SHA" == "$CERT_SHA" ]] || { echo "::error::Private key and certificate do not match."; exit 1; }
-          FINGERPRINT="$(openssl x509 -in "$CERT" -noout -fingerprint -sha256 | cut -d= -f2)"
-          echo "SIGNING_KEY=$KEY" >> "$GITHUB_ENV"
-          echo "SIGNING_CERT=$CERT" >> "$GITHUB_ENV"
-          echo "SIGNING_CERT_FINGERPRINT=$FINGERPRINT" >> "$GITHUB_ENV"
-          echo "Validated unencrypted PKCS#8 RSA-2048 key and matching X.509 certificate."
-          echo "Certificate SHA-256: $FINGERPRINT"
-
-      - name: Zipalign, sign and verify APK
+      - name: Sign and verify APK
         shell: bash
         env:
           BUILD_DATE: ${{ inputs.build_date }}
         run: |
           set -euo pipefail
-          SHORT_SHA="$(printf '%s' "$GITHUB_SHA" | cut -c1-7)"
+          SHORT_SHA="${GITHUB_SHA:0:7}"
           APK_NAME="Screenshot-$BUILD_DATE-$SHORT_SHA.apk"
           UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
-          ALIGNED="$RUNNER_TEMP/app-release-aligned.apk"
-          APK="$RUNNER_TEMP/$APK_NAME"
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
-          "$TOOLS/zipalign" -f -v 4 "$UNSIGNED" "$ALIGNED"
-          "$TOOLS/apksigner" sign --verbose --key "$SIGNING_KEY" --cert "$SIGNING_CERT" --out "$APK" "$ALIGNED"
-          "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
-          "$TOOLS/zipalign" -c -v 4 "$APK"
-          test -s "$APK"
-          CHECKSUM="$RUNNER_TEMP/$APK_NAME.sha256"
-          (cd "$RUNNER_TEMP" && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
+          mkdir -p release
+          test -s "$UNSIGNED"
+          unzip -Z1 "$UNSIGNED" | grep -Fxq 'lib/arm64-v8a/libmetadata_bridge.so'
+          "$TOOLS/zipalign" -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$TOOLS/apksigner" sign --key "$SIGNING_KEY" --cert "$SIGNING_CERT" --out "release/$APK_NAME" "$RUNNER_TEMP/aligned.apk"
+          "$TOOLS/apksigner" verify --verbose --print-certs "release/$APK_NAME"
+          "$TOOLS/zipalign" -c 4 "release/$APK_NAME"
+          (cd release && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
-          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
-          echo "CHECKSUM_PATH=$CHECKSUM" >> "$GITHUB_ENV"
-          ls -lh "$APK" "$CHECKSUM"
-          rm -f "$SIGNING_KEY" "$SIGNING_CERT" "$ALIGNED"
+          echo "APK_SHA256=$(cut -d' ' -f1 "release/$APK_NAME.sha256")" >> "$GITHUB_ENV"
+          echo "Signed APK: release/$APK_NAME"
 
-      - name: Add build summary
+      - name: Build summary
+        if: always()
         shell: bash
         env:
-          BUILD_DATE: ${{ inputs.build_date }}
           NATIVE_CACHE_HIT: ${{ steps.native-cache.outputs.cache-hit }}
         run: |
-          set -euo pipefail
-          CACHE_STATUS="miss; compiled and saved"
-          [[ "$NATIVE_CACHE_HIT" == "true" ]] && CACHE_STATUS="hit; native dependency compilation skipped"
           {
             echo "## Android release build"
             echo "- Commit: $GITHUB_SHA"
-            echo "- Build date: $BUILD_DATE"
-            echo "- Gradle: $GRADLE_VERSION / JDK 17"
-            echo "- Android API 36 / NDK $ANDROID_NDK_VERSION / ABI $ANDROID_ABI"
-            echo "- Native dependency cache: $CACHE_STATUS"
-            echo "- Signing certificate SHA-256: $SIGNING_CERT_FINGERPRINT"
-            echo "- APK: $APK_NAME"
-            echo "- Size: $(du -h "$APK_PATH" | cut -f1)"
-            echo "- SHA-256: $(cut -d' ' -f1 "$CHECKSUM_PATH")"
+            echo "- Native dependency cache hit: ${NATIVE_CACHE_HIT:-unknown}"
+            echo "- Gradle: $GRADLE_VERSION with enhanced caching"
+            if [[ -n "${APK_NAME:-}" ]]; then
+              echo "- APK: $APK_NAME"
+              echo "- SHA-256: $APK_SHA256"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Prepare release notes
+      - name: Upload APK for publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: release/
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Remove signing files
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/signing-key.pk8" "$RUNNER_TEMP/signing-certificate.pem" "$RUNNER_TEMP/aligned.apk"
+
+  publish:
+    name: Publish latest GitHub Release
+    needs: build
+    if: needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets
+
+      - name: Collect complete build job log
         shell: bash
         env:
-          RELEASE_NOTES: ${{ inputs.release_notes }}
-          BUILD_DATE: ${{ inputs.build_date }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          SHORT_SHA="$(printf '%s' "$GITHUB_SHA" | cut -c1-7)"
-          NOTES="$RUNNER_TEMP/release-notes.md"
-          {
-            printf '%s\n\n' "$RELEASE_NOTES"
-            printf '%s\n' '---'
-            printf '%s\n' '## Build information'
-            printf '%s\n' "- Branch: main"
-            printf '%s\n' "- Build date: $BUILD_DATE"
-            printf '%s\n' "- Commit: $GITHUB_SHA ($SHORT_SHA)"
-            printf '%s\n' "- Gradle / JDK: $GRADLE_VERSION / 17"
-            printf '%s\n' "- Android API / NDK: 36 / $ANDROID_NDK_VERSION"
-            printf '%s\n' "- Signing: passwordless personal test certificate"
-            printf '%s\n' "- Certificate SHA-256: $SIGNING_CERT_FINGERPRINT"
-            printf '%s\n' "- APK SHA-256: $(cut -d' ' -f1 "$CHECKSUM_PATH")"
-          } > "$NOTES"
-          echo "RELEASE_NOTES_FILE=$NOTES" >> "$GITHUB_ENV"
+          JOB_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | select(.name == "Build APK") | .id' | head -n1)"
+          test -n "$JOB_ID"
+          gh run view "$GITHUB_RUN_ID" --job "$JOB_ID" --log > release-build.log
+          test -s release-build.log
+          echo "Collected the completed Build APK job log ($(wc -c < release-build.log) bytes)."
 
-      - name: Create GitHub Release and upload APK
+      - name: Create latest release with APK, checksum and build log
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TITLE: ${{ inputs.release_title }}
           RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          BUILD_DATE: ${{ inputs.build_date }}
         run: |
           set -euo pipefail
-          jq -n --arg tag "$RELEASE_TAG" --arg target "$GITHUB_SHA" \
-            --arg name "$RELEASE_TITLE" --rawfile body "$RELEASE_NOTES_FILE" \
-            '{tag_name:$tag,target_commitish:$target,name:$name,body:$body,draft:false,prerelease:false,make_latest:"true"}' |
-            gh api --method POST "repos/$GITHUB_REPOSITORY/releases" --input -
-          gh release upload "$RELEASE_TAG" "$APK_PATH" "$CHECKSUM_PATH" --repo "$GITHUB_REPOSITORY"
-          URL="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url --jq .url)"
-          echo "Published release: $URL"
-          echo "### Release published" >> "$GITHUB_STEP_SUMMARY"
-          echo "$URL" >> "$GITHUB_STEP_SUMMARY"
+          cat > "$RUNNER_TEMP/release-notes.md" <<EOF
+          $RELEASE_NOTES
 
+          ---
 
-      - name: Remove temporary signing files
-        if: always()
-        shell: bash
-        run: |
-          set +e
-          rm -f "$RUNNER_TEMP/test-signing-key.pk8"
-          rm -f "$RUNNER_TEMP/test-signing-certificate.pem"
-          rm -f "$RUNNER_TEMP/app-release-aligned.apk"
-          echo "Temporary signing key and certificate removed."
-
-      - name: Collect build diagnostics after failure
-        if: failure()
-        shell: bash
-        run: |
-          set +e
-          OUT="$RUNNER_TEMP/build-diagnostics.txt"
-          {
-            echo "Commit: $GITHUB_SHA"
-            java -version 2>&1
-            gradle --version 2>&1
-            cmake --version 2>&1
-            env | grep -E '^(ANDROID_HOME|ANDROID_SDK_ROOT|ANDROID_NDK_HOME|ANDROID_DEPS_PREFIX|JAVA_HOME|GRADLE_USER_HOME)=' | sort
-            find app/build/outputs -maxdepth 5 -type f -printf '%p (%s bytes)\n' 2>/dev/null
-            find app/.cxx "$RUNNER_TEMP" -type f -name CMakeError.log -print 2>/dev/null
-            find "$HOME/.gradle/daemon" -type f -name '*.out.log' -print 2>/dev/null | sort | tail -n 3 |
-              while IFS= read -r f; do echo "--- $f ---"; tail -n 160 "$f"; done
-          } > "$OUT" 2>&1
-          echo "Diagnostics saved to $OUT"
-
-      - name: Upload failure diagnostics
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: android-build-diagnostics-${{ github.run_id }}
-          path: ${{ runner.temp }}/build-diagnostics.txt
-          if-no-files-found: warn
-          retention-days: 7
+          ## Build information
+          - Build date: $BUILD_DATE
+          - Commit: $GITHUB_SHA
+          - Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          EOF
+          APK="$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          CHECKSUM="$(find release-assets -maxdepth 1 -type f -name '*.sha256' -print -quit)"
+          test -s "$APK" && test -s "$CHECKSUM" && test -s release-build.log
+          gh release create "$RELEASE_TAG" "$APK" "$CHECKSUM" release-build.log \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$RELEASE_TITLE" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --latest
+          echo "Published $RELEASE_TAG as the latest GitHub Release."
