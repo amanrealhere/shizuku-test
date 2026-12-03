@@ -144,7 +144,6 @@ public class FloatingOverlayService extends Service {
 
         userServiceManager = ScreenshotUserServiceManager.get(this);
         userServiceManager.addListener(userServiceListener);
-        userServiceManager.ensureConnected();
     }
 
     @Override
@@ -180,6 +179,8 @@ public class FloatingOverlayService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+
+        userServiceManager.ensureConnected();
 
         if (!Settings.canDrawOverlays(this)) {
             updateNotification("Overlay permission is unavailable.");
