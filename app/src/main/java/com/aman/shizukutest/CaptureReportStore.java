@@ -339,7 +339,6 @@ public final class CaptureReportStore {
                 : categoryPath;
         category.put("id", savedCategoryId);
         category.put("name", savedCategoryName);
-        if (!savedCategoryPath.isEmpty()) category.put("path", savedCategoryPath);
         report.put("category", category);
 
         String resolvedPath = resolveScreenshotPath(screenshotPath, text);
@@ -347,9 +346,6 @@ public final class CaptureReportStore {
         if (resolvedPath != null) {
             File file = new File(resolvedPath);
             screenshot.put("path", resolvedPath);
-            screenshot.put("name", file.getName());
-            screenshot.put("mimeType", "image/png");
-            if (file.isFile()) screenshot.put("sizeBytes", file.length());
         }
         report.put("screenshot", screenshot);
 
@@ -388,11 +384,6 @@ public final class CaptureReportStore {
         }
         String verification = extractReportValue(text, "XMP_VERIFICATION_STATUS=");
         if (verification != null) metadata.put("verificationStatus", verification);
-        String verificationMessage = extractReportValue(text, "XMP_METADATA_SUCCESS=");
-        if (verificationMessage != null) metadata.put("verificationMessage", verificationMessage);
-        if (verificationMessage != null && verificationMessage.toLowerCase(Locale.US).contains("four properties")) {
-            metadata.put("propertiesVerified", 4);
-        }
         if (metadata.length() > 0) report.put("metadata", metadata);
 
         if (timerTriggered) {
@@ -706,14 +697,18 @@ public final class CaptureReportStore {
         if (screenshot != null) {
             String path = screenshot.optString("path", "");
             report.put("screenshotPath", path);
-            report.put("screenshotName", screenshot.optString("name", ""));
-            report.put("screenshotMimeType", screenshot.optString("mimeType", "image/png"));
-            if (screenshot.has("sizeBytes")) {
-                long bytes = screenshot.optLong("sizeBytes", -1L);
-                report.put("screenshotSizeBytes", bytes);
-                report.put("screenshotSizeFormatted", formatFileSize(bytes));
+            if (!path.isEmpty()) {
+                File file = new File(path);
+                report.put("screenshotName", file.getName());
+                report.put("screenshotMimeType", "image/png");
+                report.put("screenshotExists", file.isFile());
+                if (file.isFile()) {
+                    long bytes = file.length();
+                    report.put("screenshotSizeBytes", bytes);
+                    report.put("screenshotSizeFormatted", formatFileSize(bytes));
+                    report.put("categoryPath", file.getParent() == null ? "" : file.getParent());
+                }
             }
-            if (!path.isEmpty()) report.put("screenshotExists", new File(path).isFile());
         }
         if (image != null) {
             report.put("compressionLevel", image.optInt("compressionLevel", 1));
