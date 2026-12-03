@@ -289,7 +289,6 @@ private fun SetupNotice(state: ScreenshotMainUiState, actions: ScreenshotMainAct
     }
 }
 
-@Composable
 private fun jsonText(json: JSONObject, key: String, fallback: String): String {
     if (!json.has(key) || json.isNull(key)) return fallback
     val value = json.optString(key, fallback).trim()
@@ -304,6 +303,7 @@ private fun formatBytes(bytes: Long): String = when {
     else -> String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
 }
 
+@Composable
 private fun StatusText(status: String) {
     val color = when (status.uppercase(Locale.ROOT)) {
         "SUCCESS" -> Color(0xFF81C995)
