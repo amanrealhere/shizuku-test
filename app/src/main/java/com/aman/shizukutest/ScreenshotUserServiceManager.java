@@ -238,6 +238,8 @@ public final class ScreenshotUserServiceManager {
             if (getService() != null || binding) return;
 
             if (!Shizuku.pingBinder()) {
+                queueDiagnosticEvent("USER_SERVICE_BIND_BLOCKED",
+                        "reason=SHIZUKU_BINDER_UNAVAILABLE");
                 Log.w(TAG, "Cannot bind UserService: Shizuku binder unavailable.");
                 return;
             }
@@ -245,10 +247,15 @@ public final class ScreenshotUserServiceManager {
             try {
                 if (Shizuku.checkSelfPermission()
                         != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    queueDiagnosticEvent("USER_SERVICE_BIND_BLOCKED",
+                            "reason=SHIZUKU_PERMISSION_NOT_GRANTED");
                     Log.w(TAG, "Cannot bind UserService: Shizuku permission not granted.");
                     return;
                 }
             } catch (Exception e) {
+                queueDiagnosticEvent("USER_SERVICE_BIND_BLOCKED",
+                        "reason=PERMISSION_CHECK_FAILED; errorType="
+                                + e.getClass().getSimpleName());
                 Log.w(TAG, "Could not check Shizuku permission.", e);
                 return;
             }
