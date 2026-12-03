@@ -68,9 +68,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
             };
 
     private IScreenshotUserService screenshotUserService;
-    private CaptureReportStore legacyReportStore;
-    private boolean legacyMigrationInProgress;
-    private boolean legacyMigrationComplete;
     private String activeCaptureId;
     private long activeCaptureCreatedAtMillis;
     private int activeCompressionLevel = 1;
@@ -96,7 +93,10 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                     updateStatus();
                     logDiagnosticEvent(null, "APP_USER_SERVICE_CONNECTED",
                             "Shizuku UserService binder connected; component=" + componentName);
-                    ensureLegacyHistoryMigrated();
+                    if (screenshotPending) {
+                        screenshotPending = false;
+                        runScreenshot();
+                    }
                     onRefreshReports();
                 }
 
@@ -155,14 +155,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        try {
-            // Read-only source for the one-time migration to Shizuku storage.
-            legacyReportStore = new CaptureReportStore(this);
-        } catch (Exception e) {
-            android.util.Log.e(
-                    "ScreenshotTest", "Legacy report store unavailable", e);
-        }
-
         Shizuku.addRequestPermissionResultListener(
                 permissionResultListener
         );
@@ -356,10 +348,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         }
 
         if (screenshotUserService != null || userServiceBinding) {
-            if (screenshotUserService != null) {
-                ensureLegacyHistoryMigrated();
-            }
-
             if (Settings.canDrawOverlays(this)) {
                 startFloatingOverlayService();
             }
@@ -401,81 +389,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         );
     }
 
-
-    /*
-     * The app-private store is now read-only. Its old records are
-     * transferred once to the shell-owned shared-storage store.
-     *
-     * The service writes a completion marker, so this remains safe
-     * across app restarts and service reconnections.
-     */
-    private void ensureLegacyHistoryMigrated() {
-        if (screenshotUserService == null) {
-            return;
-        }
-
-        if (legacyMigrationComplete) {
-            if (screenshotPending) {
-                screenshotPending = false;
-                runScreenshot();
-            }
-            return;
-        }
-
-        if (legacyMigrationInProgress) {
-            return;
-        }
-
-        legacyMigrationInProgress = true;
-
-        final IScreenshotUserService service = screenshotUserService;
-
-        new Thread(() -> {
-            String result;
-
-            try {
-                JSONArray reports = new JSONArray();
-
-                if (legacyReportStore != null) {
-                    for (JSONObject report : legacyReportStore.listReports()) {
-                        reports.put(report);
-                    }
-                }
-
-                String events = legacyReportStore == null
-                        ? ""
-                        : legacyReportStore.readAllDiagnosticEvents();
-
-                result = service.importLegacyHistory(
-                        reports.toString(), events);
-
-            } catch (Exception e) {
-                result = "LEGACY_IMPORT_FAILED\n"
-                        + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
-            }
-
-            final String finalResult = result;
-
-            mainHandler.post(() -> {
-                legacyMigrationInProgress = false;
-
-                legacyMigrationComplete =
-                        finalResult != null
-                                && finalResult.startsWith("LEGACY_IMPORT_SUCCESS");
-
-                if (!legacyMigrationComplete) {
-                    android.util.Log.e(
-                            "ScreenshotTest",
-                            "Legacy history migration failed: " + finalResult);
-                }
-
-                if (screenshotPending && screenshotUserService != null) {
-                    screenshotPending = false;
-                    runScreenshot();
-                }
-            });
-        }).start();
-    }
 
     private void beginCaptureTiming() {
         activeCaptureId = UUID.randomUUID().toString();
@@ -607,8 +520,8 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         setCaptureMessage("Screenshot: capturing...", true);
 
         if (screenshotUserService != null) {
-            ensureLegacyHistoryMigrated();
-        } else {
+            runScreenshot();
+        } else if (!userServiceBinding) {
             startUserService();
         }
     }
