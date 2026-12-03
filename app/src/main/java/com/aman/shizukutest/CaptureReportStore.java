@@ -842,7 +842,8 @@ public final class CaptureReportStore {
         if (value.contains("WARNING") || value.contains("FALLBACK")
                 || value.contains("INTERRUPT") || value.contains("DISCONNECT")
                 || value.contains("DEGRADED") || value.contains("RETRY")
-                || value.contains("REBOUND")) return "WARNING";
+                || value.contains("REBOUND") || value.contains("CONNECTION_LOST")
+                || value.contains("BINDER_DIED") || value.contains("INVALIDATED")) return "WARNING";
         return "INFO";
     }
 
@@ -850,9 +851,9 @@ public final class CaptureReportStore {
         String value = event.toUpperCase(Locale.US);
         if (value.contains("USER_SERVICE") || value.contains("SHIZUKU")
                 || value.contains("BINDER")) return "SERVICE_CONNECTION";
+        if (value.contains("OVERLAY") || value.contains("TIMER")) return "AUTOMATION";
         if (value.contains("CAPTURE") || value.contains("SCREENCAP")
                 || value.contains("PNG_ENCODING")) return "CAPTURE";
-        if (value.contains("OVERLAY") || value.contains("TIMER")) return "AUTOMATION";
         if (value.contains("DIAGNOSTIC")) return "DIAGNOSTICS";
         if (value.contains("REPORT") || value.contains("EXPORT")
                 || value.contains("STORAGE")) return "REPORT_STORAGE";
