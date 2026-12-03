@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
 
 public final class CaptureReportStore {
 
-    private static final int REPORT_SCHEMA_VERSION = 6;
+    private static final int REPORT_SCHEMA_VERSION = 7;
     private static final int MAX_REPORT_FILE_BYTES = 2 * 1024 * 1024;
     private static final Pattern NUMBER_PATTERN = Pattern.compile("-?[0-9]+(?:\\.[0-9]+)?");
 
@@ -293,7 +293,6 @@ public final class CaptureReportStore {
         if (captureId == null || !captureId.matches("[a-fA-F0-9-]{36}")) {
             throw new IllegalArgumentException("Invalid capture ID");
         }
-
         String normalizedStatus = normalizeStatus(status);
         String sourceValue = normalizeSource(source);
         File destination = new File(reportsDirectory, "capture_" + captureId + ".json");
@@ -301,76 +300,107 @@ public final class CaptureReportStore {
             throw new IOException("Capture report already exists: " + captureId);
         }
 
-        String safeReportText = reportText == null ? "" : reportText;
+        String text = reportText == null ? "" : reportText;
         File pending = new File(reportsDirectory, "pending_" + captureId + ".json");
         JSONObject pendingRecord = readOptionalJson(pending);
         boolean timerTriggered = "Assistant Timer".equals(sourceValue);
         int timerDurationSeconds = timerTriggered
-                ? pendingRecord != null
-                    ? pendingRecord.optInt("timerDurationSeconds", extractReportInt(
-                            safeReportText, "Configured timer duration: "))
-                    : extractReportInt(safeReportText, "Configured timer duration: ")
+                ? (pendingRecord == null
+                    ? extractReportInt(text, "Configured timer duration: ")
+                    : pendingRecord.optInt("timerDurationSeconds",
+                        extractReportInt(text, "Configured timer duration: ")))
                 : 0;
         long timerElapsedMillis = timerTriggered
-                ? pendingRecord != null
-                    ? pendingRecord.optLong("timerElapsedMillis", extractReportLong(
-                            safeReportText, "Timer elapsed before capture: "))
-                    : extractReportLong(safeReportText, "Timer elapsed before capture: ")
+                ? (pendingRecord == null
+                    ? extractReportLong(text, "Timer elapsed before capture: ")
+                    : pendingRecord.optLong("timerElapsedMillis",
+                        extractReportLong(text, "Timer elapsed before capture: ")))
                 : 0L;
 
-        JSONObject object = new JSONObject();
-        object.put("schemaVersion", REPORT_SCHEMA_VERSION);
-        object.put("captureId", captureId);
-        object.put("createdAtMillis", createdAtMillis);
-        object.put("createdAtIso", formatIsoTimestamp(createdAtMillis));
-        long savedAtMillis = System.currentTimeMillis();
-        object.put("savedAtMillis", savedAtMillis);
-        object.put("savedAtIso", formatIsoTimestamp(savedAtMillis));
-        object.put("status", normalizedStatus);
-        object.put("source", sourceValue);
+        JSONObject parsed = extractMetrics(text, compressionLevel);
+        JSONObject report = new JSONObject();
+        report.put("format", "screenshot-capture-report");
+        report.put("schemaVersion", REPORT_SCHEMA_VERSION);
+        report.put("captureId", captureId);
+        report.put("createdAtMillis", createdAtMillis);
+        report.put("savedAtMillis", System.currentTimeMillis());
+        report.put("status", normalizedStatus);
+        report.put("source", sourceValue);
+
+        String resolvedPath = resolveScreenshotPath(screenshotPath, text);
+        JSONObject category = new JSONObject();
         String savedCategoryId = categoryId == null || categoryId.isEmpty()
-                ? (pendingRecord == null ? "" : pendingRecord.optString("categoryId", "")) : categoryId;
+                ? (pendingRecord == null ? "" : pendingRecord.optString("categoryId", ""))
+                : categoryId;
         String savedCategoryName = categoryName == null || categoryName.isEmpty()
-                ? (pendingRecord == null ? "Uncategorized" : pendingRecord.optString("categoryName", "Uncategorized")) : categoryName;
+                ? (pendingRecord == null ? "Default" : pendingRecord.optString("categoryName", "Default"))
+                : categoryName;
         String savedCategoryPath = categoryPath == null || categoryPath.isEmpty()
-                ? (pendingRecord == null ? "" : pendingRecord.optString("categoryPath", "")) : categoryPath;
-        object.put("categoryId", savedCategoryId);
-        object.put("categoryName", savedCategoryName);
-        object.put("categoryPath", savedCategoryPath);
-        String resolvedScreenshotPath = resolveScreenshotPath(screenshotPath, safeReportText);
-        if (resolvedScreenshotPath != null) {
-            object.put("screenshotPath", resolvedScreenshotPath);
-            addScreenshotMetadata(object, resolvedScreenshotPath);
-        } else {
-            object.put("screenshotExists", false);
+                ? (pendingRecord == null ? "" : pendingRecord.optString("categoryPath", ""))
+                : categoryPath;
+        category.put("id", savedCategoryId);
+        category.put("name", savedCategoryName);
+        if (resolvedPath == null && !savedCategoryPath.isEmpty()) category.put("path", savedCategoryPath);
+        report.put("category", category);
+
+        JSONObject screenshot = new JSONObject();
+        if (resolvedPath != null) {
+            File file = new File(resolvedPath);
+            screenshot.put("path", resolvedPath);
         }
-        object.put("compressionLevel", compressionLevel);
-        object.put("cpuCores", Runtime.getRuntime().availableProcessors());
-        object.put("heapUsedBytes", Runtime.getRuntime().totalMemory()
-                - Runtime.getRuntime().freeMemory());
-        object.put("heapMaxBytes", Runtime.getRuntime().maxMemory());
-        object.put("timerTriggered", timerTriggered);
-        if (timerTriggered && timerDurationSeconds >= 1) {
-            object.put("timerDurationSeconds", timerDurationSeconds);
+        report.put("screenshot", screenshot);
+
+        JSONObject image = new JSONObject();
+        image.put("format", "PNG");
+        image.put("compressionLevel", compressionLevel);
+        copyIfPresent(parsed, image, "screenWidth", "width");
+        copyIfPresent(parsed, image, "screenHeight", "height");
+        copyIfPresent(parsed, image, "screencapPixelFormat", "pixelFormat");
+        copyIfPresent(parsed, image, "rawRgbaBytes", "rawPixelBytes");
+        copyIfPresent(parsed, image, "pngBytes", "encodedBytes");
+        report.put("imageEncoding", image);
+
+        JSONObject timings = new JSONObject();
+        String[] timingKeys = new String[] {
+                "capturePreparationDurationMs", "rawCaptureDurationMs",
+                "pngEncodingDurationMs", "userServiceCallTotalMs",
+                "floatingCaptureDurationMs", "buttonToScheduleMs",
+                "buttonToBindMs", "buttonToUserServiceConnectedMs",
+                "userServiceConnectedToIpcCallMs", "ipcCallToUserServiceReturnMs",
+                "buttonToCaptureReturnMs", "returnToUiUpdateMs", "buttonToUiResultMs"
+        };
+        for (String key : timingKeys) copyIfPresent(parsed, timings, key, key);
+        if (timings.length() > 0) report.put("timingsMs", timings);
+
+        JSONObject foreground = new JSONObject();
+        copyIfPresent(parsed, foreground, "packageName", "packageName");
+        copyIfPresent(parsed, foreground, "activityName", "activityName");
+        if (foreground.length() > 0) report.put("foreground", foreground);
+
+        JSONObject metadata = new JSONObject();
+        String xmpDuration = extractReportValue(text, "XMP_DURATION_NANOS=");
+        if (xmpDuration != null) {
+            try { metadata.put("writeDurationNanos", Long.parseLong(xmpDuration)); }
+            catch (NumberFormatException ignored) { }
         }
-        if (timerTriggered && timerElapsedMillis >= 0L) {
-            object.put("timerElapsedMillis", timerElapsedMillis);
+        String verification = extractReportValue(text, "XMP_VERIFICATION_STATUS=");
+        if (verification != null) metadata.put("verificationStatus", verification);
+        if (metadata.length() > 0) {
+            metadata.put("format", "XMP");
+            report.put("metadata", metadata);
         }
-        JSONObject metrics = extractMetrics(safeReportText, compressionLevel);
-        if (resolvedScreenshotPath != null) {
-            File screenshotFile = new File(resolvedScreenshotPath);
-            if (screenshotFile.isFile()) {
-                metrics.put("screenshotSizeBytes", screenshotFile.length());
-                metrics.put("screenshotSizeKb", screenshotFile.length() / 1024.0);
-                metrics.put("screenshotSizeMb", screenshotFile.length() / (1024.0 * 1024.0));
+
+        if (timerTriggered) {
+            JSONObject timer = new JSONObject();
+            if (timerDurationSeconds >= 1 && timerDurationSeconds <= 999) {
+                timer.put("durationSeconds", timerDurationSeconds);
             }
+            if (timerElapsedMillis >= 0L) timer.put("elapsedBeforeCaptureMillis", timerElapsedMillis);
+            report.put("timer", timer);
         }
-        object.put("metrics", metrics);
-        object.put("reportData", extractReportData(
-                appendScreenshotFileDetails(safeReportText, resolvedScreenshotPath)));
 
         File temporary = new File(reportsDirectory, ".tmp-" + UUID.randomUUID() + ".json");
-        byte[] data = object.toString(2).getBytes(StandardCharsets.UTF_8);
+        byte[] data = report.toString(2).getBytes(StandardCharsets.UTF_8);
         if (data.length > MAX_REPORT_FILE_BYTES) {
             throw new IOException("Report exceeds the supported 2 MB size limit");
         }
@@ -382,12 +412,17 @@ public final class CaptureReportStore {
             if (!temporary.renameTo(destination)) {
                 throw new IOException("Could not finalize report file");
             }
-            if (pending.exists() && !pending.delete()) {
-                // The completed report is authoritative; recovery removes stale pending data.
-            }
+            if (pending.exists()) pending.delete();
         } catch (Exception e) {
             temporary.delete();
             throw e;
+        }
+    }
+
+    private static void copyIfPresent(JSONObject source, JSONObject destination,
+            String sourceKey, String destinationKey) throws Exception {
+        if (source != null && source.has(sourceKey) && !source.isNull(sourceKey)) {
+            destination.put(destinationKey, source.get(sourceKey));
         }
     }
 
@@ -418,48 +453,27 @@ public final class CaptureReportStore {
         return firstUsable;
     }
 
-    private static void addScreenshotMetadata(JSONObject report, String path)
-            throws Exception {
-        if (path == null || path.trim().isEmpty()) return;
-        File file = new File(path);
-        report.put("screenshotName", file.getName());
-        report.put("screenshotMimeType", "image/png");
-        report.put("screenshotExists", file.isFile());
-        if (file.isFile()) {
-            long bytes = file.length();
-            report.put("screenshotSizeBytes", bytes);
-            report.put("screenshotSizeKb", bytes / 1024.0);
-            report.put("screenshotSizeMb", bytes / (1024.0 * 1024.0));
-            report.put("screenshotSizeFormatted", formatFileSize(bytes));
-            report.put("screenshotLastModifiedMillis", file.lastModified());
-        } else {
-            report.remove("screenshotSizeBytes");
-            report.remove("screenshotSizeKb");
-            report.remove("screenshotSizeMb");
-            report.remove("screenshotSizeFormatted");
-            report.remove("screenshotLastModifiedMillis");
-        }
+    private static String normalizeSource(String source) {
+        if (source == null || source.trim().isEmpty()) return "Unknown";
+        String value = source.trim();
+        if ("null".equalsIgnoreCase(value)) return "Unknown";
+        if ("Main Activity".equalsIgnoreCase(value)) return "Main Activity";
+        if ("Floating Overlay".equalsIgnoreCase(value)) return "Floating Overlay";
+        if ("Assistant Timer".equalsIgnoreCase(value)) return "Assistant Timer";
+        if ("Legacy".equalsIgnoreCase(value)) return "Legacy";
+        return value;
     }
 
-    private static String appendScreenshotFileDetails(String reportText, String path) {
-        String text = reportText == null ? "" : reportText;
-        if (path == null || path.trim().isEmpty()) return text;
-        File file = new File(path);
-        StringBuilder details = new StringBuilder();
-        details.append("\n\nSCREENSHOT FILE DETAILS\n");
-        details.append("File name: ").append(file.getName()).append('\n');
-        details.append("File path: ").append(path).append('\n');
-        details.append("File exists: ").append(file.isFile()).append('\n');
-        if (file.isFile()) {
-            details.append("File size: ").append(file.length()).append(" bytes (")
-                    .append(formatFileSize(file.length())).append(")\n");
-            details.append("Last modified: ")
-                    .append(formatIsoTimestamp(file.lastModified())).append('\n');
-        } else {
-            details.append("File size: unavailable (file not found)\n");
+
+    private static String normalizeStatus(String status) {
+        String value = status == null ? "UNKNOWN" : status.trim().toUpperCase(Locale.US);
+        if (!"SUCCESS".equals(value) && !"FAILED".equals(value)
+                && !"INTERRUPTED".equals(value) && !"UNKNOWN".equals(value)) {
+            return "UNKNOWN";
         }
-        return text + details.toString();
+        return value;
     }
+
 
     private static String formatFileSize(long bytes) {
         if (bytes < 1024L) return bytes + " B";
@@ -473,30 +487,11 @@ public final class CaptureReportStore {
                 bytes / (1024.0 * 1024.0 * 1024.0));
     }
 
-    private static String normalizeSource(String source) {
-        if (source == null || source.trim().isEmpty()) return "Unknown";
-        String value = source.trim();
-        if ("null".equalsIgnoreCase(value)) return "Unknown";
-        if ("Main Activity".equalsIgnoreCase(value)) return "Main Activity";
-        if ("Floating Overlay".equalsIgnoreCase(value)) return "Floating Overlay";
-        if ("Assistant Timer".equalsIgnoreCase(value)) return "Assistant Timer";
-        if ("Legacy".equalsIgnoreCase(value)) return "Legacy";
-        return value;
-    }
-
-    private static String normalizeStatus(String status) {
-        String value = status == null ? "UNKNOWN" : status.trim().toUpperCase(Locale.US);
-        if (!"SUCCESS".equals(value) && !"FAILED".equals(value)
-                && !"INTERRUPTED".equals(value) && !"UNKNOWN".equals(value)) {
-            return "UNKNOWN";
-        }
-        return value;
-    }
-
     private static String formatIsoTimestamp(long timestampMillis) {
         return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US)
                 .format(new Date(timestampMillis));
     }
+
 
     private static JSONObject readOptionalJson(File file) {
         if (file == null || !file.isFile() || file.length() > MAX_REPORT_FILE_BYTES) {
@@ -615,37 +610,6 @@ public final class CaptureReportStore {
         return metrics;
     }
 
-    private static JSONObject extractReportData(String reportText) throws Exception {
-        JSONObject data = new JSONObject();
-        if (reportText == null) return data;
-        for (String line : reportText.split("\\r?\\n")) {
-            String value = line.trim();
-            if (value.isEmpty() || value.matches("[-=]{3,}")) continue;
-            int separator = value.indexOf(": ");
-            if (separator <= 0) separator = value.indexOf('=');
-            if (separator <= 0) continue;
-            String key = value.substring(0, separator).trim();
-            String raw = value.substring(separator + (value.charAt(separator) == '=' ? 1 : 2)).trim();
-            if (key.isEmpty() || raw.isEmpty()) continue;
-            String normalized = key.toLowerCase(Locale.US);
-            if (normalized.equals("device") || normalized.equals("android")
-                    || normalized.contains("abi")) continue;
-            if (data.has(key)) continue;
-            if ("true".equalsIgnoreCase(raw) || "false".equalsIgnoreCase(raw)) {
-                data.put(key, Boolean.parseBoolean(raw));
-            } else {
-                try {
-                    if (raw.matches("-?[0-9]+")) data.put(key, Long.parseLong(raw));
-                    else if (raw.matches("-?[0-9]+\\.[0-9]+")) data.put(key, Double.parseDouble(raw));
-                    else data.put(key, raw);
-                } catch (NumberFormatException ignored) {
-                    data.put(key, raw);
-                }
-            }
-        }
-        return data;
-    }
-
     private static void putMetric(JSONObject object, String key, double value)
             throws Exception {
         if (value >= 0.0 && !Double.isNaN(value) && !Double.isInfinite(value)) {
@@ -683,16 +647,16 @@ public final class CaptureReportStore {
                         offset += count;
                     }
                 }
-                JSONObject report = new JSONObject(new String(data, StandardCharsets.UTF_8));
-                normalizeLegacyReportInMemory(report);
-                // Strip obsolete device metadata from the in-memory view only.
-                // Existing report files are never rewritten or migrated for this.
-                report.remove("deviceManufacturer");
-                report.remove("deviceModel");
-                report.remove("androidRelease");
-                report.remove("sdkInt");
-                report.remove("primaryAbi");
-                report.remove("deviceBuild");
+                String rawJson = new String(data, StandardCharsets.UTF_8);
+                JSONObject report = new JSONObject(rawJson);
+                int fileSchema = report.optInt("schemaVersion", 0);
+                String formatStatus = fileSchema == REPORT_SCHEMA_VERSION
+                        && "screenshot-capture-report".equals(report.optString("format"))
+                        ? "CURRENT"
+                        : (fileSchema > REPORT_SCHEMA_VERSION ? "UNSUPPORTED" : "OLD");
+                report.put("__rawJson", rawJson);
+                report.put("__formatStatus", formatStatus);
+                if ("CURRENT".equals(formatStatus)) addCurrentReportDisplayFields(report);
                 reports.add(report);
             } catch (Exception ignored) {
                 damagedRecords++;
@@ -723,86 +687,62 @@ public final class CaptureReportStore {
         return reports;
     }
 
-    private static void normalizeLegacyReportInMemory(JSONObject report)
-            throws Exception {
-        if (!report.has("schemaVersion")) report.put("schemaVersion", 1);
-        String source = normalizeSource(!report.has("source") || report.isNull("source")
-                ? "Legacy" : report.optString("source", "Legacy"));
-        report.put("source", source);
-        String legacyCategoryId = report.optString("categoryId", "");
-        if (!report.has("categoryId") || report.isNull("categoryId")
-                || "null".equalsIgnoreCase(legacyCategoryId.trim())) report.put("categoryId", "");
-        String legacyCategoryName = report.optString("categoryName", "");
-        if (!report.has("categoryName") || report.isNull("categoryName")
-                || legacyCategoryName.trim().isEmpty()
-                || "null".equalsIgnoreCase(legacyCategoryName.trim())) {
-            report.put("categoryName", "Uncategorized");
-        }
-        String legacyCategoryPath = report.optString("categoryPath", "");
-        if (!report.has("categoryPath") || report.isNull("categoryPath")
-                || "null".equalsIgnoreCase(legacyCategoryPath.trim())) report.put("categoryPath", "");
-        report.put("status", normalizeStatus(report.optString("status", "UNKNOWN")));
-        String oldScreenshotPath = report.optString("screenshotPath", "");
-        if (report.isNull("screenshotPath") || oldScreenshotPath.trim().isEmpty()
-                || "null".equalsIgnoreCase(oldScreenshotPath.trim())) {
-            report.remove("screenshotPath");
-            report.put("screenshotExists", false);
-        }
-
-        boolean timerTriggered = "Assistant Timer".equals(source);
-        report.put("timerTriggered", timerTriggered);
-        if (timerTriggered) {
-            if (!report.has("timerDurationSeconds") || report.isNull("timerDurationSeconds")) {
-                int duration = extractReportInt(report.optString("reportText", ""),
-                        "Configured timer duration: ");
-                if (duration >= 1 && duration <= 999) report.put("timerDurationSeconds", duration);
-                else report.remove("timerDurationSeconds");
+    private static void addCurrentReportDisplayFields(JSONObject report) throws Exception {
+        JSONObject category = report.optJSONObject("category");
+        JSONObject screenshot = report.optJSONObject("screenshot");
+        JSONObject image = report.optJSONObject("imageEncoding");
+        JSONObject timings = report.optJSONObject("timingsMs");
+        JSONObject foreground = report.optJSONObject("foreground");
+        if (category != null) {
+            report.put("categoryId", category.optString("id", ""));
+            report.put("categoryName", category.optString("name", "Default"));
+            String categoryPath = category.optString("path", "");
+            if (categoryPath.isEmpty()) {
+                JSONObject screenshotForPath = report.optJSONObject("screenshot");
+                String screenshotPath = screenshotForPath == null ? "" : screenshotForPath.optString("path", "");
+                if (!screenshotPath.isEmpty()) {
+                    File screenshotFile = new File(screenshotPath);
+                    categoryPath = screenshotFile.getParent() == null ? "" : screenshotFile.getParent();
+                }
             }
-            if (!report.has("timerElapsedMillis") || report.isNull("timerElapsedMillis")) {
-                long elapsed = extractReportLong(report.optString("reportText", ""),
-                        "Timer elapsed before capture: ");
-                if (elapsed >= 0L) report.put("timerElapsedMillis", elapsed);
-                else report.remove("timerElapsedMillis");
+            report.put("categoryPath", categoryPath);
+        }
+        if (screenshot != null) {
+            String path = screenshot.optString("path", "");
+            report.put("screenshotPath", path);
+            if (!path.isEmpty()) {
+                File file = new File(path);
+                report.put("screenshotName", file.getName());
+                report.put("screenshotMimeType", "image/png");
+                report.put("screenshotExists", file.isFile());
+                if (file.isFile()) {
+                    long bytes = file.length();
+                    report.put("screenshotSizeBytes", bytes);
+                    report.put("screenshotSizeFormatted", formatFileSize(bytes));
+                    report.put("categoryPath", file.getParent() == null ? "" : file.getParent());
+                }
             }
-        } else {
-            report.put("timerDurationSeconds", 0);
-            report.put("timerElapsedMillis", 0L);
         }
-
-        long createdAt = report.optLong("createdAtMillis", 0L);
-        if (!report.has("createdAtIso") || report.isNull("createdAtIso")
-                || "null".equalsIgnoreCase(report.optString("createdAtIso", "").trim())) {
-            report.put("createdAtIso", formatIsoTimestamp(createdAt));
-        }
-        if (!report.has("savedAtMillis") || report.isNull("savedAtMillis")) {
-            report.put("savedAtMillis", createdAt);
-        }
-        if (!report.has("savedAtIso") || report.isNull("savedAtIso")
-                || "null".equalsIgnoreCase(report.optString("savedAtIso", "").trim())) {
-            report.put("savedAtIso", formatIsoTimestamp(report.optLong("savedAtMillis", createdAt)));
-        }
-        if (!report.has("compressionLevel") || report.isNull("compressionLevel")) {
-            report.put("compressionLevel", 1);
-        }
-        if (!report.has("metrics") || report.optJSONObject("metrics") == null) {
-            report.put("metrics", extractMetrics(
-                    report.optString("reportText", ""),
-                    report.optInt("compressionLevel", 1)));
-        }
-        String legacyReportText = report.optString("reportText", "");
-        if (report.optJSONObject("reportData") == null) {
-            report.put("reportData", extractReportData(legacyReportText));
-        }
-        // Legacy text is consumed only to reconstruct structured fields in memory.
-        // The source JSON file is not rewritten.
-        report.remove("reportText");
-        String legacyPath = report.optString("screenshotPath", "");
-        if (report.isNull("screenshotName")
-                || "null".equalsIgnoreCase(report.optString("screenshotName", "").trim())) {
-            report.remove("screenshotName");
-        }
-        if (!legacyPath.trim().isEmpty() && !"null".equalsIgnoreCase(legacyPath)) {
-            addScreenshotMetadata(report, legacyPath);
+        if (image != null) {
+            report.put("compressionLevel", image.optInt("compressionLevel", 1));
+            JSONObject metrics = new JSONObject();
+            copyIfPresent(image, metrics, "width", "screenWidth");
+            copyIfPresent(image, metrics, "height", "screenHeight");
+            copyIfPresent(image, metrics, "pixelFormat", "screencapPixelFormat");
+            copyIfPresent(image, metrics, "rawPixelBytes", "rawRgbaBytes");
+            copyIfPresent(image, metrics, "encodedBytes", "pngBytes");
+            if (timings != null) {
+                JSONArray names = timings.names();
+                if (names != null) for (int i = 0; i < names.length(); i++) {
+                    String key = names.getString(i);
+                    metrics.put(key, timings.get(key));
+                }
+            }
+            if (foreground != null) {
+                copyIfPresent(foreground, metrics, "packageName", "packageName");
+                copyIfPresent(foreground, metrics, "activityName", "activityName");
+            }
+            report.put("metrics", metrics);
         }
     }
 
@@ -849,24 +789,20 @@ public final class CaptureReportStore {
 
         String eventName = event == null || event.trim().isEmpty()
                 ? "UNKNOWN_EVENT" : event.trim();
-        String severity = inferEventSeverity(eventName);
-        String category = inferEventCategory(eventName);
         long now = System.currentTimeMillis();
-
         JSONObject object = new JSONObject();
-        object.put("schemaVersion", 4);
+        object.put("format", "screenshot-diagnostic-event");
+        object.put("schemaVersion", 5);
         object.put("eventId", UUID.randomUUID().toString());
         object.put("timestampMillis", now);
-        object.put("timestampIso", formatIsoTimestamp(now));
         object.put("elapsedRealtimeMillis", SystemClock.elapsedRealtime());
+        if (captureId != null && !captureId.trim().isEmpty()) object.put("captureId", captureId);
+        object.put("severity", inferEventSeverity(eventName));
+        object.put("category", inferEventCategory(eventName));
+        object.put("event", eventName);
         object.put("processId", android.os.Process.myPid());
         object.put("threadName", Thread.currentThread().getName());
-        if (captureId != null && !captureId.trim().isEmpty()) {
-            object.put("captureId", captureId);
-        }
-        object.put("severity", severity);
-        object.put("category", category);
-        object.put("event", eventName);
+
         String safeDetails = details == null ? "" : details.trim();
         JSONObject structuredDetails = new JSONObject();
         if (safeDetails.startsWith("{")) {
@@ -881,8 +817,19 @@ public final class CaptureReportStore {
                 if (separator > 0 && separator < part.length() - 1) {
                     String key = part.substring(0, separator).trim();
                     String value = part.substring(separator + 1).trim();
-                    if (!key.isEmpty() && !value.isEmpty()) {
-                        try { structuredDetails.put(key, value); } catch (Exception ignored) { }
+                    if (key.isEmpty() || value.isEmpty()) continue;
+                    try {
+                        if ("true".equalsIgnoreCase(value) || "false".equalsIgnoreCase(value)) {
+                            structuredDetails.put(key, Boolean.parseBoolean(value));
+                        } else if (value.matches("-?[0-9]+")) {
+                            structuredDetails.put(key, Long.parseLong(value));
+                        } else if (value.matches("-?[0-9]+\\.[0-9]+")) {
+                            structuredDetails.put(key, Double.parseDouble(value));
+                        } else {
+                            structuredDetails.put(key, value);
+                        }
+                    } catch (Exception ignored) {
+                        structuredDetails.put(key, value);
                     }
                 }
             }
@@ -890,14 +837,7 @@ public final class CaptureReportStore {
                 structuredDetails.put("message", safeDetails);
             }
         }
-        object.put("detailsJson", structuredDetails);
-        object.put("timeZone", java.util.TimeZone.getDefault().getID());
-        object.put("processUptimeMillis", SystemClock.elapsedRealtime());
-        object.put("availableProcessors", Runtime.getRuntime().availableProcessors());
-        object.put("heapUsedBytes", Runtime.getRuntime().totalMemory()
-                - Runtime.getRuntime().freeMemory());
-        object.put("heapMaxBytes", Runtime.getRuntime().maxMemory());
-        object.put("threadPriority", Thread.currentThread().getPriority());
+        if (structuredDetails.length() > 0) object.put("details", structuredDetails);
 
         if (diagnosticEventsFile.isFile()
                 && diagnosticEventsFile.length() >= MAX_DIAGNOSTIC_FILE_BYTES) {
@@ -907,7 +847,6 @@ public final class CaptureReportStore {
                 throw new IOException("Could not rotate diagnostic event history");
             }
         }
-
         byte[] data = (object.toString() + "\n").getBytes(StandardCharsets.UTF_8);
         try (FileOutputStream output = new FileOutputStream(diagnosticEventsFile, true)) {
             output.write(data);
@@ -957,6 +896,7 @@ public final class CaptureReportStore {
 
     public synchronized String buildAllLogsJson() throws Exception {
         JSONArray events = new JSONArray();
+        JSONArray unparsedLines = new JSONArray();
         File[] sources = getDiagnosticEventFiles();
         for (File source : sources) {
             if (!source.isFile()) continue;
@@ -966,37 +906,20 @@ public final class CaptureReportStore {
                 while ((line = reader.readLine()) != null) {
                     try {
                         JSONObject event = new JSONObject(line);
-                        event.remove("androidRelease");
-                        event.remove("sdkInt");
-                        event.remove("manufacturer");
-                        event.remove("deviceModel");
-                        event.remove("device");
-                        event.remove("brand");
-                        event.remove("androidBuildDisplay");
-                        event.remove("abi");
-                        String legacyDetails = event.optString("details", "");
-                        if (event.optJSONObject("detailsJson") == null && !legacyDetails.isEmpty()) {
-                            JSONObject structuredDetails = new JSONObject();
-                            structuredDetails.put("message", legacyDetails);
-                            event.put("detailsJson", structuredDetails);
-                        }
-                        event.remove("details");
                         events.put(event);
                     } catch (Exception ignored) {
-                        // Invalid legacy lines are skipped in the structured archive.
+                        unparsedLines.put(line);
                     }
                 }
             }
         }
         JSONObject archive = new JSONObject();
         long exportedAt = System.currentTimeMillis();
-        archive.put("schemaVersion", REPORT_SCHEMA_VERSION);
+        archive.put("format", "screenshot-diagnostics-archive");
+        archive.put("schemaVersion", 1);
         archive.put("exportedAtMillis", exportedAt);
-        archive.put("exportedAtIso", formatIsoTimestamp(exportedAt));
-        archive.put("diagnosticEventCount", events.length());
         archive.put("diagnosticEvents", events);
-        archive.put("captureReports", new JSONObject(buildAllReportsJson())
-                .optJSONArray("reports"));
+        archive.put("unparsedLines", unparsedLines);
         return archive.toString(2);
     }
 
@@ -1007,7 +930,7 @@ public final class CaptureReportStore {
         StringBuilder output = new StringBuilder();
         output.append("DIAGNOSTIC EVENT HISTORY\n");
         output.append("All rotated segments are retained and included below.\n");
-        output.append("CPUs: ").append(Runtime.getRuntime().availableProcessors()).append('\n');
+
         output.append("========================\n");
         File[] sources = getDiagnosticEventFiles();
         for (File source : sources) {
@@ -1018,8 +941,7 @@ public final class CaptureReportStore {
                 while ((line = reader.readLine()) != null) {
                     try {
                         JSONObject event = new JSONObject(line);
-                        output.append('[').append(event.optString("timestampIso",
-                                Long.toString(event.optLong("timestampMillis")))).append("] ")
+                        output.append('[').append(formatIsoTimestamp(event.optLong("timestampMillis"))).append("] ")
                                 .append(event.optString("severity", "INFO")).append(" / ")
                                 .append(event.optString("category", "SYSTEM")).append(" / ")
                                 .append(event.optString("event", "UNKNOWN")).append('\n');
@@ -1033,7 +955,12 @@ public final class CaptureReportStore {
                                     .append("; Thread: ").append(event.optString("threadName", "unknown"))
                                     .append('\n');
                         }
-                        JSONObject detailsJson = event.optJSONObject("detailsJson");
+                        JSONObject detailsJson = event.optJSONObject("details");
+                        if (detailsJson == null) detailsJson = event.optJSONObject("detailsJson");
+                        if (detailsJson == null && event.has("details") && !event.isNull("details")) {
+                            detailsJson = new JSONObject();
+                            detailsJson.put("message", event.optString("details"));
+                        }
                         if (detailsJson != null) {
                             output.append("  Structured data: ")
                                     .append(detailsJson.toString(2).replace("\n", "\n                    "))
@@ -1078,8 +1005,7 @@ public final class CaptureReportStore {
                         if ("ERROR".equals(eventSeverity)) errorEvents++;
                         else if ("WARNING".equals(eventSeverity)) warningEvents++;
                         else infoEvents++;
-                        block.append('[').append(event.optString("timestampIso",
-                                Long.toString(event.optLong("timestampMillis")))).append("] ")
+                        block.append('[').append(formatIsoTimestamp(event.optLong("timestampMillis"))).append("] ")
                                 .append(event.optString("severity", "INFO")).append(" / ")
                                 .append(event.optString("category", "SYSTEM")).append(" / ")
                                 .append(event.optString("event", "UNKNOWN")).append('\n');
@@ -1092,7 +1018,12 @@ public final class CaptureReportStore {
                                     .append("; Thread: ").append(event.optString("threadName", "unknown"))
                                     .append('\n');
                         }
-                        JSONObject detailsJson = event.optJSONObject("detailsJson");
+                        JSONObject detailsJson = event.optJSONObject("details");
+                        if (detailsJson == null) detailsJson = event.optJSONObject("detailsJson");
+                        if (detailsJson == null && event.has("details") && !event.isNull("details")) {
+                            detailsJson = new JSONObject();
+                            detailsJson.put("message", event.optString("details"));
+                        }
                         if (detailsJson != null) {
                             block.append("  Structured data: ").append(detailsJson.toString(2)).append('\n');
                         }
@@ -1126,40 +1057,31 @@ public final class CaptureReportStore {
     public synchronized String buildAllReportsJson() throws Exception {
         List<JSONObject> sourceReports = listReports();
         JSONArray reports = new JSONArray();
-        int successful = 0;
-        int failed = 0;
-        int interrupted = 0;
         for (JSONObject source : sourceReports) {
             JSONObject report = new JSONObject(source.toString());
-            // Keep legacy files untouched; omit obsolete device metadata from exports.
-            report.remove("deviceManufacturer");
-            report.remove("deviceModel");
-            report.remove("androidRelease");
-            report.remove("sdkInt");
-            report.remove("primaryAbi");
-            report.remove("deviceBuild");
-            report.remove("manufacturer");
-            report.remove("device");
-            report.remove("brand");
-            report.remove("androidBuildDisplay");
-            report.remove("abi");
-            String status = report.optString("status", "UNKNOWN");
-            if ("SUCCESS".equals(status)) successful++;
-            else if ("FAILED".equals(status)) failed++;
-            else if ("INTERRUPTED".equals(status)) interrupted++;
+            boolean currentFormat = "CURRENT".equals(report.optString("__formatStatus"));
+            report.remove("__rawJson");
+            report.remove("__formatStatus");
+            if (currentFormat) {
+                report.remove("categoryId");
+                report.remove("categoryName");
+                report.remove("categoryPath");
+                report.remove("screenshotPath");
+                report.remove("screenshotName");
+                report.remove("screenshotMimeType");
+                report.remove("screenshotExists");
+                report.remove("screenshotSizeBytes");
+                report.remove("screenshotSizeFormatted");
+                report.remove("compressionLevel");
+                report.remove("metrics");
+            }
             reports.put(report);
         }
         JSONObject archive = new JSONObject();
         long exportedAt = System.currentTimeMillis();
-        archive.put("schemaVersion", REPORT_SCHEMA_VERSION);
+        archive.put("format", "screenshot-report-archive");
+        archive.put("schemaVersion", 1);
         archive.put("exportedAtMillis", exportedAt);
-        archive.put("exportedAtIso", formatIsoTimestamp(exportedAt));
-        archive.put("totalReports", reports.length());
-        JSONObject counts = new JSONObject();
-        counts.put("successful", successful);
-        counts.put("failed", failed);
-        counts.put("interrupted", interrupted);
-        archive.put("statusCounts", counts);
         archive.put("reports", reports);
         return archive.toString(2);
     }
@@ -1167,117 +1089,52 @@ public final class CaptureReportStore {
     public synchronized String buildAllReportsLog() throws Exception {
         List<JSONObject> reports = listReports();
         StringBuilder output = new StringBuilder();
-        long exportedAt = System.currentTimeMillis();
-        output.append("SCREENSHOT APP — CAPTURE REPORT ARCHIVE\n");
-        output.append("Exported: ").append(formatIsoTimestamp(exportedAt)).append('\n');
-        output.append("Report schema: v4 (legacy records are normalized on read)\n");
-        output.append("Total reports: ").append(reports.size()).append('\n');
-        int successfulReports = 0;
-        int failedReports = 0;
-        int interruptedReports = 0;
-        for (JSONObject report : reports) {
-            String status = report.optString("status", "UNKNOWN");
-            if ("SUCCESS".equals(status)) successfulReports++;
-            else if ("FAILED".equals(status)) failedReports++;
-            else if ("INTERRUPTED".equals(status)) interruptedReports++;
-        }
-        output.append("Successful: ").append(successfulReports)
-                .append(" · Failed: ").append(failedReports)
-                .append(" · Interrupted: ").append(interruptedReports).append('\n');
-        output.append("==============================================\n\n");
-
+        output.append("SCREENSHOT CAPTURE REPORTS\n");
+        output.append("Total: ").append(reports.size()).append("\n");
+        output.append("Old-format records are included as their original JSON.\n\n");
         Collections.reverse(reports);
         for (JSONObject report : reports) {
-            output.append("CAPTURE ").append(report.optString("captureId")).append('\n');
-            output.append("Created: ").append(report.optString("createdAtIso",
-                    Long.toString(report.optLong("createdAtMillis")))).append('\n');
-            output.append("Saved: ").append(report.optString("savedAtIso",
-                    Long.toString(report.optLong("savedAtMillis")))).append('\n');
+            output.append("CAPTURE ").append(report.optString("captureId", "unknown")).append('\n');
+            if (!"CURRENT".equals(report.optString("__formatStatus"))) {
+                output.append("OLD FORMAT — original JSON\n");
+                output.append(report.optString("__rawJson", "{}")).append("\n");
+                output.append("----------------------------------------\n");
+                continue;
+            }
             output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\n');
+            output.append("Created: ").append(formatIsoTimestamp(report.optLong("createdAtMillis"))).append('\n');
             output.append("Source: ").append(report.optString("source", "Unknown")).append('\n');
-            if (report.has("heapUsedBytes") && !report.isNull("heapUsedBytes")) {
-                output.append("App heap: ").append(report.optLong("heapUsedBytes"))
-                        .append(" / ").append(report.optLong("heapMaxBytes")).append(" bytes\n");
+            JSONObject category = report.optJSONObject("category");
+            if (category != null) output.append("Category: ").append(category.optString("name", "Default")).append('\n');
+            JSONObject screenshot = report.optJSONObject("screenshot");
+            if (screenshot != null) {
+                output.append("Screenshot: ").append(screenshot.optString("path", "Unavailable")).append('\n');
+                if (screenshot.has("sizeBytes")) output.append("File size: ").append(screenshot.optLong("sizeBytes")).append(" bytes\n");
             }
-            output.append("Category: ").append(report.optString("categoryName", "Uncategorized")).append('\n');
-            output.append("Category path: ").append(report.optString("categoryPath", "")).append('\n');
-            output.append("Compression level: ").append(report.optInt("compressionLevel", 1)).append('\n');
-            output.append("Screenshot: ").append(report.isNull("screenshotPath")
-                    ? "Unavailable" : report.optString("screenshotPath")).append('\n');
-            output.append("Screenshot name: ").append(report.optString("screenshotName", "Unavailable")).append('\n');
-            output.append("Screenshot exists: ");
-            if (report.has("screenshotExists") && !report.isNull("screenshotExists")) {
-                output.append(report.optBoolean("screenshotExists"));
-            } else {
-                output.append("Unknown");
-            }
-            output.append('\n');
-            if (report.has("screenshotSizeBytes") && !report.isNull("screenshotSizeBytes")) {
-                long screenshotBytes = report.optLong("screenshotSizeBytes");
-                output.append("Screenshot size: ").append(screenshotBytes).append(" bytes (")
-                        .append(formatFileSize(screenshotBytes)).append(")\n");
-            }
-            output.append("Timer triggered: ").append(report.optBoolean("timerTriggered"))
-                    .append('\n');
-            if (report.optBoolean("timerTriggered")) {
-                output.append("Timer duration: ").append(report.isNull("timerDurationSeconds")
-                        ? "Unknown" : report.optString("timerDurationSeconds") + " s").append('\n');
-                output.append("Timer elapsed: ").append(report.isNull("timerElapsedMillis")
-                        ? "Unknown" : report.optString("timerElapsedMillis") + " ms").append('\n');
-            }
-            JSONObject metrics = report.optJSONObject("metrics");
-            if (metrics != null && metrics.length() > 0) {
-                output.append("Metrics: ").append(metrics.toString()).append('\n');
-            }
-            output.append("Report data: ").append(report.optJSONObject("reportData") == null
-                    ? "{}" : report.optJSONObject("reportData").toString()).append('\n');
-            output.append("==============================================\n\n");
+            JSONObject timings = report.optJSONObject("timingsMs");
+            if (timings != null) output.append("Timings (ms): ").append(timings.toString()).append('\n');
+            JSONObject image = report.optJSONObject("imageEncoding");
+            if (image != null) output.append("Image encoding: ").append(image.toString()).append('\n');
+            output.append("----------------------------------------\n");
         }
         return output.toString();
     }
-    public synchronized String readAllDiagnosticEvents()
-            throws IOException {
+
+    public synchronized String readAllDiagnosticEvents() throws IOException {
         if (getDiagnosticEventFiles().length == 0) {
             return "No diagnostic events have been recorded yet.\n";
         }
         StringBuilder output = new StringBuilder();
-        File[] sources = getDiagnosticEventFiles();
-        for (File source : sources) {
+        for (File source : getDiagnosticEventFiles()) {
             if (!source.isFile()) continue;
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                     new FileInputStream(source), StandardCharsets.UTF_8))) {
-                char[] buffer = new char[8192];
-                int count;
                 String line;
-                while ((line = reader.readLine()) != null) {
-                    try {
-                        JSONObject event = new JSONObject(line);
-                        event.remove("androidRelease");
-                        event.remove("sdkInt");
-                        event.remove("manufacturer");
-                        event.remove("deviceModel");
-                        event.remove("device");
-                        event.remove("brand");
-                        event.remove("androidBuildDisplay");
-                        event.remove("abi");
-                        String legacyDetails = event.optString("details", "");
-                        if (event.optJSONObject("detailsJson") == null && !legacyDetails.isEmpty()) {
-                            JSONObject structuredDetails = new JSONObject();
-                            structuredDetails.put("message", legacyDetails);
-                            event.put("detailsJson", structuredDetails);
-                        }
-                        event.remove("details");
-                        output.append(event.toString()).append('\n');
-                    } catch (Exception malformed) {
-                        // Preserve malformed legacy lines verbatim for diagnosis.
-                        output.append(line).append('\n');
-                    }
-                }
+                while ((line = reader.readLine()) != null) output.append(line).append('\n');
             }
         }
         return output.toString();
     }
-
 
     /*
      * Import the previous app-private history exactly once.
@@ -1320,15 +1177,20 @@ public final class CaptureReportStore {
                 continue;
             }
 
-            saveReport(
-                    id,
-                    object.optLong("createdAtMillis"),
-                    object.optString("status", "UNKNOWN"),
-                    object.isNull("screenshotPath")
-                            ? null : object.optString("screenshotPath"),
-                    object.optInt("compressionLevel", 1),
-                    object.optString("reportText", ""),
-                    object.optString("source", "Legacy"));
+            File temporary = new File(reportsDirectory, ".legacy-" + UUID.randomUUID() + ".tmp");
+            try {
+                byte[] originalRecord = object.optString("__rawJson", object.toString(2)).getBytes(StandardCharsets.UTF_8);
+                try (FileOutputStream output = new FileOutputStream(temporary)) {
+                    output.write(originalRecord);
+                    output.getFD().sync();
+                }
+                if (!temporary.renameTo(destination)) {
+                    throw new IOException("Could not preserve imported legacy report " + id);
+                }
+            } catch (Exception e) {
+                temporary.delete();
+                throw e;
+            }
 
             imported++;
         }

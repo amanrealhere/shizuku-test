@@ -64,7 +64,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     new CaptureReportStore(requested);
             try {
                 candidate.appendEvent(null, "REPORT_STORE_OPENED",
-                        "root=" + requested.getAbsolutePath() + "; reportSchema=3");
+                        "root=" + requested.getAbsolutePath() + "; reportSchema=7; diagnosticSchema=5");
             } catch (Exception ignored) {
                 // A diagnostic write must not block report-store initialization.
             }
@@ -152,14 +152,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                         categoryPath);
 
                 store.appendEvent(captureId, "CAPTURE_STARTED",
-                        "Capture attempt started; source=" + source
-                                + "; compressionLevel=" + compressionLevel
-                                + "; categoryId=" + categoryId
-                                + "; categoryName=" + categoryName
-                                + "; categoryPath=" + categoryPath
-                                + ("Assistant Timer".equals(source)
-                                ? "; timerDurationSeconds=" + timerDurationSeconds
-                                    + "; timerElapsedMillis=" + timerElapsedMillis : ""));
+                        "Capture attempt started");
 
             } catch (Exception journalException) {
                 journalWarning =
@@ -466,16 +459,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 successReport += nl + "REPORT_JOURNAL_WARNING=" + journalWarning;
             }
             appendDiagnosticEventQuietly(directory, captureId,
-                    "CAPTURE_PNG_ENCODING_SUCCEEDED", "fileName=" + pngFile.getName()
-                            + "; path=" + pngFile.getAbsolutePath()
-                            + "; width=" + frameWidth + "; height=" + frameHeight
-                            + "; pixelFormat=" + frameFormat
-                            + "; rawBytes=" + rawBytes + "; pngBytes=" + pngBytes
-                            + "; pngSize=" + pngSizeFormatted
-                            + "; rawToPngRatio=" + String.format(Locale.US, "%.3f", compressionRatio)
-                            + "; compressionLevel=" + compressionLevel
-                            + "; captureDurationMs=" + ((captureEnd - captureStart) / 1_000_000.0)
-                            + "; encodingDurationMs=" + ((encodeEnd - encodeStart) / 1_000_000.0));
+                    "CAPTURE_PNG_ENCODING_SUCCEEDED", "PNG encoding completed");
 
             return successReport;
 
@@ -828,27 +812,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     categoryName,
                     categoryPath);
 
-            JSONObject eventDetails = new JSONObject();
-            eventDetails.put("status", status);
-            eventDetails.put("source", source == null ? "Unknown" : source);
-            eventDetails.put("categoryId", categoryId == null ? "" : categoryId);
-            eventDetails.put("categoryName", categoryName == null ? "Uncategorized" : categoryName);
-            eventDetails.put("categoryPath", categoryPath == null ? "" : categoryPath);
-            if (screenshotPath != null && !screenshotPath.trim().isEmpty()) {
-                File screenshotFile = new File(screenshotPath);
-                eventDetails.put("screenshotPath", screenshotPath);
-                eventDetails.put("screenshotName", screenshotFile.getName());
-                eventDetails.put("screenshotExists", screenshotFile.isFile());
-                if (screenshotFile.isFile()) {
-                    eventDetails.put("screenshotSizeBytes", screenshotFile.length());
-                    eventDetails.put("screenshotSizeKb", screenshotFile.length() / 1024.0);
-                    eventDetails.put("screenshotSizeMb",
-                            screenshotFile.length() / (1024.0 * 1024.0));
-                }
-            }
-            eventDetails.put("compressionLevel", compressionLevel);
             try {
-                store.appendEvent(captureId, "CAPTURE_REPORT_" + status, eventDetails.toString());
+                store.appendEvent(captureId, "CAPTURE_REPORT_" + status, "");
             } catch (Exception ignored) {
                 // The report file is already committed; event logging is best-effort.
             }
