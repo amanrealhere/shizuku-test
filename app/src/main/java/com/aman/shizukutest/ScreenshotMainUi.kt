@@ -320,7 +320,7 @@ private fun HistoryDestination(
     val filtered = remember(state.reports, search) {
         state.reports.filter {
             val query = search.trim().lowercase(Locale.ROOT)
-            query.isEmpty() || listOf(it.optString("status"), it.optString("source"), it.optString("categoryName"), it.optString("screenshotPath"), it.optString("reportText"))
+            query.isEmpty() || listOf(it.optString("status"), it.optString("source"), it.optString("categoryName"), it.optString("screenshotPath"), it.optJSONObject("reportData")?.toString())
                 .any { value -> value.lowercase(Locale.ROOT).contains(query) }
         }
     }
