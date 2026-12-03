@@ -323,7 +323,7 @@ private fun HistoryDestination(
     val filtered = remember(state.reports, search) {
         state.reports.filter {
             val query = search.trim().lowercase(Locale.ROOT)
-            query.isEmpty() || listOf(it.optString("status"), it.optString("source"), it.optString("categoryName"), it.optString("screenshotPath"), it.optJSONObject("reportData")?.toString().orEmpty())
+            query.isEmpty() || listOf(it.optString("status"), it.optString("source"), it.optString("categoryName"), it.optString("screenshotPath"), it.optJSONObject("reportData")?.toString().orEmpty(), it.optString("__rawJson"))
                 .any { value -> value.lowercase(Locale.ROOT).contains(query) }
         }
     }
@@ -390,6 +390,9 @@ private fun ReportRow(report: JSONObject, selected: Boolean, onClick: () -> Unit
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StatusText(report.optString("status", "UNKNOWN"))
+            if (report.optString("__formatStatus", "OLD") != "CURRENT") {
+                Text("OLD FORMAT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+            }
             Spacer(Modifier.weight(1f))
             Text(reportDate(report), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -453,6 +456,26 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
                 val metricsForDetails = report.optJSONObject("metrics") ?: JSONObject()
                 DetailLine("Foreground package", jsonText(metricsForDetails, "packageName", "Unavailable"))
                 DetailLine("Foreground activity", jsonText(metricsForDetails, "activityName", "Unavailable"))
+            }
+            val timer = report.optJSONObject("timer")
+            if (timer != null) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Assistant timer", style = MaterialTheme.typography.titleMedium)
+                    if (timer.has("durationSeconds")) DetailLine("Configured duration", timer.optInt("durationSeconds").toString() + " s")
+                    if (timer.has("elapsedBeforeCaptureMillis")) DetailLine("Elapsed before capture", timer.optLong("elapsedBeforeCaptureMillis").toString() + " ms")
+                }
+            }
+            val metadata = report.optJSONObject("metadata")
+            if (metadata != null) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Image metadata", style = MaterialTheme.typography.titleMedium)
+                    DetailLine("XMP verification", jsonText(metadata, "verificationStatus", "Unavailable"))
+                    if (metadata.has("propertiesVerified")) DetailLine("Properties verified", metadata.optInt("propertiesVerified").toString())
+                    if (metadata.has("writeDurationNanos")) DetailLine("Metadata write", String.format(Locale.US, "%.3f ms", metadata.optLong("writeDurationNanos") / 1_000_000.0))
+                    if (metadata.has("verificationMessage")) DetailLine("Result", metadata.optString("verificationMessage"))
+                }
             }
             val metrics = report.optJSONObject("metrics")
             if (metrics != null && metrics.length() > 0) {
