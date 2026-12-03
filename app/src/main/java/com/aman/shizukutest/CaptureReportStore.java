@@ -762,6 +762,10 @@ public final class CaptureReportStore {
             report.put("reportText", "");
         }
         String legacyPath = report.optString("screenshotPath", "");
+        if (report.isNull("screenshotName")
+                || "null".equalsIgnoreCase(report.optString("screenshotName", "").trim())) {
+            report.remove("screenshotName");
+        }
         if (!legacyPath.trim().isEmpty() && !"null".equalsIgnoreCase(legacyPath)) {
             addScreenshotMetadata(report, legacyPath);
         }
@@ -1124,8 +1128,13 @@ public final class CaptureReportStore {
             output.append("Screenshot: ").append(report.isNull("screenshotPath")
                     ? "Unavailable" : report.optString("screenshotPath")).append('\n');
             output.append("Screenshot name: ").append(report.optString("screenshotName", "Unavailable")).append('\n');
-            output.append("Screenshot exists: ").append(report.has("screenshotExists")
-                    ? report.optBoolean("screenshotExists") : "Unknown").append('\n');
+            output.append("Screenshot exists: ");
+            if (report.has("screenshotExists") && !report.isNull("screenshotExists")) {
+                output.append(report.optBoolean("screenshotExists"));
+            } else {
+                output.append("Unknown");
+            }
+            output.append('\n');
             if (report.has("screenshotSizeBytes") && !report.isNull("screenshotSizeBytes")) {
                 long screenshotBytes = report.optLong("screenshotSizeBytes");
                 output.append("Screenshot size: ").append(screenshotBytes).append(" bytes (")
