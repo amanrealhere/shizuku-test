@@ -1255,7 +1255,7 @@ public final class CaptureReportStore {
 
             File temporary = new File(reportsDirectory, ".legacy-" + UUID.randomUUID() + ".tmp");
             try {
-                byte[] originalRecord = object.toString(2).getBytes(StandardCharsets.UTF_8);
+                byte[] originalRecord = object.optString("__rawJson", object.toString(2)).getBytes(StandardCharsets.UTF_8);
                 try (FileOutputStream output = new FileOutputStream(temporary)) {
                     output.write(originalRecord);
                     output.getFD().sync();
