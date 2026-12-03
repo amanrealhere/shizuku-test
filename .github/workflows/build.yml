@@ -125,10 +125,11 @@ jobs:
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/36.0.0/zipalign"
           echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+          DEPS_PREFIX="$RUNNER_TEMP/android-deps"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
-          echo "ANDROID_DEPS_PREFIX=$RUNNER_TEMP/android-deps" >> "$GITHUB_ENV"
-          echo "CMAKE_PREFIX_PATH=$ANDROID_DEPS_PREFIX" >> "$GITHUB_ENV"
-          mkdir -p "$ANDROID_DEPS_PREFIX"
+          echo "ANDROID_DEPS_PREFIX=$DEPS_PREFIX" >> "$GITHUB_ENV"
+          echo "CMAKE_PREFIX_PATH=$DEPS_PREFIX" >> "$GITHUB_ENV"
+          mkdir -p "$DEPS_PREFIX"
 
       - name: Cache compiled ARM64 dependencies
         id: native-cache
