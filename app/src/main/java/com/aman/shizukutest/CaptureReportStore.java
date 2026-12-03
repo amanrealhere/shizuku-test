@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
 
 public final class CaptureReportStore {
 
-    private static final int REPORT_SCHEMA_VERSION = 5;
+    private static final int REPORT_SCHEMA_VERSION = 6;
     private static final int MAX_REPORT_FILE_BYTES = 2 * 1024 * 1024;
     private static final Pattern NUMBER_PATTERN = Pattern.compile("-?[0-9]+(?:\\.[0-9]+)?");
 
@@ -854,7 +854,7 @@ public final class CaptureReportStore {
         long now = System.currentTimeMillis();
 
         JSONObject object = new JSONObject();
-        object.put("schemaVersion", 3);
+        object.put("schemaVersion", 4);
         object.put("eventId", UUID.randomUUID().toString());
         object.put("timestampMillis", now);
         object.put("timestampIso", formatIsoTimestamp(now));
