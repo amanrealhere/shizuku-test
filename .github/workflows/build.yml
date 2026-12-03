@@ -100,7 +100,9 @@ jobs:
           sdkmanager --list_installed
           test -f "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake"
           grep -E 'Pkg.Desc|Pkg.Revision' "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/source.properties"
-          cmake --version
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
+          echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --version
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/36.0.0/zipalign"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
@@ -282,10 +284,10 @@ jobs:
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
           "$TOOLS/zipalign" -c -v 4 "$APK"
           test -s "$APK"
-          sha256sum "$APK" > "$APK.sha256"
+          (cd "$RUNNER_TEMP" && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
           echo "APK_PATH=$APK" >> "$GITHUB_ENV"
-          echo "CHECKSUM_PATH=$APK.sha256" >> "$GITHUB_ENV"
+          echo "CHECKSUM_PATH=$RUNNER_TEMP/$APK_NAME.sha256" >> "$GITHUB_ENV"
           ls -lh "$APK" "$APK.sha256"
           rm -f "$SIGNING_KEY" "$SIGNING_CERT" "$ALIGNED"
 
