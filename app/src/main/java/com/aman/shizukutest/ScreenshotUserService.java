@@ -152,14 +152,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                         categoryPath);
 
                 store.appendEvent(captureId, "CAPTURE_STARTED",
-                        "Capture attempt started; source=" + source
-                                + "; compressionLevel=" + compressionLevel
-                                + "; categoryId=" + categoryId
-                                + "; categoryName=" + categoryName
-                                + "; categoryPath=" + categoryPath
-                                + ("Assistant Timer".equals(source)
-                                ? "; timerDurationSeconds=" + timerDurationSeconds
-                                    + "; timerElapsedMillis=" + timerElapsedMillis : ""));
+                        "Capture attempt started");
 
             } catch (Exception journalException) {
                 journalWarning =
@@ -466,16 +459,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 successReport += nl + "REPORT_JOURNAL_WARNING=" + journalWarning;
             }
             appendDiagnosticEventQuietly(directory, captureId,
-                    "CAPTURE_PNG_ENCODING_SUCCEEDED", "fileName=" + pngFile.getName()
-                            + "; path=" + pngFile.getAbsolutePath()
-                            + "; width=" + frameWidth + "; height=" + frameHeight
-                            + "; pixelFormat=" + frameFormat
-                            + "; rawBytes=" + rawBytes + "; pngBytes=" + pngBytes
-                            + "; pngSize=" + pngSizeFormatted
-                            + "; rawToPngRatio=" + String.format(Locale.US, "%.3f", compressionRatio)
-                            + "; compressionLevel=" + compressionLevel
-                            + "; captureDurationMs=" + ((captureEnd - captureStart) / 1_000_000.0)
-                            + "; encodingDurationMs=" + ((encodeEnd - encodeStart) / 1_000_000.0));
+                    "CAPTURE_PNG_ENCODING_SUCCEEDED", "PNG encoding completed");
 
             return successReport;
 
@@ -828,14 +812,8 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     categoryName,
                     categoryPath);
 
-            JSONObject eventDetails = new JSONObject();
-            eventDetails.put("status", status);
-            eventDetails.put("source", source == null ? "Unknown" : source);
-            if (categoryId != null && !categoryId.isEmpty()) eventDetails.put("categoryId", categoryId);
-            if (categoryName != null && !categoryName.isEmpty()) eventDetails.put("categoryName", categoryName);
-            eventDetails.put("compressionLevel", compressionLevel);
             try {
-                store.appendEvent(captureId, "CAPTURE_REPORT_" + status, eventDetails.toString());
+                store.appendEvent(captureId, "CAPTURE_REPORT_" + status, "");
             } catch (Exception ignored) {
                 // The report file is already committed; event logging is best-effort.
             }
