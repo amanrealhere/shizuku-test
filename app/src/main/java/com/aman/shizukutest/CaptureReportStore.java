@@ -1033,28 +1033,28 @@ public final class CaptureReportStore {
         output.append("Old-format records are included as their original JSON.\n\n");
         Collections.reverse(reports);
         for (JSONObject report : reports) {
-            output.append("CAPTURE ").append(report.optString("captureId", "unknown")).append('\\n');
+            output.append("CAPTURE ").append(report.optString("captureId", "unknown")).append('\n');
             if (!"CURRENT".equals(report.optString("__formatStatus"))) {
-                output.append("OLD FORMAT — original JSON\\n");
-                output.append(report.optString("__rawJson", "{}")).append("\\n");
-                output.append("----------------------------------------\\n");
+                output.append("OLD FORMAT — original JSON\n");
+                output.append(report.optString("__rawJson", "{}")).append("\n");
+                output.append("----------------------------------------\n");
                 continue;
             }
-            output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\\n');
+            output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\n');
             output.append("Created: ").append(formatIsoTimestamp(report.optLong("createdAtMillis"))).append('\n');
-            output.append("Source: ").append(report.optString("source", "Unknown")).append('\\n');
+            output.append("Source: ").append(report.optString("source", "Unknown")).append('\n');
             JSONObject category = report.optJSONObject("category");
-            if (category != null) output.append("Category: ").append(category.optString("name", "Default")).append('\\n');
+            if (category != null) output.append("Category: ").append(category.optString("name", "Default")).append('\n');
             JSONObject screenshot = report.optJSONObject("screenshot");
             if (screenshot != null) {
-                output.append("Screenshot: ").append(screenshot.optString("path", "Unavailable")).append('\\n');
+                output.append("Screenshot: ").append(screenshot.optString("path", "Unavailable")).append('\n');
                 if (screenshot.has("sizeBytes")) output.append("File size: ").append(screenshot.optLong("sizeBytes")).append(" bytes\n");
             }
             JSONObject timings = report.optJSONObject("timingsMs");
-            if (timings != null) output.append("Timings (ms): ").append(timings.toString()).append('\\n');
+            if (timings != null) output.append("Timings (ms): ").append(timings.toString()).append('\n');
             JSONObject image = report.optJSONObject("imageEncoding");
-            if (image != null) output.append("Image encoding: ").append(image.toString()).append('\\n');
-            output.append("----------------------------------------\\n");
+            if (image != null) output.append("Image encoding: ").append(image.toString()).append('\n');
+            output.append("----------------------------------------\n");
         }
         return output.toString();
     }
