@@ -472,9 +472,7 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Image metadata", style = MaterialTheme.typography.titleMedium)
                     DetailLine("XMP verification", jsonText(metadata, "verificationStatus", "Unavailable"))
-                    if (metadata.has("propertiesVerified")) DetailLine("Properties verified", metadata.optInt("propertiesVerified").toString())
                     if (metadata.has("writeDurationNanos")) DetailLine("Metadata write", String.format(Locale.US, "%.3f ms", metadata.optLong("writeDurationNanos") / 1_000_000.0))
-                    if (metadata.has("verificationMessage")) DetailLine("Result", metadata.optString("verificationMessage"))
                 }
             }
             val metrics = report.optJSONObject("metrics")
@@ -512,8 +510,11 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
                     val pngBytes = metrics.optLong("pngBytes", -1L)
                     if (rawBytes > 0L) DetailLine("Raw pixel data", formatBytes(rawBytes))
                     if (pngBytes > 0L) DetailLine("Encoded PNG", formatBytes(pngBytes))
+                    if (metrics.has("screencapPixelFormat")) DetailLine("Pixel format", metrics.optString("screencapPixelFormat"))
                     if (rawBytes > 0L && pngBytes > 0L) {
                         DetailLine("Raw-to-PNG ratio", String.format(Locale.US, "%.3f:1", rawBytes.toDouble() / pngBytes))
+                        val finalBytes = report.optLong("screenshotSizeBytes", -1L)
+                        if (finalBytes >= pngBytes) DetailLine("Metadata/file overhead", formatBytes(finalBytes - pngBytes))
                     }
                 }
             }
