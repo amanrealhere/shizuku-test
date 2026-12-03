@@ -458,145 +458,6 @@ public final class CaptureReportStore {
         return firstUsable;
     }
 
-    private static void addScreenshotMetadata(JSONObject report, String path)
-            throws Exception {
-        if (path == null || path.trim().isEmpty()) return;
-        File file = new File(path);
-        report.put("screenshotName", file.getName());
-        report.put("screenshotMimeType", "image/png");
-        report.put("screenshotExists", file.isFile());
-        if (file.isFile()) {
-            long bytes = file.length();
-            report.put("screenshotSizeBytes", bytes);
-            report.put("screenshotSizeKb", bytes / 1024.0);
-            report.put("screenshotSizeMb", bytes / (1024.0 * 1024.0));
-            report.put("screenshotSizeFormatted", formatFileSize(bytes));
-            report.put("screenshotLastModifiedMillis", file.lastModified());
-        } else {
-            report.remove("screenshotSizeBytes");
-            report.remove("screenshotSizeKb");
-            report.remove("screenshotSizeMb");
-            report.remove("screenshotSizeFormatted");
-            report.remove("screenshotLastModifiedMillis");
-        }
-    }
-
-    private static String appendScreenshotFileDetails(String reportText, String path) {
-        String text = reportText == null ? "" : reportText;
-        if (path == null || path.trim().isEmpty()) return text;
-        File file = new File(path);
-        StringBuilder details = new StringBuilder();
-        details.append("\n\nSCREENSHOT FILE DETAILS\n");
-        details.append("File name: ").append(file.getName()).append('\n');
-        details.append("File path: ").append(path).append('\n');
-        details.append("File exists: ").append(file.isFile()).append('\n');
-        if (file.isFile()) {
-            details.append("File size: ").append(file.length()).append(" bytes (")
-                    .append(formatFileSize(file.length())).append(")\n");
-            details.append("Last modified: ")
-                    .append(formatIsoTimestamp(file.lastModified())).append('\n');
-        } else {
-            details.append("File size: unavailable (file not found)\n");
-        }
-        return text + details.toString();
-    }
-
-    private static String formatFileSize(long bytes) {
-        if (bytes < 1024L) return bytes + " B";
-        if (bytes < 1024L * 1024L) {
-            return String.format(Locale.US, "%.2f KB", bytes / 1024.0);
-        }
-        if (bytes < 1024L * 1024L * 1024L) {
-            return String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0));
-        }
-        return String.format(Locale.US, "%.2f GB",
-                bytes / (1024.0 * 1024.0 * 1024.0));
-    }
-
-    private static String normalizeSource(String source) {
-        if (source == null || source.trim().isEmpty()) return "Unknown";
-        String value = source.trim();
-        if ("null".equalsIgnoreCase(value)) return "Unknown";
-        if ("Main Activity".equalsIgnoreCase(value)) return "Main Activity";
-        if ("Floating Overlay".equalsIgnoreCase(value)) return "Floating Overlay";
-        if ("Assistant Timer".equalsIgnoreCase(value)) return "Assistant Timer";
-        if ("Legacy".equalsIgnoreCase(value)) return "Legacy";
-        return value;
-    }
-
-    private static String normalizeStatus(String status) {
-        String value = status == null ? "UNKNOWN" : status.trim().toUpperCase(Locale.US);
-        if (!"SUCCESS".equals(value) && !"FAILED".equals(value)
-                && !"INTERRUPTED".equals(value) && !"UNKNOWN".equals(value)) {
-            return "UNKNOWN";
-        }
-        return value;
-    }
-
-    private static String formatIsoTimestamp(long timestampMillis) {
-        return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US)
-                .format(new Date(timestampMillis));
-    }
-
-    private static JSONObject readOptionalJson(File file) {
-        if (file == null || !file.isFile() || file.length() > MAX_REPORT_FILE_BYTES) {
-            return null;
-        }
-        try (FileInputStream input = new FileInputStream(file)) {
-            byte[] data = new byte[(int) file.length()];
-            int offset = 0;
-            while (offset < data.length) {
-                int count = input.read(data, offset, data.length - offset);
-                if (count < 0) return null;
-                offset += count;
-            }
-            return new JSONObject(new String(data, StandardCharsets.UTF_8));
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
-    private static int extractReportInt(String reportText, String prefix) {
-        long value = extractReportLong(reportText, prefix);
-        return value < 0L || value > Integer.MAX_VALUE ? -1 : (int) value;
-    }
-
-    private static long extractReportLong(String reportText, String prefix) {
-        if (reportText == null) return -1L;
-        for (String line : reportText.split("\\r?\\n")) {
-            if (line.startsWith(prefix)) {
-                Matcher matcher = NUMBER_PATTERN.matcher(line.substring(prefix.length()));
-                if (matcher.find()) {
-                    try { return Long.parseLong(matcher.group()); }
-                    catch (NumberFormatException ignored) { return -1L; }
-                }
-            }
-        }
-        return -1L;
-    }
-
-    private static double extractReportDouble(String reportText, String prefix) {
-        if (reportText == null) return -1.0;
-        for (String line : reportText.split("\\r?\\n")) {
-            if (line.startsWith(prefix)) {
-                Matcher matcher = NUMBER_PATTERN.matcher(line.substring(prefix.length()));
-                if (matcher.find()) {
-                    try { return Double.parseDouble(matcher.group()); }
-                    catch (NumberFormatException ignored) { return -1.0; }
-                }
-            }
-        }
-        return -1.0;
-    }
-
-    private static String extractReportValue(String reportText, String prefix) {
-        if (reportText == null) return null;
-        for (String line : reportText.split("\\r?\\n")) {
-            if (line.startsWith(prefix)) return line.substring(prefix.length()).trim();
-        }
-        return null;
-    }
-
     private static JSONObject extractMetrics(String reportText, int compressionLevel)
             throws Exception {
         JSONObject metrics = new JSONObject();
@@ -653,37 +514,6 @@ public final class CaptureReportStore {
             catch (NumberFormatException ignored) { }
         }
         return metrics;
-    }
-
-    private static JSONObject extractReportData(String reportText) throws Exception {
-        JSONObject data = new JSONObject();
-        if (reportText == null) return data;
-        for (String line : reportText.split("\\r?\\n")) {
-            String value = line.trim();
-            if (value.isEmpty() || value.matches("[-=]{3,}")) continue;
-            int separator = value.indexOf(": ");
-            if (separator <= 0) separator = value.indexOf('=');
-            if (separator <= 0) continue;
-            String key = value.substring(0, separator).trim();
-            String raw = value.substring(separator + (value.charAt(separator) == '=' ? 1 : 2)).trim();
-            if (key.isEmpty() || raw.isEmpty()) continue;
-            String normalized = key.toLowerCase(Locale.US);
-            if (normalized.equals("device") || normalized.equals("android")
-                    || normalized.contains("abi")) continue;
-            if (data.has(key)) continue;
-            if ("true".equalsIgnoreCase(raw) || "false".equalsIgnoreCase(raw)) {
-                data.put(key, Boolean.parseBoolean(raw));
-            } else {
-                try {
-                    if (raw.matches("-?[0-9]+")) data.put(key, Long.parseLong(raw));
-                    else if (raw.matches("-?[0-9]+\\.[0-9]+")) data.put(key, Double.parseDouble(raw));
-                    else data.put(key, raw);
-                } catch (NumberFormatException ignored) {
-                    data.put(key, raw);
-                }
-            }
-        }
-        return data;
     }
 
     private static void putMetric(JSONObject object, String key, double value)
@@ -854,6 +684,7 @@ public final class CaptureReportStore {
                 ? "UNKNOWN_EVENT" : event.trim();
         long now = System.currentTimeMillis();
         JSONObject object = new JSONObject();
+        object.put("format", "screenshot-diagnostic-event");
         object.put("schemaVersion", 5);
         object.put("eventId", UUID.randomUUID().toString());
         object.put("timestampMillis", now);
@@ -1119,9 +950,6 @@ public final class CaptureReportStore {
     public synchronized String buildAllReportsJson() throws Exception {
         List<JSONObject> sourceReports = listReports();
         JSONArray reports = new JSONArray();
-        int successful = 0;
-        int failed = 0;
-        int interrupted = 0;
         for (JSONObject source : sourceReports) {
             JSONObject report = new JSONObject(source.toString());
             boolean currentFormat = "CURRENT".equals(report.optString("__formatStatus"));
@@ -1140,10 +968,6 @@ public final class CaptureReportStore {
                 report.remove("compressionLevel");
                 report.remove("metrics");
             }
-            String status = report.optString("status", "UNKNOWN");
-            if ("SUCCESS".equals(status)) successful++;
-            else if ("FAILED".equals(status)) failed++;
-            else if ("INTERRUPTED".equals(status)) interrupted++;
             reports.put(report);
         }
         JSONObject archive = new JSONObject();
