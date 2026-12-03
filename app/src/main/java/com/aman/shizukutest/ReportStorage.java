@@ -273,7 +273,7 @@ public final class ReportStorage {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
 
         String filename = (allLogs ? "All_Logs_" : "All_Reports_")
-                + timestamp + "_" + suffix + (allLogs ? ".log" : ".json");
+                + timestamp + "_" + suffix + ".json";
 
         File output = store.exportTextFile(filename, content);
 
