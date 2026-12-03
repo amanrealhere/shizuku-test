@@ -45,10 +45,6 @@ interface IScreenshotUserService {
 
     String exportAllLogs() = 7;
 
-    String importLegacyHistory(
-            String reportsJson,
-            String diagnosticEvents) = 8;
-
     String writeSharedFile(
             String relativeDirectory,
             String displayName,
