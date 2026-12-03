@@ -723,16 +723,16 @@ public final class CaptureReportStore {
                         offset += count;
                     }
                 }
-                JSONObject report = new JSONObject(new String(data, StandardCharsets.UTF_8));
-                normalizeLegacyReportInMemory(report);
-                // Strip obsolete device metadata from the in-memory view only.
-                // Existing report files are never rewritten or migrated for this.
-                report.remove("deviceManufacturer");
-                report.remove("deviceModel");
-                report.remove("androidRelease");
-                report.remove("sdkInt");
-                report.remove("primaryAbi");
-                report.remove("deviceBuild");
+                String rawJson = new String(data, StandardCharsets.UTF_8);
+                JSONObject report = new JSONObject(rawJson);
+                int fileSchema = report.optInt("schemaVersion", 0);
+                String formatStatus = fileSchema == REPORT_SCHEMA_VERSION
+                        && "screenshot-capture-report".equals(report.optString("format"))
+                        ? "CURRENT"
+                        : (fileSchema > REPORT_SCHEMA_VERSION ? "UNSUPPORTED" : "OLD");
+                report.put("__rawJson", rawJson);
+                report.put("__formatStatus", formatStatus);
+                if ("CURRENT".equals(formatStatus)) addCurrentReportDisplayFields(report);
                 reports.add(report);
             } catch (Exception ignored) {
                 damagedRecords++;
@@ -763,86 +763,49 @@ public final class CaptureReportStore {
         return reports;
     }
 
-    private static void normalizeLegacyReportInMemory(JSONObject report)
-            throws Exception {
-        if (!report.has("schemaVersion")) report.put("schemaVersion", 1);
-        String source = normalizeSource(!report.has("source") || report.isNull("source")
-                ? "Legacy" : report.optString("source", "Legacy"));
-        report.put("source", source);
-        String legacyCategoryId = report.optString("categoryId", "");
-        if (!report.has("categoryId") || report.isNull("categoryId")
-                || "null".equalsIgnoreCase(legacyCategoryId.trim())) report.put("categoryId", "");
-        String legacyCategoryName = report.optString("categoryName", "");
-        if (!report.has("categoryName") || report.isNull("categoryName")
-                || legacyCategoryName.trim().isEmpty()
-                || "null".equalsIgnoreCase(legacyCategoryName.trim())) {
-            report.put("categoryName", "Uncategorized");
+    private static void addCurrentReportDisplayFields(JSONObject report) throws Exception {
+        JSONObject category = report.optJSONObject("category");
+        JSONObject screenshot = report.optJSONObject("screenshot");
+        JSONObject image = report.optJSONObject("imageEncoding");
+        JSONObject timings = report.optJSONObject("timingsMs");
+        JSONObject foreground = report.optJSONObject("foreground");
+        if (category != null) {
+            report.put("categoryId", category.optString("id", ""));
+            report.put("categoryName", category.optString("name", "Default"));
+            report.put("categoryPath", category.optString("path", ""));
         }
-        String legacyCategoryPath = report.optString("categoryPath", "");
-        if (!report.has("categoryPath") || report.isNull("categoryPath")
-                || "null".equalsIgnoreCase(legacyCategoryPath.trim())) report.put("categoryPath", "");
-        report.put("status", normalizeStatus(report.optString("status", "UNKNOWN")));
-        String oldScreenshotPath = report.optString("screenshotPath", "");
-        if (report.isNull("screenshotPath") || oldScreenshotPath.trim().isEmpty()
-                || "null".equalsIgnoreCase(oldScreenshotPath.trim())) {
-            report.remove("screenshotPath");
-            report.put("screenshotExists", false);
-        }
-
-        boolean timerTriggered = "Assistant Timer".equals(source);
-        report.put("timerTriggered", timerTriggered);
-        if (timerTriggered) {
-            if (!report.has("timerDurationSeconds") || report.isNull("timerDurationSeconds")) {
-                int duration = extractReportInt(report.optString("reportText", ""),
-                        "Configured timer duration: ");
-                if (duration >= 1 && duration <= 999) report.put("timerDurationSeconds", duration);
-                else report.remove("timerDurationSeconds");
+        if (screenshot != null) {
+            String path = screenshot.optString("path", "");
+            report.put("screenshotPath", path);
+            report.put("screenshotName", screenshot.optString("name", ""));
+            report.put("screenshotMimeType", screenshot.optString("mimeType", "image/png"));
+            if (screenshot.has("sizeBytes")) {
+                long bytes = screenshot.optLong("sizeBytes", -1L);
+                report.put("screenshotSizeBytes", bytes);
+                report.put("screenshotSizeFormatted", formatFileSize(bytes));
             }
-            if (!report.has("timerElapsedMillis") || report.isNull("timerElapsedMillis")) {
-                long elapsed = extractReportLong(report.optString("reportText", ""),
-                        "Timer elapsed before capture: ");
-                if (elapsed >= 0L) report.put("timerElapsedMillis", elapsed);
-                else report.remove("timerElapsedMillis");
+            if (!path.isEmpty()) report.put("screenshotExists", new File(path).isFile());
+        }
+        if (image != null) {
+            report.put("compressionLevel", image.optInt("compressionLevel", 1));
+            JSONObject metrics = new JSONObject();
+            copyIfPresent(image, metrics, "width", "screenWidth");
+            copyIfPresent(image, metrics, "height", "screenHeight");
+            copyIfPresent(image, metrics, "pixelFormat", "screencapPixelFormat");
+            copyIfPresent(image, metrics, "rawPixelBytes", "rawRgbaBytes");
+            copyIfPresent(image, metrics, "encodedBytes", "pngBytes");
+            if (timings != null) {
+                JSONArray names = timings.names();
+                if (names != null) for (int i = 0; i < names.length(); i++) {
+                    String key = names.getString(i);
+                    metrics.put(key, timings.get(key));
+                }
             }
-        } else {
-            report.put("timerDurationSeconds", 0);
-            report.put("timerElapsedMillis", 0L);
-        }
-
-        long createdAt = report.optLong("createdAtMillis", 0L);
-        if (!report.has("createdAtIso") || report.isNull("createdAtIso")
-                || "null".equalsIgnoreCase(report.optString("createdAtIso", "").trim())) {
-            report.put("createdAtIso", formatIsoTimestamp(createdAt));
-        }
-        if (!report.has("savedAtMillis") || report.isNull("savedAtMillis")) {
-            report.put("savedAtMillis", createdAt);
-        }
-        if (!report.has("savedAtIso") || report.isNull("savedAtIso")
-                || "null".equalsIgnoreCase(report.optString("savedAtIso", "").trim())) {
-            report.put("savedAtIso", formatIsoTimestamp(report.optLong("savedAtMillis", createdAt)));
-        }
-        if (!report.has("compressionLevel") || report.isNull("compressionLevel")) {
-            report.put("compressionLevel", 1);
-        }
-        if (!report.has("metrics") || report.optJSONObject("metrics") == null) {
-            report.put("metrics", extractMetrics(
-                    report.optString("reportText", ""),
-                    report.optInt("compressionLevel", 1)));
-        }
-        String legacyReportText = report.optString("reportText", "");
-        if (report.optJSONObject("reportData") == null) {
-            report.put("reportData", extractReportData(legacyReportText));
-        }
-        // Legacy text is consumed only to reconstruct structured fields in memory.
-        // The source JSON file is not rewritten.
-        report.remove("reportText");
-        String legacyPath = report.optString("screenshotPath", "");
-        if (report.isNull("screenshotName")
-                || "null".equalsIgnoreCase(report.optString("screenshotName", "").trim())) {
-            report.remove("screenshotName");
-        }
-        if (!legacyPath.trim().isEmpty() && !"null".equalsIgnoreCase(legacyPath)) {
-            addScreenshotMetadata(report, legacyPath);
+            if (foreground != null) {
+                copyIfPresent(foreground, metrics, "packageName", "packageName");
+                copyIfPresent(foreground, metrics, "activityName", "activityName");
+            }
+            report.put("metrics", metrics);
         }
     }
 
@@ -1006,21 +969,6 @@ public final class CaptureReportStore {
                 while ((line = reader.readLine()) != null) {
                     try {
                         JSONObject event = new JSONObject(line);
-                        event.remove("androidRelease");
-                        event.remove("sdkInt");
-                        event.remove("manufacturer");
-                        event.remove("deviceModel");
-                        event.remove("device");
-                        event.remove("brand");
-                        event.remove("androidBuildDisplay");
-                        event.remove("abi");
-                        String legacyDetails = event.optString("details", "");
-                        if (event.optJSONObject("detailsJson") == null && !legacyDetails.isEmpty()) {
-                            JSONObject structuredDetails = new JSONObject();
-                            structuredDetails.put("message", legacyDetails);
-                            event.put("detailsJson", structuredDetails);
-                        }
-                        event.remove("details");
                         events.put(event);
                     } catch (Exception ignored) {
                         // Invalid legacy lines are skipped in the structured archive.
@@ -1030,7 +978,8 @@ public final class CaptureReportStore {
         }
         JSONObject archive = new JSONObject();
         long exportedAt = System.currentTimeMillis();
-        archive.put("schemaVersion", REPORT_SCHEMA_VERSION);
+        archive.put("format", "screenshot-report-archive");
+        archive.put("schemaVersion", 1);
         archive.put("exportedAtMillis", exportedAt);
         archive.put("exportedAtIso", formatIsoTimestamp(exportedAt));
         archive.put("diagnosticEventCount", events.length());
@@ -1171,18 +1120,19 @@ public final class CaptureReportStore {
         int interrupted = 0;
         for (JSONObject source : sourceReports) {
             JSONObject report = new JSONObject(source.toString());
-            // Keep legacy files untouched; omit obsolete device metadata from exports.
-            report.remove("deviceManufacturer");
-            report.remove("deviceModel");
-            report.remove("androidRelease");
-            report.remove("sdkInt");
-            report.remove("primaryAbi");
-            report.remove("deviceBuild");
-            report.remove("manufacturer");
-            report.remove("device");
-            report.remove("brand");
-            report.remove("androidBuildDisplay");
-            report.remove("abi");
+            report.remove("__rawJson");
+            report.remove("__formatStatus");
+            report.remove("categoryId");
+            report.remove("categoryName");
+            report.remove("categoryPath");
+            report.remove("screenshotPath");
+            report.remove("screenshotName");
+            report.remove("screenshotMimeType");
+            report.remove("screenshotExists");
+            report.remove("screenshotSizeBytes");
+            report.remove("screenshotSizeFormatted");
+            report.remove("compressionLevel");
+            report.remove("metrics");
             String status = report.optString("status", "UNKNOWN");
             if ("SUCCESS".equals(status)) successful++;
             else if ("FAILED".equals(status)) failed++;
@@ -1360,15 +1310,20 @@ public final class CaptureReportStore {
                 continue;
             }
 
-            saveReport(
-                    id,
-                    object.optLong("createdAtMillis"),
-                    object.optString("status", "UNKNOWN"),
-                    object.isNull("screenshotPath")
-                            ? null : object.optString("screenshotPath"),
-                    object.optInt("compressionLevel", 1),
-                    object.optString("reportText", ""),
-                    object.optString("source", "Legacy"));
+            File temporary = new File(reportsDirectory, ".legacy-" + UUID.randomUUID() + ".tmp");
+            try {
+                byte[] originalRecord = object.toString(2).getBytes(StandardCharsets.UTF_8);
+                try (FileOutputStream output = new FileOutputStream(temporary)) {
+                    output.write(originalRecord);
+                    output.getFD().sync();
+                }
+                if (!temporary.renameTo(destination)) {
+                    throw new IOException("Could not preserve imported legacy report " + id);
+                }
+            } catch (Exception e) {
+                temporary.delete();
+                throw e;
+            }
 
             imported++;
         }
