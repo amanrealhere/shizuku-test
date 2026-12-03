@@ -974,6 +974,12 @@ public final class CaptureReportStore {
                         event.remove("brand");
                         event.remove("androidBuildDisplay");
                         event.remove("abi");
+                        String legacyDetails = event.optString("details", "");
+                        if (event.optJSONObject("detailsJson") == null && !legacyDetails.isEmpty()) {
+                            JSONObject structuredDetails = new JSONObject();
+                            structuredDetails.put("message", legacyDetails);
+                            event.put("detailsJson", structuredDetails);
+                        }
                         event.remove("details");
                         events.put(event);
                     } catch (Exception ignored) {
@@ -1265,6 +1271,13 @@ public final class CaptureReportStore {
                         event.remove("brand");
                         event.remove("androidBuildDisplay");
                         event.remove("abi");
+                        String legacyDetails = event.optString("details", "");
+                        if (event.optJSONObject("detailsJson") == null && !legacyDetails.isEmpty()) {
+                            JSONObject structuredDetails = new JSONObject();
+                            structuredDetails.put("message", legacyDetails);
+                            event.put("detailsJson", structuredDetails);
+                        }
+                        event.remove("details");
                         output.append(event.toString()).append('\n');
                     } catch (Exception malformed) {
                         // Preserve malformed legacy lines verbatim for diagnosis.
