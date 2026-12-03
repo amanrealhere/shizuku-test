@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
 
 public final class CaptureReportStore {
 
-    private static final int REPORT_SCHEMA_VERSION = 6;
+    private static final int REPORT_SCHEMA_VERSION = 7;
     private static final int MAX_REPORT_FILE_BYTES = 2 * 1024 * 1024;
     private static final Pattern NUMBER_PATTERN = Pattern.compile("-?[0-9]+(?:\\.[0-9]+)?");
 
@@ -293,7 +293,6 @@ public final class CaptureReportStore {
         if (captureId == null || !captureId.matches("[a-fA-F0-9-]{36}")) {
             throw new IllegalArgumentException("Invalid capture ID");
         }
-
         String normalizedStatus = normalizeStatus(status);
         String sourceValue = normalizeSource(source);
         File destination = new File(reportsDirectory, "capture_" + captureId + ".json");
@@ -301,76 +300,112 @@ public final class CaptureReportStore {
             throw new IOException("Capture report already exists: " + captureId);
         }
 
-        String safeReportText = reportText == null ? "" : reportText;
+        String text = reportText == null ? "" : reportText;
         File pending = new File(reportsDirectory, "pending_" + captureId + ".json");
         JSONObject pendingRecord = readOptionalJson(pending);
         boolean timerTriggered = "Assistant Timer".equals(sourceValue);
         int timerDurationSeconds = timerTriggered
-                ? pendingRecord != null
-                    ? pendingRecord.optInt("timerDurationSeconds", extractReportInt(
-                            safeReportText, "Configured timer duration: "))
-                    : extractReportInt(safeReportText, "Configured timer duration: ")
+                ? (pendingRecord == null
+                    ? extractReportInt(text, "Configured timer duration: ")
+                    : pendingRecord.optInt("timerDurationSeconds",
+                        extractReportInt(text, "Configured timer duration: ")))
                 : 0;
         long timerElapsedMillis = timerTriggered
-                ? pendingRecord != null
-                    ? pendingRecord.optLong("timerElapsedMillis", extractReportLong(
-                            safeReportText, "Timer elapsed before capture: "))
-                    : extractReportLong(safeReportText, "Timer elapsed before capture: ")
+                ? (pendingRecord == null
+                    ? extractReportLong(text, "Timer elapsed before capture: ")
+                    : pendingRecord.optLong("timerElapsedMillis",
+                        extractReportLong(text, "Timer elapsed before capture: ")))
                 : 0L;
 
-        JSONObject object = new JSONObject();
-        object.put("schemaVersion", REPORT_SCHEMA_VERSION);
-        object.put("captureId", captureId);
-        object.put("createdAtMillis", createdAtMillis);
-        object.put("createdAtIso", formatIsoTimestamp(createdAtMillis));
-        long savedAtMillis = System.currentTimeMillis();
-        object.put("savedAtMillis", savedAtMillis);
-        object.put("savedAtIso", formatIsoTimestamp(savedAtMillis));
-        object.put("status", normalizedStatus);
-        object.put("source", sourceValue);
+        JSONObject parsed = extractMetrics(text, compressionLevel);
+        JSONObject report = new JSONObject();
+        report.put("format", "screenshot-capture-report");
+        report.put("schemaVersion", REPORT_SCHEMA_VERSION);
+        report.put("captureId", captureId);
+        report.put("createdAtMillis", createdAtMillis);
+        report.put("savedAtMillis", System.currentTimeMillis());
+        report.put("status", normalizedStatus);
+        report.put("source", sourceValue);
+
+        JSONObject category = new JSONObject();
         String savedCategoryId = categoryId == null || categoryId.isEmpty()
-                ? (pendingRecord == null ? "" : pendingRecord.optString("categoryId", "")) : categoryId;
+                ? (pendingRecord == null ? "" : pendingRecord.optString("categoryId", ""))
+                : categoryId;
         String savedCategoryName = categoryName == null || categoryName.isEmpty()
-                ? (pendingRecord == null ? "Uncategorized" : pendingRecord.optString("categoryName", "Uncategorized")) : categoryName;
+                ? (pendingRecord == null ? "Default" : pendingRecord.optString("categoryName", "Default"))
+                : categoryName;
         String savedCategoryPath = categoryPath == null || categoryPath.isEmpty()
-                ? (pendingRecord == null ? "" : pendingRecord.optString("categoryPath", "")) : categoryPath;
-        object.put("categoryId", savedCategoryId);
-        object.put("categoryName", savedCategoryName);
-        object.put("categoryPath", savedCategoryPath);
-        String resolvedScreenshotPath = resolveScreenshotPath(screenshotPath, safeReportText);
-        if (resolvedScreenshotPath != null) {
-            object.put("screenshotPath", resolvedScreenshotPath);
-            addScreenshotMetadata(object, resolvedScreenshotPath);
-        } else {
-            object.put("screenshotExists", false);
+                ? (pendingRecord == null ? "" : pendingRecord.optString("categoryPath", ""))
+                : categoryPath;
+        category.put("id", savedCategoryId);
+        category.put("name", savedCategoryName);
+        if (!savedCategoryPath.isEmpty()) category.put("path", savedCategoryPath);
+        report.put("category", category);
+
+        String resolvedPath = resolveScreenshotPath(screenshotPath, text);
+        JSONObject screenshot = new JSONObject();
+        if (resolvedPath != null) {
+            File file = new File(resolvedPath);
+            screenshot.put("path", resolvedPath);
+            screenshot.put("name", file.getName());
+            screenshot.put("mimeType", "image/png");
+            if (file.isFile()) screenshot.put("sizeBytes", file.length());
         }
-        object.put("compressionLevel", compressionLevel);
-        object.put("cpuCores", Runtime.getRuntime().availableProcessors());
-        object.put("heapUsedBytes", Runtime.getRuntime().totalMemory()
-                - Runtime.getRuntime().freeMemory());
-        object.put("heapMaxBytes", Runtime.getRuntime().maxMemory());
-        object.put("timerTriggered", timerTriggered);
-        if (timerTriggered && timerDurationSeconds >= 1) {
-            object.put("timerDurationSeconds", timerDurationSeconds);
+        report.put("screenshot", screenshot);
+
+        JSONObject image = new JSONObject();
+        image.put("format", "PNG");
+        image.put("compressionLevel", compressionLevel);
+        copyIfPresent(parsed, image, "screenWidth", "width");
+        copyIfPresent(parsed, image, "screenHeight", "height");
+        copyIfPresent(parsed, image, "screencapPixelFormat", "pixelFormat");
+        copyIfPresent(parsed, image, "rawRgbaBytes", "rawPixelBytes");
+        copyIfPresent(parsed, image, "pngBytes", "encodedBytes");
+        report.put("imageEncoding", image);
+
+        JSONObject timings = new JSONObject();
+        String[] timingKeys = new String[] {
+                "capturePreparationDurationMs", "rawCaptureDurationMs",
+                "pngEncodingDurationMs", "userServiceCallTotalMs",
+                "floatingCaptureDurationMs", "buttonToScheduleMs",
+                "buttonToBindMs", "buttonToUserServiceConnectedMs",
+                "userServiceConnectedToIpcCallMs", "ipcCallToUserServiceReturnMs",
+                "buttonToCaptureReturnMs", "returnToUiUpdateMs", "buttonToUiResultMs"
+        };
+        for (String key : timingKeys) copyIfPresent(parsed, timings, key, key);
+        if (timings.length() > 0) report.put("timingsMs", timings);
+
+        JSONObject foreground = new JSONObject();
+        copyIfPresent(parsed, foreground, "packageName", "packageName");
+        copyIfPresent(parsed, foreground, "activityName", "activityName");
+        if (foreground.length() > 0) report.put("foreground", foreground);
+
+        JSONObject metadata = new JSONObject();
+        String xmpDuration = extractReportValue(text, "XMP_DURATION_NANOS=");
+        if (xmpDuration != null) {
+            try { metadata.put("writeDurationNanos", Long.parseLong(xmpDuration)); }
+            catch (NumberFormatException ignored) { }
         }
-        if (timerTriggered && timerElapsedMillis >= 0L) {
-            object.put("timerElapsedMillis", timerElapsedMillis);
+        String verification = extractReportValue(text, "XMP_VERIFICATION_STATUS=");
+        if (verification != null) metadata.put("verificationStatus", verification);
+        String verificationMessage = extractReportValue(text, "XMP_METADATA_SUCCESS=");
+        if (verificationMessage != null) metadata.put("verificationMessage", verificationMessage);
+        if (verificationMessage != null && verificationMessage.toLowerCase(Locale.US).contains("four properties")) {
+            metadata.put("propertiesVerified", 4);
         }
-        JSONObject metrics = extractMetrics(safeReportText, compressionLevel);
-        if (resolvedScreenshotPath != null) {
-            File screenshotFile = new File(resolvedScreenshotPath);
-            if (screenshotFile.isFile()) {
-                metrics.put("screenshotSizeBytes", screenshotFile.length());
-                metrics.put("screenshotSizeKb", screenshotFile.length() / 1024.0);
-                metrics.put("screenshotSizeMb", screenshotFile.length() / (1024.0 * 1024.0));
+        if (metadata.length() > 0) report.put("metadata", metadata);
+
+        if (timerTriggered) {
+            JSONObject timer = new JSONObject();
+            if (timerDurationSeconds >= 1 && timerDurationSeconds <= 999) {
+                timer.put("durationSeconds", timerDurationSeconds);
             }
+            if (timerElapsedMillis >= 0L) timer.put("elapsedBeforeCaptureMillis", timerElapsedMillis);
+            report.put("timer", timer);
         }
-        object.put("metrics", metrics);
-        object.put("reportData", extractReportData(
-                appendScreenshotFileDetails(safeReportText, resolvedScreenshotPath)));
 
         File temporary = new File(reportsDirectory, ".tmp-" + UUID.randomUUID() + ".json");
-        byte[] data = object.toString(2).getBytes(StandardCharsets.UTF_8);
+        byte[] data = report.toString(2).getBytes(StandardCharsets.UTF_8);
         if (data.length > MAX_REPORT_FILE_BYTES) {
             throw new IOException("Report exceeds the supported 2 MB size limit");
         }
@@ -382,12 +417,17 @@ public final class CaptureReportStore {
             if (!temporary.renameTo(destination)) {
                 throw new IOException("Could not finalize report file");
             }
-            if (pending.exists() && !pending.delete()) {
-                // The completed report is authoritative; recovery removes stale pending data.
-            }
+            if (pending.exists()) pending.delete();
         } catch (Exception e) {
             temporary.delete();
             throw e;
+        }
+    }
+
+    private static void copyIfPresent(JSONObject source, JSONObject destination,
+            String sourceKey, String destinationKey) throws Exception {
+        if (source != null && source.has(sourceKey) && !source.isNull(sourceKey)) {
+            destination.put(destinationKey, source.get(sourceKey));
         }
     }
 
