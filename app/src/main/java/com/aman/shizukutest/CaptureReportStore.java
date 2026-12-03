@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
 
 public final class CaptureReportStore {
 
-    private static final int REPORT_SCHEMA_VERSION = 4;
+    private static final int REPORT_SCHEMA_VERSION = 5;
     private static final int MAX_REPORT_FILE_BYTES = 2 * 1024 * 1024;
     private static final Pattern NUMBER_PATTERN = Pattern.compile("-?[0-9]+(?:\\.[0-9]+)?");
 
@@ -345,13 +345,6 @@ public final class CaptureReportStore {
             object.put("screenshotExists", false);
         }
         object.put("compressionLevel", compressionLevel);
-        object.put("deviceManufacturer", android.os.Build.MANUFACTURER);
-        object.put("deviceModel", android.os.Build.MODEL);
-        object.put("androidRelease", android.os.Build.VERSION.RELEASE);
-        object.put("sdkInt", android.os.Build.VERSION.SDK_INT);
-        object.put("deviceBuild", android.os.Build.DISPLAY);
-        object.put("primaryAbi", android.os.Build.SUPPORTED_ABIS.length > 0
-                ? android.os.Build.SUPPORTED_ABIS[0] : "unknown");
         object.put("cpuCores", Runtime.getRuntime().availableProcessors());
         object.put("heapUsedBytes", Runtime.getRuntime().totalMemory()
                 - Runtime.getRuntime().freeMemory());
@@ -856,17 +849,8 @@ public final class CaptureReportStore {
                 object.put("detailsJson", parsedDetails);
             }
         }
-        object.put("androidRelease", android.os.Build.VERSION.RELEASE);
-        object.put("sdkInt", android.os.Build.VERSION.SDK_INT);
-        object.put("manufacturer", android.os.Build.MANUFACTURER);
-        object.put("deviceModel", android.os.Build.MODEL);
-        object.put("device", android.os.Build.DEVICE);
-        object.put("brand", android.os.Build.BRAND);
-        object.put("androidBuildDisplay", android.os.Build.DISPLAY);
         object.put("timeZone", java.util.TimeZone.getDefault().getID());
         object.put("processUptimeMillis", SystemClock.elapsedRealtime());
-        object.put("abi", android.os.Build.SUPPORTED_ABIS.length > 0
-                ? android.os.Build.SUPPORTED_ABIS[0] : "unknown");
         object.put("availableProcessors", Runtime.getRuntime().availableProcessors());
         object.put("heapUsedBytes", Runtime.getRuntime().totalMemory()
                 - Runtime.getRuntime().freeMemory());
@@ -936,13 +920,7 @@ public final class CaptureReportStore {
         StringBuilder output = new StringBuilder();
         output.append("DIAGNOSTIC EVENT HISTORY\n");
         output.append("All rotated segments are retained and included below.\n");
-        output.append("Device: ").append(android.os.Build.MANUFACTURER).append(' ')
-                .append(android.os.Build.MODEL).append(" · Android ")
-                .append(android.os.Build.VERSION.RELEASE).append(" (API ")
-                .append(android.os.Build.VERSION.SDK_INT).append(")\n");
-        output.append("ABI: ").append(android.os.Build.SUPPORTED_ABIS.length > 0
-                ? android.os.Build.SUPPORTED_ABIS[0] : "unknown")
-                .append(" · CPUs: ").append(Runtime.getRuntime().availableProcessors()).append('\n');
+        output.append("CPUs: ").append(Runtime.getRuntime().availableProcessors()).append('\n');
         output.append("========================\n");
         File[] sources = getDiagnosticEventFiles();
         for (File source : sources) {
@@ -979,12 +957,6 @@ public final class CaptureReportStore {
                             output.append("  Details: ")
                                     .append(details.replace("\n", "\n           "))
                                     .append('\n');
-                        }
-                        if (event.has("deviceModel")) {
-                            output.append("  Device: ").append(event.optString("manufacturer"))
-                                    .append(' ').append(event.optString("deviceModel"))
-                                    .append(" · Android ").append(event.optString("androidRelease"))
-                                    .append(" (API ").append(event.optInt("sdkInt")).append(")\n");
                         }
                         if (event.has("heapUsedBytes")) {
                             output.append("  Heap: ").append(event.optLong("heapUsedBytes"))
@@ -1043,12 +1015,6 @@ public final class CaptureReportStore {
                         if (detailsJson != null) {
                             block.append("  Structured data: ").append(detailsJson.toString(2)).append('\n');
                         }
-                        if (event.has("deviceModel")) {
-                            block.append("  Device: ").append(event.optString("manufacturer"))
-                                    .append(' ').append(event.optString("deviceModel"))
-                                    .append(" · Android ").append(event.optString("androidRelease"))
-                                    .append(" (API ").append(event.optInt("sdkInt")).append(")\n");
-                        }
                         if (event.has("heapUsedBytes")) {
                             block.append("  Heap: ").append(event.optLong("heapUsedBytes"))
                                     .append(" / ").append(event.optLong("heapMaxBytes")).append(" bytes\n");
@@ -1079,6 +1045,47 @@ public final class CaptureReportStore {
         for (String event : recent) output.append(event).append('\n');
         if (recent.isEmpty()) output.append("No diagnostic events recorded.\n");
         return output.toString();
+    }
+
+    public synchronized String buildAllReportsJson() throws Exception {
+        List<JSONObject> sourceReports = listReports();
+        JSONArray reports = new JSONArray();
+        int successful = 0;
+        int failed = 0;
+        int interrupted = 0;
+        for (JSONObject source : sourceReports) {
+            JSONObject report = new JSONObject(source.toString());
+            // Keep legacy files untouched; omit obsolete device metadata from exports.
+            report.remove("deviceManufacturer");
+            report.remove("deviceModel");
+            report.remove("androidRelease");
+            report.remove("sdkInt");
+            report.remove("primaryAbi");
+            report.remove("deviceBuild");
+            report.remove("manufacturer");
+            report.remove("device");
+            report.remove("brand");
+            report.remove("androidBuildDisplay");
+            report.remove("abi");
+            String status = report.optString("status", "UNKNOWN");
+            if ("SUCCESS".equals(status)) successful++;
+            else if ("FAILED".equals(status)) failed++;
+            else if ("INTERRUPTED".equals(status)) interrupted++;
+            reports.put(report);
+        }
+        JSONObject archive = new JSONObject();
+        long exportedAt = System.currentTimeMillis();
+        archive.put("schemaVersion", REPORT_SCHEMA_VERSION);
+        archive.put("exportedAtMillis", exportedAt);
+        archive.put("exportedAtIso", formatIsoTimestamp(exportedAt));
+        archive.put("totalReports", reports.length());
+        JSONObject counts = new JSONObject();
+        counts.put("successful", successful);
+        counts.put("failed", failed);
+        counts.put("interrupted", interrupted);
+        archive.put("statusCounts", counts);
+        archive.put("reports", reports);
+        return archive.toString(2);
     }
 
     public synchronized String buildAllReportsLog() throws Exception {
@@ -1112,12 +1119,6 @@ public final class CaptureReportStore {
                     Long.toString(report.optLong("savedAtMillis")))).append('\n');
             output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\n');
             output.append("Source: ").append(report.optString("source", "Unknown")).append('\n');
-            output.append("Device: ").append(report.optString("deviceManufacturer", "Unknown"))
-                    .append(' ').append(report.optString("deviceModel", "Unknown")).append('\n');
-            output.append("Android: ").append(report.optString("androidRelease", "Unknown"))
-                    .append(" (API ").append(report.optInt("sdkInt", -1)).append(")\n");
-            output.append("Build: ").append(report.optString("deviceBuild", "Unknown")).append('\n');
-            output.append("Primary ABI: ").append(report.optString("primaryAbi", "Unknown")).append('\n');
             if (report.has("heapUsedBytes") && !report.isNull("heapUsedBytes")) {
                 output.append("App heap: ").append(report.optLong("heapUsedBytes"))
                         .append(" / ").append(report.optLong("heapMaxBytes")).append(" bytes\n");
