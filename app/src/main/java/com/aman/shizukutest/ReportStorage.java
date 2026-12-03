@@ -262,19 +262,7 @@ public final class ReportStorage {
         String content;
 
         if (allLogs) {
-            content =
-                    "SCREENSHOT TEST — COMPLETE DIAGNOSTIC LOG\n"
-                    + "Exported: " + System.currentTimeMillis() + "\n"
-                    + "========================================\n\n"
-                    + "DIAGNOSTIC EVENTS\n"
-                    + "----------------------------------------\n"
-                    + store.buildAllDiagnosticEventsLog()
-                    + "\n\nDIAGNOSTIC EVENTS (RAW NDJSON)\n"
-                    + "----------------------------------------\n"
-                    + store.readAllDiagnosticEvents()
-                    + "\n\nALL CAPTURE REPORTS\n"
-                    + "========================================\n"
-                    + store.buildAllReportsLog();
+            content = store.buildAllLogsJson();
         } else {
             content = store.buildAllReportsJson();
         }
