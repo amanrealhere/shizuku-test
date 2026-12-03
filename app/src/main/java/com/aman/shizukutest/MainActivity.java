@@ -520,6 +520,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         setCaptureMessage("Screenshot: capturing...", true);
 
         if (screenshotUserService != null) {
+            screenshotPending = false;
             runScreenshot();
         } else if (!userServiceBinding) {
             startUserService();
