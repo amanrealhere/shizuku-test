@@ -27,6 +27,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
     private final long serviceCreatedNanos =
             SystemClock.elapsedRealtimeNanos();
+    private final String serviceInstanceId = UUID.randomUUID().toString();
 
     public ScreenshotUserService() {
     }
@@ -57,8 +58,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             File root = new File(DEFAULT_SCREENSHOT_DIRECTORY).getCanonicalFile();
             CaptureReportStore candidate = new CaptureReportStore(root);
             try {
-                candidate.appendEvent(null, "REPORT_STORE_OPENED",
-                        "root=" + root.getAbsolutePath() + "; reportSchema=7; diagnosticSchema=5");
+                candidate.appendEvent(null, "USER_SERVICE_INITIALIZED",
+                        "serviceInstanceId=" + serviceInstanceId
+                                + "; serviceProcessId=" + android.os.Process.myPid()
+                                + "; serviceUptimeAtStoreOpenMs="
+                                + ((SystemClock.elapsedRealtimeNanos() - serviceCreatedNanos) / 1_000_000L)
+                                + "; root=" + root.getAbsolutePath()
+                                + "; reportSchema=7; diagnosticSchema=6");
             } catch (Exception ignored) {
                 // A diagnostic write must not block report-store initialization.
             }
