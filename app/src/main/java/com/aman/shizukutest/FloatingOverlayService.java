@@ -1190,7 +1190,7 @@ public class FloatingOverlayService extends Service {
 
         try {
 
-            result = remote.takeScreenshotRawRgba(
+            result = remote.captureScreenshot(
                     categoryPath,
                     compressionLevel,
                     captureId,
@@ -1213,63 +1213,26 @@ public class FloatingOverlayService extends Service {
                             + "; resultLengthChars=" + result.length());
 
             if (result.startsWith("SUCCESS\n")) {
-
                 status = "SUCCESS";
+                screenshotPath = reportValue(result, "CAPTURE_PATH");
+                String finalizationStatus =
+                        reportValue(result, "CAPTURE_FINALIZATION_STATUS");
+                String xmpStatus =
+                        reportValue(result, "XMP_VERIFICATION_STATUS");
 
-                String capturePath =
-                        reportValue(result, "CAPTURE_PATH");
+                if (screenshotPath != null && !screenshotPath.isEmpty()) {
+                    recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_PIPELINE_COMPLETED",
+                            "finalPath=" + screenshotPath
+                                    + "; finalizationStatus=" + finalizationStatus
+                                    + "; xmpStatus=" + xmpStatus);
+                } else {
+                    screenshotPath = null;
+                    recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_FINAL_PATH_MISSING",
+                            "The UserService reported capture success without a final path.");
+                    result += "\nFinalization warning: the final screenshot path was not returned.";
+                }
 
-                String timestamp =
-                        reportValue(result, "CAPTURE_TIMESTAMP");
-
-                String packageName =
-                        reportValue(result, "PACKAGE_NAME");
-
-                String activityName =
-                        reportValue(result, "ACTIVITY_NAME");
-
-                String captureDateTime =
-                        reportValue(result, "CAPTURE_DATETIME");
-
-                screenshotPath = capturePath;
-
-                if (capturePath != null
-                        && timestamp != null
-                        && packageName != null
-                        && activityName != null
-                        && captureDateTime != null) {
-
-                    try {
-
-                        String appLabel =
-                                resolveApplicationLabel(packageName);
-
-                        String renameResult =
-                                remote.renameScreenshot(
-                                        capturePath,
-                                        timestamp,
-                                        appLabel,
-                                        packageName,
-                                        activityName,
-                                        captureDateTime
-                                );
-
-                        if (renameResult != null
-                                && renameResult.startsWith("RENAME_SUCCESS\n")) {
-
-                            String finalPath =
-                                    reportValue(renameResult, "FINAL_PATH");
-
-                            if (finalPath != null && !finalPath.isEmpty()) {
-                                screenshotPath = finalPath;
-                            }
-
-                            result += "\n" + renameResult;
-                            recordCaptureEvent(remote, captureId, "OVERLAY_SCREENSHOT_RENAME_SUCCEEDED",
-                                    "finalPath=" + screenshotPath + "; finalBytes="
-                                            + reportValue(renameResult, "FINAL_FILE_SIZE_BYTES"));
-
-                        } else {
+            } else {
                             recordCaptureEvent(remote, captureId, "OVERLAY_SCREENSHOT_RENAME_FAILED",
                                     renameResult == null ? "renameScreenshot returned null" : renameResult);
                             result += "\nFilename warning: "
@@ -1417,30 +1380,6 @@ public class FloatingOverlayService extends Service {
                         100L);
             }
         });
-    }
-
-    private String resolveApplicationLabel(String packageName) {
-
-        if (packageName == null || packageName.trim().isEmpty()) {
-            return "unknown";
-        }
-
-        try {
-
-            android.content.pm.ApplicationInfo info =
-                    getPackageManager().getApplicationInfo(packageName, 0);
-
-            CharSequence label =
-                    getPackageManager().getApplicationLabel(info);
-
-            if (label != null && !label.toString().trim().isEmpty()) {
-                return label.toString();
-            }
-
-        } catch (Exception ignored) {
-        }
-
-        return packageName;
     }
 
     private static String reportValue(String report, String key) {
