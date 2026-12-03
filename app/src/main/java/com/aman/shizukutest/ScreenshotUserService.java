@@ -161,18 +161,18 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             int mkdirExit = mkdir.waitFor();
 
             if (mkdirExit != 0) {
-                appendDiagnosticEventQuietly(directory, captureId,
+                appendDiagnosticEventQuietly(captureId,
                         "CAPTURE_DIRECTORY_FAILED", "mkdir exit code=" + mkdirExit);
                 return "RAW_RGBA_PNG_FAILED" + nl
                         + "mkdir failed: " + mkdirExit;
             }
-            appendDiagnosticEventQuietly(directory, captureId,
+            appendDiagnosticEventQuietly(captureId,
                     "CAPTURE_DIRECTORY_READY", "Screenshot directory is ready");
 
             String[] foreground = getTopResumedActivity();
             String packageName = foreground[0];
             String activityName = foreground[1];
-            appendDiagnosticEventQuietly(directory, captureId,
+            appendDiagnosticEventQuietly(captureId,
                     "CAPTURE_FOREGROUND_RESOLVED",
                     "packageName=" + packageName + "; activityName=" + activityName);
 
@@ -200,7 +200,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             stderrFile = new File(pngFile.getAbsolutePath() + ".screencap.stderr.tmp");
 
             captureStart = SystemClock.elapsedRealtimeNanos();
-            appendDiagnosticEventQuietly(directory, captureId,
+            appendDiagnosticEventQuietly(captureId,
                     "CAPTURE_SCREENCAP_STARTED", "Started Android screencap process");
 
             process = new ProcessBuilder("screencap")
@@ -251,7 +251,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
                 long payloadSize = width * height * 4L;
                 long totalSize = 16L + payloadSize;
-                appendDiagnosticEventQuietly(directory, captureId,
+                appendDiagnosticEventQuietly(captureId,
                         "CAPTURE_SCREENCAP_HEADER_READ",
                         "width=" + width + "; height=" + height + "; pixelFormat=" + format
                                 + "; pixels=" + (width * height)
@@ -336,7 +336,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             stderrFile.delete();
 
             if (captureError != null) {
-                appendDiagnosticEventQuietly(directory, captureId,
+                appendDiagnosticEventQuietly(captureId,
                         "CAPTURE_SCREENCAP_FAILED", captureError
                                 + "; exitCode=" + captureExit
                                 + "; durationMs=" + ((captureEnd - captureStart) / 1_000_000.0));
@@ -348,7 +348,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             }
 
             if (captureExit != 0) {
-                appendDiagnosticEventQuietly(directory, captureId,
+                appendDiagnosticEventQuietly(captureId,
                         "CAPTURE_SCREENCAP_FAILED", "exitCode=" + captureExit
                                 + "; stderr=" + errorText);
                 return "RAW_CAPTURE_FAILED" + nl
@@ -361,14 +361,14 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             }
 
             if (rawBuffer == null) {
-                appendDiagnosticEventQuietly(directory, captureId,
+                appendDiagnosticEventQuietly(captureId,
                         "CAPTURE_RAW_BUFFER_MISSING", "RGBA buffer was not created");
                 return "RAW_CAPTURE_FAILED" + nl
                         + "RGBA buffer was not created";
             }
 
             encodeStart = SystemClock.elapsedRealtimeNanos();
-            appendDiagnosticEventQuietly(directory, captureId,
+            appendDiagnosticEventQuietly(captureId,
                     "CAPTURE_PNG_ENCODING_STARTED", "PNG encoding started");
 
             String encodeResult =
@@ -386,7 +386,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 encodeResult = "PNG_OUTPUT_INVALID: encoder reported success but the PNG file is missing or too small";
             }
             if (!encoderSucceeded || !pngOutputValid) {
-                appendDiagnosticEventQuietly(directory, captureId,
+                appendDiagnosticEventQuietly(captureId,
                         "CAPTURE_PNG_ENCODING_FAILED", "durationMs="
                                 + ((encodeEnd - encodeStart) / 1_000_000.0)
                                 + "; compressionLevel=" + compressionLevel
@@ -443,7 +443,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             if (journalWarning != null) {
                 successReport += nl + "REPORT_JOURNAL_WARNING=" + journalWarning;
             }
-            appendDiagnosticEventQuietly(directory, captureId,
+            appendDiagnosticEventQuietly(captureId,
                     "CAPTURE_PNG_ENCODING_SUCCEEDED", "PNG encoding completed");
 
             return successReport;
@@ -461,7 +461,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             captureEnd = SystemClock.elapsedRealtimeNanos();
             Thread.currentThread().interrupt();
 
-            appendDiagnosticEventQuietly(directory, captureId,
+            appendDiagnosticEventQuietly(captureId,
                     "CAPTURE_INTERRUPTED", "Screenshot capture thread was interrupted");
             return "RAW_CAPTURE_INTERRUPTED" + nl
                     + "Screenshot capture was interrupted."
@@ -481,7 +481,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             }
 
             Runtime runtime = Runtime.getRuntime();
-            appendDiagnosticEventQuietly(directory, captureId,
+            appendDiagnosticEventQuietly(captureId,
                     "CAPTURE_MEMORY_FAILURE", "Direct RGBA buffer allocation failed: " + e
                             + "; heapUsedBytes=" + (runtime.totalMemory() - runtime.freeMemory())
                             + "; heapMaxBytes=" + runtime.maxMemory()
@@ -500,7 +500,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 stderrFile.delete();
             }
 
-            appendDiagnosticEventQuietly(directory, captureId,
+            appendDiagnosticEventQuietly(captureId,
                     "CAPTURE_UNEXPECTED_FAILURE", e.getClass().getSimpleName()
                             + ": " + safeErrorMessage(e) + "\n"
                             + android.util.Log.getStackTraceString(e));
@@ -783,7 +783,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             }
 
             CaptureReportStore store =
-                    getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
+                    getReportStore();
 
             store.saveReport(
                     captureId,
@@ -817,7 +817,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     public String listCaptureReports() throws RemoteException {
         try {
             CaptureReportStore store =
-                    getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
+                    getReportStore();
 
             JSONArray array = new JSONArray();
 
@@ -828,7 +828,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             return array.toString();
 
         } catch (Exception e) {
-            appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
+            appendDiagnosticEventQuietly(null,
                     "REPORT_LIST_FAILED", e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
             return "REPORT_LIST_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
@@ -839,10 +839,10 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     public String listDiagnosticEvents() throws RemoteException {
         try {
             CaptureReportStore store =
-                    getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
+                    getReportStore();
             return store.buildRecentDiagnosticEventsLog(150);
         } catch (Exception e) {
-            appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
+            appendDiagnosticEventQuietly(null,
                     "DIAGNOSTIC_LIST_FAILED", e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
             return "DIAGNOSTIC_LIST_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
@@ -853,7 +853,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     public String exportAllReports() throws RemoteException {
         try {
             CaptureReportStore store =
-                    getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
+                    getReportStore();
 
             String name = "All_Reports_"
                     + new SimpleDateFormat(
@@ -877,7 +877,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             return "EXPORT_SUCCESS\nPATH=" + output.getAbsolutePath();
 
         } catch (Exception e) {
-            appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
+            appendDiagnosticEventQuietly(null,
                     "REPORT_EXPORT_FAILED", "kind=reports; "
                             + e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
             return "EXPORT_FAILED\n"
@@ -889,7 +889,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     public String exportAllLogs() throws RemoteException {
         try {
             CaptureReportStore store =
-                    getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
+                    getReportStore();
 
             try {
                 store.appendEvent(null, "REPORT_EXPORT_STARTED", "kind=all-logs");
@@ -914,7 +914,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             return "EXPORT_SUCCESS\nPATH=" + output.getAbsolutePath();
 
         } catch (Exception e) {
-            appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
+            appendDiagnosticEventQuietly(null,
                     "REPORT_EXPORT_FAILED", "kind=all-logs; "
                             + e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
             return "EXPORT_FAILED\n"
@@ -1054,7 +1054,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             if (activityName.startsWith(".")) activityName = packageName + activityName;
             return new String[]{packageName, activityName};
         }
-        appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
+        appendDiagnosticEventQuietly(null,
                 "CAPTURE_FOREGROUND_LOOKUP_INCOMPLETE",
                 "Could not resolve the foreground package/activity; exitCode=" + exitCode
                         + "; commandOutput=" + (raw.isEmpty() ? "empty" : raw));
