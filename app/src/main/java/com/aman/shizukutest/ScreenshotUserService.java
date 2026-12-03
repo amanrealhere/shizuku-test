@@ -467,10 +467,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                             finalizationResult, "XMP_VERIFICATION_STATUS"))
                             ? "COMPLETE" : "WARNING";
                 }
+                String xmpStatus =
+                        reportValue(finalizationResult, "XMP_VERIFICATION_STATUS");
                 appendDiagnosticEventQuietly(captureId,
-                        "CAPTURE_FINALIZATION_SUCCEEDED",
-                        "finalPath=" + finalPath + "; xmpStatus="
-                                + reportValue(finalizationResult, "XMP_VERIFICATION_STATUS"));
+                        "SUCCESS".equals(xmpStatus)
+                                ? "CAPTURE_FINALIZATION_SUCCEEDED"
+                                : "CAPTURE_FINALIZATION_XMP_WARNING",
+                        "finalPath=" + finalPath + "; xmpStatus=" + xmpStatus);
             } else {
                 appendDiagnosticEventQuietly(captureId,
                         "CAPTURE_FINALIZATION_WARNING",
@@ -480,6 +483,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             successReport = successReport.replace(
                     "CAPTURE_PATH=" + rawPath,
                     "CAPTURE_RAW_PATH=" + rawPath + nl + "CAPTURE_PATH=" + finalPath);
+            successReport = successReport.replace(
+                    "SCREENSHOT_NAME=" + pngFile.getName(),
+                    "SCREENSHOT_NAME=" + new File(finalPath).getName());
             successReport += nl + "CAPTURE_FINALIZATION_STATUS=" + finalizationStatus;
             if (finalizationResult != null) successReport += nl + finalizationResult;
 
