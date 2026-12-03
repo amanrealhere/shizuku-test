@@ -153,7 +153,6 @@ public final class CaptureReportStore {
         object.put("timerTriggered", timerTriggered);
         object.put("timerDurationSeconds", timerTriggered ? timerDurationSeconds : 0);
         object.put("timerElapsedMillis", timerTriggered ? timerElapsedMillis : 0L);
-        object.put("createdAtIso", formatIsoTimestamp(createdAtMillis));
 
         File temporary = new File(
                 reportsDirectory, ".pending-" + UUID.randomUUID() + ".tmp");
@@ -343,12 +342,11 @@ public final class CaptureReportStore {
         if (resolvedPath == null && !savedCategoryPath.isEmpty()) category.put("path", savedCategoryPath);
         report.put("category", category);
 
-        JSONObject screenshot = new JSONObject();
         if (resolvedPath != null) {
-            File file = new File(resolvedPath);
+            JSONObject screenshot = new JSONObject();
             screenshot.put("path", resolvedPath);
+            report.put("screenshot", screenshot);
         }
-        report.put("screenshot", screenshot);
 
         JSONObject image = new JSONObject();
         image.put("format", "PNG");
