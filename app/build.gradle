@@ -19,22 +19,11 @@ android {
         }
     }
 
-    signingConfigs {
-        release {
-            storeFile file('screenshot-release.p12')
-            storeType 'pkcs12'
-            storePassword System.getenv('KEYSTORE_PASSWORD')
-            keyAlias 'android'
-            keyPassword System.getenv('KEY_PASSWORD')
-        }
-    }
-
     buildTypes {
         release {
             debuggable false
             minifyEnabled true
             shrinkResources true
-            signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
