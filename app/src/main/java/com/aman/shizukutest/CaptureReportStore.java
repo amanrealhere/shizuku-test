@@ -327,6 +327,7 @@ public final class CaptureReportStore {
         report.put("status", normalizedStatus);
         report.put("source", sourceValue);
 
+        String resolvedPath = resolveScreenshotPath(screenshotPath, text);
         JSONObject category = new JSONObject();
         String savedCategoryId = categoryId == null || categoryId.isEmpty()
                 ? (pendingRecord == null ? "" : pendingRecord.optString("categoryId", ""))
@@ -339,9 +340,9 @@ public final class CaptureReportStore {
                 : categoryPath;
         category.put("id", savedCategoryId);
         category.put("name", savedCategoryName);
+        if (resolvedPath == null && !savedCategoryPath.isEmpty()) category.put("path", savedCategoryPath);
         report.put("category", category);
 
-        String resolvedPath = resolveScreenshotPath(screenshotPath, text);
         JSONObject screenshot = new JSONObject();
         if (resolvedPath != null) {
             File file = new File(resolvedPath);
@@ -692,7 +693,16 @@ public final class CaptureReportStore {
         if (category != null) {
             report.put("categoryId", category.optString("id", ""));
             report.put("categoryName", category.optString("name", "Default"));
-            report.put("categoryPath", category.optString("path", ""));
+            String categoryPath = category.optString("path", "");
+            if (categoryPath.isEmpty()) {
+                JSONObject screenshotForPath = report.optJSONObject("screenshot");
+                String screenshotPath = screenshotForPath == null ? "" : screenshotForPath.optString("path", "");
+                if (!screenshotPath.isEmpty()) {
+                    File screenshotFile = new File(screenshotPath);
+                    categoryPath = screenshotFile.getParent() == null ? "" : screenshotFile.getParent();
+                }
+            }
+            report.put("categoryPath", categoryPath);
         }
         if (screenshot != null) {
             String path = screenshot.optString("path", "");
