@@ -955,6 +955,45 @@ public final class CaptureReportStore {
         return ordered.toArray(new File[0]);
     }
 
+    public synchronized String buildAllLogsJson() throws Exception {
+        JSONArray events = new JSONArray();
+        File[] sources = getDiagnosticEventFiles();
+        for (File source : sources) {
+            if (!source.isFile()) continue;
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    new FileInputStream(source), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    try {
+                        JSONObject event = new JSONObject(line);
+                        event.remove("androidRelease");
+                        event.remove("sdkInt");
+                        event.remove("manufacturer");
+                        event.remove("deviceModel");
+                        event.remove("device");
+                        event.remove("brand");
+                        event.remove("androidBuildDisplay");
+                        event.remove("abi");
+                        event.remove("details");
+                        events.put(event);
+                    } catch (Exception ignored) {
+                        // Invalid legacy lines are skipped in the structured archive.
+                    }
+                }
+            }
+        }
+        JSONObject archive = new JSONObject();
+        long exportedAt = System.currentTimeMillis();
+        archive.put("schemaVersion", REPORT_SCHEMA_VERSION);
+        archive.put("exportedAtMillis", exportedAt);
+        archive.put("exportedAtIso", formatIsoTimestamp(exportedAt));
+        archive.put("diagnosticEventCount", events.length());
+        archive.put("diagnosticEvents", events);
+        archive.put("captureReports", new JSONArray(buildAllReportsJson())
+                .optJSONArray("reports"));
+        return archive.toString(2);
+    }
+
     public synchronized String buildAllDiagnosticEventsLog() throws IOException {
         if (getDiagnosticEventFiles().length == 0) {
             return "No diagnostic events recorded.\n";
