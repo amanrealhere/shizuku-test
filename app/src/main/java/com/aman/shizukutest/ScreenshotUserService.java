@@ -909,13 +909,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     + new SimpleDateFormat(
                             "yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date())
                     + "_" + UUID.randomUUID().toString().substring(0, 8)
-                    + ".log";
+                    + ".json";
 
             try {
                 store.appendEvent(null, "REPORT_EXPORT_STARTED", "kind=reports");
             } catch (Exception ignored) { }
             File output = store.exportTextFile(
-                    name, store.buildAllReportsLog());
+                    name, store.buildAllReportsJson());
             try {
                 store.appendEvent(null, "REPORT_EXPORT_SUCCEEDED",
                         "kind=reports; path=" + output.getAbsolutePath()
