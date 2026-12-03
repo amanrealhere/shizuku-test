@@ -654,6 +654,14 @@ public final class CaptureReportStore {
                 }
                 JSONObject report = new JSONObject(new String(data, StandardCharsets.UTF_8));
                 normalizeLegacyReportInMemory(report);
+                // Strip obsolete device metadata from the in-memory view only.
+                // Existing report files are never rewritten or migrated for this.
+                report.remove("deviceManufacturer");
+                report.remove("deviceModel");
+                report.remove("androidRelease");
+                report.remove("sdkInt");
+                report.remove("primaryAbi");
+                report.remove("deviceBuild");
                 reports.add(report);
             } catch (Exception ignored) {
                 damagedRecords++;
@@ -1172,8 +1180,23 @@ public final class CaptureReportStore {
                     new FileInputStream(source), StandardCharsets.UTF_8))) {
                 char[] buffer = new char[8192];
                 int count;
-                while ((count = reader.read(buffer)) != -1) {
-                    output.append(buffer, 0, count);
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    try {
+                        JSONObject event = new JSONObject(line);
+                        event.remove("androidRelease");
+                        event.remove("sdkInt");
+                        event.remove("manufacturer");
+                        event.remove("deviceModel");
+                        event.remove("device");
+                        event.remove("brand");
+                        event.remove("androidBuildDisplay");
+                        event.remove("abi");
+                        output.append(event.toString()).append('\\n');
+                    } catch (Exception malformed) {
+                        // Preserve malformed legacy lines verbatim for diagnosis.
+                        output.append(line).append('\\n');
+                    }
                 }
             }
         }
