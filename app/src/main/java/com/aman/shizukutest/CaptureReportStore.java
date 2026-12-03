@@ -2,6 +2,7 @@ package com.aman.shizukutest;
 
 import android.content.Context;
 import android.os.SystemClock;
+import android.util.AtomicFile;
 
 import org.json.JSONObject;
 import org.json.JSONArray;
@@ -397,22 +398,24 @@ public final class CaptureReportStore {
             report.put("timer", timer);
         }
 
-        File temporary = new File(reportsDirectory, ".tmp-" + UUID.randomUUID() + ".json");
         byte[] data = report.toString(2).getBytes(StandardCharsets.UTF_8);
         if (data.length > MAX_REPORT_FILE_BYTES) {
             throw new IOException("Report exceeds the supported 2 MB size limit");
         }
+        writeAtomically(destination, data);
+        if (pending.exists()) pending.delete();
+    }
+
+    private static void writeAtomically(File destination, byte[] data) throws IOException {
+        AtomicFile atomicFile = new AtomicFile(destination);
+        FileOutputStream output = null;
         try {
-            try (FileOutputStream output = new FileOutputStream(temporary)) {
-                output.write(data);
-                output.getFD().sync();
-            }
-            if (!temporary.renameTo(destination)) {
-                throw new IOException("Could not finalize report file");
-            }
-            if (pending.exists()) pending.delete();
-        } catch (Exception e) {
-            temporary.delete();
+            output = atomicFile.startWrite();
+            output.write(data);
+            output.getFD().sync();
+            atomicFile.finishWrite(output);
+        } catch (IOException e) {
+            if (output != null) atomicFile.failWrite(output);
             throw e;
         }
     }
@@ -1175,20 +1178,9 @@ public final class CaptureReportStore {
                 continue;
             }
 
-            File temporary = new File(reportsDirectory, ".legacy-" + UUID.randomUUID() + ".tmp");
-            try {
-                byte[] originalRecord = object.optString("__rawJson", object.toString(2)).getBytes(StandardCharsets.UTF_8);
-                try (FileOutputStream output = new FileOutputStream(temporary)) {
-                    output.write(originalRecord);
-                    output.getFD().sync();
-                }
-                if (!temporary.renameTo(destination)) {
-                    throw new IOException("Could not preserve imported legacy report " + id);
-                }
-            } catch (Exception e) {
-                temporary.delete();
-                throw e;
-            }
+            byte[] originalRecord = object.optString("__rawJson", object.toString(2))
+                    .getBytes(StandardCharsets.UTF_8);
+            writeAtomically(destination, originalRecord);
 
             imported++;
         }
