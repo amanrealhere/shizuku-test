@@ -86,7 +86,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
 
     @Override
-    public String takeScreenshotRawRgba(
+    public String captureScreenshot(
             String directory,
             int compressionLevel,
             String captureId,
@@ -452,6 +452,35 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             appendDiagnosticEventQuietly(captureId,
                     "CAPTURE_PNG_ENCODING_SUCCEEDED", "PNG encoding completed");
 
+            // Capture, Exiv2/XMP metadata and final naming are one operation.
+            String rawPath = pngFile.getAbsolutePath();
+            String finalizationResult = finalizeScreenshotFile(
+                    pngFile, timestamp, packageName, activityName, captureDateTime);
+            String finalPath = rawPath;
+            String finalizationStatus = "WARNING";
+            if (finalizationResult != null
+                    && finalizationResult.startsWith("RENAME_SUCCESS\\n")) {
+                String reportedFinalPath = reportValue(finalizationResult, "FINAL_PATH");
+                if (reportedFinalPath != null && !reportedFinalPath.isEmpty()) {
+                    finalPath = reportedFinalPath;
+                    finalizationStatus = "COMPLETE";
+                }
+                appendDiagnosticEventQuietly(captureId,
+                        "CAPTURE_FINALIZATION_SUCCEEDED",
+                        "finalPath=" + finalPath + "; xmpStatus="
+                                + reportValue(finalizationResult, "XMP_VERIFICATION_STATUS"));
+            } else {
+                appendDiagnosticEventQuietly(captureId,
+                        "CAPTURE_FINALIZATION_WARNING",
+                        finalizationResult == null ? "Finalization returned null" : finalizationResult);
+            }
+
+            successReport = successReport.replace(
+                    "CAPTURE_PATH=" + rawPath,
+                    "CAPTURE_RAW_PATH=" + rawPath + nl + "CAPTURE_PATH=" + finalPath);
+            successReport += nl + "CAPTURE_FINALIZATION_STATUS=" + finalizationStatus;
+            if (finalizationResult != null) successReport += nl + finalizationResult;
+
             return successReport;
 
         } catch (InterruptedException e) {
@@ -515,149 +544,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         }
     }
 
-    @Override
-    public String takeScreenshot(String directory) throws RemoteException {
-
-        final long callStartNanos =
-                SystemClock.elapsedRealtimeNanos();
-
-        try {
-            final long mkdirStartNanos =
-                    SystemClock.elapsedRealtimeNanos();
-
-            Process mkdir = new ProcessBuilder(
-                    "mkdir",
-                    "-p",
-                    directory
-            ).start();
-
-            int mkdirExit = mkdir.waitFor();
-
-            final long mkdirEndNanos =
-                    SystemClock.elapsedRealtimeNanos();
-
-            if (mkdirExit != 0) {
-                return buildReport(
-                        callStartNanos,
-                        mkdirStartNanos,
-                        mkdirEndNanos,
-                        0,
-                        0,
-                        mkdirExit,
-                        -1,
-                        -1,
-                        "mkdir failed"
-                );
-            }
-
-            /*
-             * Capture the foreground application immediately before
-             * taking the screenshot.
-             */
-            final String[] foreground =
-                    getTopResumedActivity();
-
-            final String packageName =
-                    foreground[0];
-
-            final String activityName =
-                    foreground[1];
-
-            final Date captureDate = new Date();
-
-            final String captureTimestamp =
-                    new SimpleDateFormat(
-                            "yyyyMMdd_HHmmss_SSS",
-                            Locale.US
-                    ).format(captureDate);
-
-            final String captureDateTime =
-                    new SimpleDateFormat(
-                            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
-                            Locale.US
-                    ).format(captureDate);
-
-            final String path =
-                    directory
-                            + "/Screenshot_"
-                            + captureTimestamp
-                            + ".png";
-
-            final long screencapStartNanos =
-                    SystemClock.elapsedRealtimeNanos();
-
-            Process process = new ProcessBuilder(
-                    "screencap",
-                    "-p",
-                    path
-            ).start();
-
-            StringBuilder error = new StringBuilder();
-
-            try (BufferedReader reader =
-                         new BufferedReader(
-                                 new InputStreamReader(
-                                         process.getErrorStream()))) {
-
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    error.append(line).append('\n');
-                }
-            }
-
-            int exitCode = process.waitFor();
-
-            final long screencapEndNanos =
-                    SystemClock.elapsedRealtimeNanos();
-
-            long fileSize = -1;
-
-            if (exitCode == 0) {
-                fileSize = new File(path).length();
-            }
-
-            String errorText =
-                    error.length() > 0
-                            ? error.toString().trim()
-                            : "";
-
-            String report = buildReport(
-                    callStartNanos,
-                    mkdirStartNanos,
-                    mkdirEndNanos,
-                    screencapStartNanos,
-                    screencapEndNanos,
-                    mkdirExit,
-                    exitCode,
-                    fileSize,
-                    errorText
-            );
-
-            if (exitCode == 0) {
-                return report
-                        + "\nCAPTURE_PATH=" + path
-                        + "\nCAPTURE_TIMESTAMP=" + captureTimestamp
-                        + "\nCAPTURE_DATETIME=" + captureDateTime
-                        + "\nPACKAGE_NAME=" + packageName
-                        + "\nACTIVITY_NAME=" + activityName;
-            }
-
-            return report;
-
-        } catch (Exception e) {
-
-            return "USER_SERVICE_EXCEPTION\n"
-                    + "Exception: "
-                    + e.getClass().getSimpleName()
-                    + ": "
-                    + safeErrorMessage(e);
-        }
-    }
-
-    public synchronized String renameScreenshot(
-            String path,
+    private synchronized String finalizeScreenshotFile(
+            File source,
             String captureTimestamp,
-            String appLabel,
             String packageName,
             String activityName,
             String captureDateTime) throws RemoteException {
@@ -669,13 +558,15 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 return "RENAME_FAILED\nReason: Invalid path or timestamp";
             }
 
-            File source = new File(path);
             File parent = source.getParentFile();
 
             if (parent == null || !source.isFile()) {
                 return "RENAME_FAILED\nReason: Source screenshot not found";
             }
 
+            // This shell-identity service has no app-process PackageManager.
+            // Use the package ID as the stable filename label.
+            String appLabel = packageName;
             String safeLabel = sanitizeFileComponent(appLabel);
 
             if (safeLabel.isEmpty()
@@ -1067,122 +958,4 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         return new String[]{"Unavailable", "Unavailable"};
     }
 
-    private String buildReport(
-            long callStartNanos,
-            long mkdirStartNanos,
-            long mkdirEndNanos,
-            long screencapStartNanos,
-            long screencapEndNanos,
-            int mkdirExit,
-            int screencapExit,
-            long fileSize,
-            String errorText) {
-
-        long serviceToCall =
-                callStartNanos - serviceCreatedNanos;
-
-        long mkdirDuration =
-                mkdirEndNanos - mkdirStartNanos;
-
-        long screencapDuration =
-                screencapEndNanos > 0
-                        ? screencapEndNanos - screencapStartNanos
-                        : 0;
-
-        long callDuration =
-                SystemClock.elapsedRealtimeNanos()
-                        - callStartNanos;
-
-        StringBuilder report =
-                new StringBuilder();
-
-        report.append(
-                "UserService constructed → takeScreenshot(): "
-        )
-                .append(
-                        formatMilliseconds(
-                                serviceToCall
-                        )
-                )
-                .append(" ms\n");
-
-        report.append("mkdir duration: ")
-                .append(
-                        formatMilliseconds(
-                                mkdirDuration
-                        )
-                )
-                .append(" ms\n");
-
-        report.append("mkdir exit code: ")
-                .append(mkdirExit)
-                .append('\n');
-
-        if (screencapStartNanos > 0) {
-
-            report.append("screencap duration: ")
-                    .append(
-                            formatMilliseconds(
-                                    screencapDuration
-                            )
-                    )
-                    .append(" ms\n");
-
-            report.append("screencap exit code: ")
-                    .append(screencapExit)
-                    .append('\n');
-        }
-
-        if (fileSize >= 0) {
-
-            report.append("PNG file size: ")
-                    .append(fileSize)
-                    .append(" bytes\n");
-        }
-
-        report.append("UserService call total: ")
-                .append(
-                        formatMilliseconds(
-                                callDuration
-                        )
-                )
-                .append(" ms\n");
-
-        if (!errorText.isEmpty()) {
-
-            report.append("stderr: ")
-                    .append(errorText)
-                    .append('\n');
-        }
-
-        if (screencapExit == 0) {
-
-            report.insert(
-                    0,
-                    "SUCCESS\n"
-            );
-
-            report.append(
-                    "STATUS: SUCCESS"
-            );
-
-        } else {
-
-            report.append(
-                    "STATUS: FAILED"
-            );
-        }
-
-        return report.toString();
-    }
-
-    private static String formatMilliseconds(
-            long nanos) {
-
-        return String.format(
-                Locale.US,
-                "%.3f",
-                nanos / 1_000_000.0
-        );
-    }
 }
