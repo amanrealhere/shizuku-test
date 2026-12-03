@@ -10,7 +10,11 @@ import android.os.SystemClock;
 import android.widget.Toast;
 import android.util.Log;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import rikka.shizuku.Shizuku;
 
@@ -35,6 +39,18 @@ public final class ScreenshotUserServiceManager {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final CopyOnWriteArrayList<Listener> listeners =
             new CopyOnWriteArrayList<>();
+    private final ExecutorService diagnosticExecutor =
+            Executors.newSingleThreadExecutor();
+    private final List<PendingDiagnostic> pendingDiagnostics = new ArrayList<>();
+
+    private static final class PendingDiagnostic {
+        final String event;
+        final String details;
+        PendingDiagnostic(String event, String details) {
+            this.event = event;
+            this.details = details;
+        }
+    }
 
     private final Shizuku.UserServiceArgs userServiceArgs =
             new Shizuku.UserServiceArgs(
@@ -51,6 +67,7 @@ public final class ScreenshotUserServiceManager {
     private boolean binding;
     private boolean connectionLost;
     private long lastBindStartedNanos;
+    private long lastBindStartedAtMillis;
     private long lastConnectedNanos;
     private long connectionGeneration;
 
@@ -60,21 +77,24 @@ public final class ScreenshotUserServiceManager {
                 public void onServiceConnected(ComponentName name, IBinder binder) {
                     IScreenshotUserService connected =
                             IScreenshotUserService.Stub.asInterface(binder);
+                    long generation;
                     synchronized (ScreenshotUserServiceManager.this) {
                         service = connected;
                         binding = false;
                         connectionLost = false;
                         lastConnectedNanos = SystemClock.elapsedRealtimeNanos();
                         connectionGeneration++;
+                        generation = connectionGeneration;
                     }
                     Toast.makeText(appContext,
                             "Screenshot service connected",
                             Toast.LENGTH_SHORT).show();
-                    Log.i(TAG, "UserService connected; generation=" + connectionGeneration
+                    Log.i(TAG, "UserService connected; generation=" + generation
                             + "; component=" + name);
-                    recordConnectionEvent(connected, "APP_USER_SERVICE_CONNECTED",
+                    flushPendingDiagnostics(connected);
+                    recordConnectionEvent(connected, "USER_SERVICE_BIND_SUCCEEDED",
                             "serviceTag=ScreenshotUserService; processSuffix=screenshot"
-                                    + "; connectionGeneration=" + connectionGeneration
+                                    + "; connectionGeneration=" + generation
                                     + "; bindDurationMs=" + getLastBindDurationMillis());
                     notifyConnected(connected);
                 }
@@ -87,6 +107,8 @@ public final class ScreenshotUserServiceManager {
                         connectionLost = true;
                     }
                     Log.w(TAG, "UserService connection lost; component=" + name);
+                    queueDiagnosticEvent("USER_SERVICE_CONNECTION_LOST",
+                            "component=" + name + "; connectionGeneration=" + connectionGeneration);
                     notifyDisconnected();
                 }
 
@@ -112,6 +134,8 @@ public final class ScreenshotUserServiceManager {
                     connectionLost = true;
                 }
                 Log.w(TAG, "Shizuku binder died; UserService will be rebound when Shizuku returns.");
+                queueDiagnosticEvent("SHIZUKU_BINDER_DIED",
+                        "connectionGeneration=" + connectionGeneration);
                 notifyDisconnected();
             });
 
@@ -241,8 +265,13 @@ public final class ScreenshotUserServiceManager {
 
             binding = true;
             lastBindStartedNanos = SystemClock.elapsedRealtimeNanos();
+            lastBindStartedAtMillis = System.currentTimeMillis();
         }
 
+        queueDiagnosticEvent("USER_SERVICE_BIND_REQUESTED",
+                "serviceTag=ScreenshotUserService; processSuffix=screenshot"
+                        + "; attemptStartedAtMillis=" + lastBindStartedAtMillis
+                        + "; attemptStartedElapsedRealtimeNanos=" + lastBindStartedNanos);
         Toast.makeText(appContext,
                 "Connecting to screenshot service…",
                 Toast.LENGTH_SHORT).show();
@@ -255,6 +284,9 @@ public final class ScreenshotUserServiceManager {
                 binding = false;
                 connectionLost = true;
             }
+            queueDiagnosticEvent("USER_SERVICE_BIND_FAILED",
+                    "errorType=" + e.getClass().getSimpleName()
+                            + "; errorMessage=" + safeMessage(e));
             Toast.makeText(appContext,
                     "Screenshot service connection failed: " + safeMessage(e),
                     Toast.LENGTH_LONG).show();
@@ -270,6 +302,8 @@ public final class ScreenshotUserServiceManager {
         }
         Log.w(TAG, "UserService binding is no longer usable: " + callback
                 + "; component=" + name);
+        queueDiagnosticEvent("USER_SERVICE_BINDING_INVALIDATED",
+                "callback=" + callback + "; component=" + name);
         notifyDisconnected();
     }
 
@@ -297,9 +331,31 @@ public final class ScreenshotUserServiceManager {
         });
     }
 
+    private void queueDiagnosticEvent(String event, String details) {
+        IScreenshotUserService current = getService();
+        if (current == null) {
+            synchronized (this) {
+                pendingDiagnostics.add(new PendingDiagnostic(event, details));
+            }
+            return;
+        }
+        recordConnectionEvent(current, event, details);
+    }
+
+    private void flushPendingDiagnostics(IScreenshotUserService remote) {
+        List<PendingDiagnostic> queued;
+        synchronized (this) {
+            queued = new ArrayList<>(pendingDiagnostics);
+            pendingDiagnostics.clear();
+        }
+        for (PendingDiagnostic event : queued) {
+            recordConnectionEvent(remote, event.event, event.details);
+        }
+    }
+
     private void recordConnectionEvent(IScreenshotUserService remote,
                                        String event, String details) {
-        Thread thread = new Thread(() -> {
+        diagnosticExecutor.execute(() -> {
             try {
                 String result = remote.recordDiagnosticEvent(null, event, details);
                 if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
@@ -308,8 +364,7 @@ public final class ScreenshotUserServiceManager {
             } catch (Exception e) {
                 Log.w(TAG, "Could not persist " + event, e);
             }
-        }, "screenshot-service-diagnostics");
-        thread.start();
+        });
     }
 
     private static String safeMessage(Throwable error) {
