@@ -1192,10 +1192,10 @@ public final class CaptureReportStore {
                         event.remove("brand");
                         event.remove("androidBuildDisplay");
                         event.remove("abi");
-                        output.append(event.toString()).append('\\n');
+                        output.append(event.toString()).append('\n');
                     } catch (Exception malformed) {
                         // Preserve malformed legacy lines verbatim for diagnosis.
-                        output.append(line).append('\\n');
+                        output.append(line).append('\n');
                     }
                 }
             }
