@@ -885,7 +885,7 @@ public final class CaptureReportStore {
                             structuredDetails.put(key, Boolean.parseBoolean(value));
                         } else if (value.matches("-?[0-9]+")) {
                             structuredDetails.put(key, Long.parseLong(value));
-                        } else if (value.matches("-?[0-9]+\\\\.[0-9]+")) {
+                        } else if (value.matches("-?[0-9]+\\.[0-9]+")) {
                             structuredDetails.put(key, Double.parseDouble(value));
                         } else {
                             structuredDetails.put(key, value);
@@ -958,6 +958,7 @@ public final class CaptureReportStore {
 
     public synchronized String buildAllLogsJson() throws Exception {
         JSONArray events = new JSONArray();
+        JSONArray unparsedLines = new JSONArray();
         File[] sources = getDiagnosticEventFiles();
         for (File source : sources) {
             if (!source.isFile()) continue;
@@ -969,7 +970,7 @@ public final class CaptureReportStore {
                         JSONObject event = new JSONObject(line);
                         events.put(event);
                     } catch (Exception ignored) {
-                        // Invalid legacy lines are skipped in the structured archive.
+                        unparsedLines.put(line);
                     }
                 }
             }
@@ -982,6 +983,7 @@ public final class CaptureReportStore {
         archive.put("exportedAtIso", formatIsoTimestamp(exportedAt));
         archive.put("diagnosticEventCount", events.length());
         archive.put("diagnosticEvents", events);
+        archive.put("unparsedLines", unparsedLines);
         return archive.toString(2);
     }
 
@@ -1159,74 +1161,37 @@ public final class CaptureReportStore {
     public synchronized String buildAllReportsLog() throws Exception {
         List<JSONObject> reports = listReports();
         StringBuilder output = new StringBuilder();
-        long exportedAt = System.currentTimeMillis();
-        output.append("SCREENSHOT APP — CAPTURE REPORT ARCHIVE\n");
-        output.append("Exported: ").append(formatIsoTimestamp(exportedAt)).append('\n');
-        output.append("Legacy report files are displayed and exported in their original schema.\n");
-        output.append("Total reports: ").append(reports.size()).append('\n');
-        int successfulReports = 0;
-        int failedReports = 0;
-        int interruptedReports = 0;
-        for (JSONObject report : reports) {
-            String status = report.optString("status", "UNKNOWN");
-            if ("SUCCESS".equals(status)) successfulReports++;
-            else if ("FAILED".equals(status)) failedReports++;
-            else if ("INTERRUPTED".equals(status)) interruptedReports++;
-        }
-        output.append("Successful: ").append(successfulReports)
-                .append(" · Failed: ").append(failedReports)
-                .append(" · Interrupted: ").append(interruptedReports).append('\n');
-        output.append("==============================================\n\n");
-
+        output.append("SCREENSHOT CAPTURE REPORTS\\n");
+        output.append("Total: ").append(reports.size()).append("\\n");
+        output.append("Old-format records are included as their original JSON.\\n\\n");
         Collections.reverse(reports);
         for (JSONObject report : reports) {
-            output.append("CAPTURE ").append(report.optString("captureId")).append('\n');
-            output.append("Created: ").append(report.optString("createdAtIso",
-                    Long.toString(report.optLong("createdAtMillis")))).append('\n');
-            output.append("Saved: ").append(report.optString("savedAtIso",
-                    Long.toString(report.optLong("savedAtMillis")))).append('\n');
-            output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\n');
-            output.append("Source: ").append(report.optString("source", "Unknown")).append('\n');
-            if (report.has("heapUsedBytes") && !report.isNull("heapUsedBytes")) {
-                output.append("App heap: ").append(report.optLong("heapUsedBytes"))
-                        .append(" / ").append(report.optLong("heapMaxBytes")).append(" bytes\n");
+            output.append("CAPTURE ").append(report.optString("captureId", "unknown")).append('\\n');
+            if (!"CURRENT".equals(report.optString("__formatStatus"))) {
+                output.append("OLD FORMAT — original JSON\\n");
+                output.append(report.optString("__rawJson", "{}")).append("\\n");
+                output.append("----------------------------------------\\n");
+                continue;
             }
-            output.append("Category: ").append(report.optString("categoryName", "Uncategorized")).append('\n');
-            output.append("Category path: ").append(report.optString("categoryPath", "")).append('\n');
-            output.append("Compression level: ").append(report.optInt("compressionLevel", 1)).append('\n');
-            output.append("Screenshot: ").append(report.isNull("screenshotPath")
-                    ? "Unavailable" : report.optString("screenshotPath")).append('\n');
-            output.append("Screenshot name: ").append(report.optString("screenshotName", "Unavailable")).append('\n');
-            output.append("Screenshot exists: ");
-            if (report.has("screenshotExists") && !report.isNull("screenshotExists")) {
-                output.append(report.optBoolean("screenshotExists"));
-            } else {
-                output.append("Unknown");
+            output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\\n');
+            output.append("Created: ").append(report.optLong("createdAtMillis")).append(" ms since epoch\\n");
+            output.append("Source: ").append(report.optString("source", "Unknown")).append('\\n');
+            JSONObject category = report.optJSONObject("category");
+            if (category != null) output.append("Category: ").append(category.optString("name", "Default")).append('\\n');
+            JSONObject screenshot = report.optJSONObject("screenshot");
+            if (screenshot != null) {
+                output.append("Screenshot: ").append(screenshot.optString("path", "Unavailable")).append('\\n');
+                if (screenshot.has("sizeBytes")) output.append("File size: ").append(screenshot.optLong("sizeBytes")).append(" bytes\\n");
             }
-            output.append('\n');
-            if (report.has("screenshotSizeBytes") && !report.isNull("screenshotSizeBytes")) {
-                long screenshotBytes = report.optLong("screenshotSizeBytes");
-                output.append("Screenshot size: ").append(screenshotBytes).append(" bytes (")
-                        .append(formatFileSize(screenshotBytes)).append(")\n");
-            }
-            output.append("Timer triggered: ").append(report.optBoolean("timerTriggered"))
-                    .append('\n');
-            if (report.optBoolean("timerTriggered")) {
-                output.append("Timer duration: ").append(report.isNull("timerDurationSeconds")
-                        ? "Unknown" : report.optString("timerDurationSeconds") + " s").append('\n');
-                output.append("Timer elapsed: ").append(report.isNull("timerElapsedMillis")
-                        ? "Unknown" : report.optString("timerElapsedMillis") + " ms").append('\n');
-            }
-            JSONObject metrics = report.optJSONObject("metrics");
-            if (metrics != null && metrics.length() > 0) {
-                output.append("Metrics: ").append(metrics.toString()).append('\n');
-            }
-            output.append("Report data: ").append(report.optJSONObject("reportData") == null
-                    ? "{}" : report.optJSONObject("reportData").toString()).append('\n');
-            output.append("==============================================\n\n");
+            JSONObject timings = report.optJSONObject("timingsMs");
+            if (timings != null) output.append("Timings (ms): ").append(timings.toString()).append('\\n');
+            JSONObject image = report.optJSONObject("imageEncoding");
+            if (image != null) output.append("Image encoding: ").append(image.toString()).append('\\n');
+            output.append("----------------------------------------\\n");
         }
         return output.toString();
     }
+
     public synchronized String readAllDiagnosticEvents() throws IOException {
         if (getDiagnosticEventFiles().length == 0) {
             return "No diagnostic events have been recorded yet.\n";
