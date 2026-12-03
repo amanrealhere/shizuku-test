@@ -245,7 +245,7 @@ private fun CaptureDestination(state: ScreenshotMainUiState, actions: Screenshot
             if (latestReport == null) {
                 Text(if (state.reportsLoading) "Loading reports…" else "No captures yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                ReportDetailPane(latestReport, Modifier.fillMaxWidth(), onCopyText)
+                ReportDetailPane(latestReport, Modifier.fillMaxWidth(), onCopyText, scrollable = false)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -398,13 +398,14 @@ private fun ReportRow(report: JSONObject, selected: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier, onCopyText: (String, String) -> Unit) {
+private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier, onCopyText: (String, String) -> Unit, scrollable: Boolean = true) {
     if (report == null) {
         EmptyState("Select a report", "Choose a capture to inspect its details.")
         return
     }
+    val contentModifier = if (scrollable) modifier.verticalScroll(rememberScrollState()) else modifier
     SelectionContainer {
-        Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(contentModifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             StatusText(report.optString("status", "UNKNOWN"))
             Text(jsonText(report, "categoryName", "Uncategorized"), style = MaterialTheme.typography.titleLarge)
