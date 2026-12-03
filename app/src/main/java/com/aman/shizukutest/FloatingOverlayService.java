@@ -50,6 +50,7 @@ public class FloatingOverlayService extends Service {
 
     public static final String PREFS_NAME = "floating_overlay";
     public static final String KEY_COMPRESSION_LEVEL = "compression_level";
+    public static final String KEY_OVERLAY_ENABLED = "overlay_enabled";
 
     public static final String ACTION_STOP =
             "com.aman.shizukutest.action.STOP_OVERLAY";
