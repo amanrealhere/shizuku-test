@@ -276,7 +276,7 @@ public final class ReportStorage {
                     + "========================================\n"
                     + store.buildAllReportsLog();
         } else {
-            content = store.buildAllReportsLog();
+            content = store.buildAllReportsJson();
         }
 
         String timestamp = new SimpleDateFormat(
@@ -285,7 +285,7 @@ public final class ReportStorage {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
 
         String filename = (allLogs ? "All_Logs_" : "All_Reports_")
-                + timestamp + "_" + suffix + ".log";
+                + timestamp + "_" + suffix + (allLogs ? ".log" : ".json");
 
         File output = store.exportTextFile(filename, content);
 
