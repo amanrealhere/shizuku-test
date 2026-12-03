@@ -366,8 +366,8 @@ public final class CaptureReportStore {
             }
         }
         object.put("metrics", metrics);
-        object.put("reportText", appendScreenshotFileDetails(
-                safeReportText, resolvedScreenshotPath));
+        object.put("reportData", extractReportData(
+                appendScreenshotFileDetails(safeReportText, resolvedScreenshotPath)));
 
         File temporary = new File(reportsDirectory, ".tmp-" + UUID.randomUUID() + ".json");
         byte[] data = object.toString(2).getBytes(StandardCharsets.UTF_8);
@@ -613,6 +613,37 @@ public final class CaptureReportStore {
             catch (NumberFormatException ignored) { }
         }
         return metrics;
+    }
+
+    private static JSONObject extractReportData(String reportText) throws Exception {
+        JSONObject data = new JSONObject();
+        if (reportText == null) return data;
+        for (String line : reportText.split("\\r?\\n")) {
+            String value = line.trim();
+            if (value.isEmpty() || value.matches("[-=]{3,}")) continue;
+            int separator = value.indexOf(": ");
+            if (separator <= 0) separator = value.indexOf('=');
+            if (separator <= 0) continue;
+            String key = value.substring(0, separator).trim();
+            String raw = value.substring(separator + (value.charAt(separator) == '=' ? 1 : 2)).trim();
+            if (key.isEmpty() || raw.isEmpty()) continue;
+            String normalized = key.toLowerCase(Locale.US);
+            if (normalized.equals("device") || normalized.equals("android")
+                    || normalized.contains("abi")) continue;
+            if (data.has(key)) continue;
+            if ("true".equalsIgnoreCase(raw) || "false".equalsIgnoreCase(raw)) {
+                data.put(key, Boolean.parseBoolean(raw));
+            } else {
+                try {
+                    if (raw.matches("-?[0-9]+")) data.put(key, Long.parseLong(raw));
+                    else if (raw.matches("-?[0-9]+\\.[0-9]+")) data.put(key, Double.parseDouble(raw));
+                    else data.put(key, raw);
+                } catch (NumberFormatException ignored) {
+                    data.put(key, raw);
+                }
+            }
+        }
+        return data;
     }
 
     private static void putMetric(JSONObject object, String key, double value)
