@@ -852,24 +852,19 @@ public final class CaptureReportStore {
 
         String eventName = event == null || event.trim().isEmpty()
                 ? "UNKNOWN_EVENT" : event.trim();
-        String severity = inferEventSeverity(eventName);
-        String category = inferEventCategory(eventName);
         long now = System.currentTimeMillis();
-
         JSONObject object = new JSONObject();
-        object.put("schemaVersion", 4);
+        object.put("schemaVersion", 5);
         object.put("eventId", UUID.randomUUID().toString());
         object.put("timestampMillis", now);
-        object.put("timestampIso", formatIsoTimestamp(now));
         object.put("elapsedRealtimeMillis", SystemClock.elapsedRealtime());
+        if (captureId != null && !captureId.trim().isEmpty()) object.put("captureId", captureId);
+        object.put("severity", inferEventSeverity(eventName));
+        object.put("category", inferEventCategory(eventName));
+        object.put("event", eventName);
         object.put("processId", android.os.Process.myPid());
         object.put("threadName", Thread.currentThread().getName());
-        if (captureId != null && !captureId.trim().isEmpty()) {
-            object.put("captureId", captureId);
-        }
-        object.put("severity", severity);
-        object.put("category", category);
-        object.put("event", eventName);
+
         String safeDetails = details == null ? "" : details.trim();
         JSONObject structuredDetails = new JSONObject();
         if (safeDetails.startsWith("{")) {
@@ -884,8 +879,19 @@ public final class CaptureReportStore {
                 if (separator > 0 && separator < part.length() - 1) {
                     String key = part.substring(0, separator).trim();
                     String value = part.substring(separator + 1).trim();
-                    if (!key.isEmpty() && !value.isEmpty()) {
-                        try { structuredDetails.put(key, value); } catch (Exception ignored) { }
+                    if (key.isEmpty() || value.isEmpty()) continue;
+                    try {
+                        if ("true".equalsIgnoreCase(value) || "false".equalsIgnoreCase(value)) {
+                            structuredDetails.put(key, Boolean.parseBoolean(value));
+                        } else if (value.matches("-?[0-9]+")) {
+                            structuredDetails.put(key, Long.parseLong(value));
+                        } else if (value.matches("-?[0-9]+\\\\.[0-9]+")) {
+                            structuredDetails.put(key, Double.parseDouble(value));
+                        } else {
+                            structuredDetails.put(key, value);
+                        }
+                    } catch (Exception ignored) {
+                        structuredDetails.put(key, value);
                     }
                 }
             }
@@ -893,14 +899,7 @@ public final class CaptureReportStore {
                 structuredDetails.put("message", safeDetails);
             }
         }
-        object.put("detailsJson", structuredDetails);
-        object.put("timeZone", java.util.TimeZone.getDefault().getID());
-        object.put("processUptimeMillis", SystemClock.elapsedRealtime());
-        object.put("availableProcessors", Runtime.getRuntime().availableProcessors());
-        object.put("heapUsedBytes", Runtime.getRuntime().totalMemory()
-                - Runtime.getRuntime().freeMemory());
-        object.put("heapMaxBytes", Runtime.getRuntime().maxMemory());
-        object.put("threadPriority", Thread.currentThread().getPriority());
+        if (structuredDetails.length() > 0) object.put("details", structuredDetails);
 
         if (diagnosticEventsFile.isFile()
                 && diagnosticEventsFile.length() >= MAX_DIAGNOSTIC_FILE_BYTES) {
@@ -910,8 +909,7 @@ public final class CaptureReportStore {
                 throw new IOException("Could not rotate diagnostic event history");
             }
         }
-
-        byte[] data = (object.toString() + "\n").getBytes(StandardCharsets.UTF_8);
+        byte[] data = (object.toString() + "\\n").getBytes(StandardCharsets.UTF_8);
         try (FileOutputStream output = new FileOutputStream(diagnosticEventsFile, true)) {
             output.write(data);
             output.getFD().sync();
@@ -978,7 +976,7 @@ public final class CaptureReportStore {
         }
         JSONObject archive = new JSONObject();
         long exportedAt = System.currentTimeMillis();
-        archive.put("format", "screenshot-report-archive");
+        archive.put("format", "screenshot-diagnostics-archive");
         archive.put("schemaVersion", 1);
         archive.put("exportedAtMillis", exportedAt);
         archive.put("exportedAtIso", formatIsoTimestamp(exportedAt));
@@ -1022,7 +1020,8 @@ public final class CaptureReportStore {
                                     .append("; Thread: ").append(event.optString("threadName", "unknown"))
                                     .append('\n');
                         }
-                        JSONObject detailsJson = event.optJSONObject("detailsJson");
+                        JSONObject detailsJson = event.optJSONObject("details");
+                        if (detailsJson == null) detailsJson = event.optJSONObject("detailsJson");
                         if (detailsJson != null) {
                             output.append("  Structured data: ")
                                     .append(detailsJson.toString(2).replace("\n", "\n                    "))
@@ -1081,7 +1080,8 @@ public final class CaptureReportStore {
                                     .append("; Thread: ").append(event.optString("threadName", "unknown"))
                                     .append('\n');
                         }
-                        JSONObject detailsJson = event.optJSONObject("detailsJson");
+                        JSONObject detailsJson = event.optJSONObject("details");
+                        if (detailsJson == null) detailsJson = event.optJSONObject("detailsJson");
                         if (detailsJson != null) {
                             block.append("  Structured data: ").append(detailsJson.toString(2)).append('\n');
                         }
