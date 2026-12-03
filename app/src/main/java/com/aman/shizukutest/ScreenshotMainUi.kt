@@ -478,6 +478,7 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
             Text(report.optString("reportText", "Report text unavailable."), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick = { onCopyText("Capture report", report.optString("reportText", "")) }) { Text("Copy report") }
         }
+        }
     }
 }
 
