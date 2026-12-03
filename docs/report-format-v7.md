@@ -127,7 +127,7 @@ New NDJSON events use:
 
 The event classifier assigns explicit categories for service connections, captures, automation (overlay and timer), diagnostics, report storage, recovery, and general system activity. Severity distinguishes errors from warnings and informational events. The recent diagnostic view displays the app/build and Android/device context recorded with each event.
 
-The shared UserService manager records bind requests, successful connections, bind failures, lost or invalidated connections, and Shizuku binder deaths. Connection events include the stable service tag, process suffix, connection generation, and bind duration where available. Capture events continue to include the capture ID and operation-specific timings or structured details.
+The shared UserService manager records `USER_SERVICE_INITIALIZED`, `USER_SERVICE_BIND_BLOCKED`, `USER_SERVICE_BIND_REQUESTED`, `USER_SERVICE_BIND_FAILED`, `USER_SERVICE_BIND_SUCCEEDED`, `USER_SERVICE_CONNECTION_LOST`, `USER_SERVICE_BINDING_INVALIDATED`, and `SHIZUKU_BINDER_DIED` events. Connection events include the stable service tag, process suffix, connection generation, and bind duration where available. Capture events continue to include the capture ID and operation-specific timings or structured details.
 
 The wall-clock timestamp identifies when the event occurred. The monotonic elapsed-realtime value is for ordering and elapsed-time context within a boot; it is not a calendar timestamp. ISO timestamp strings, timezone duplicates, process uptime duplicates, heap snapshots, CPU counts, and thread priority are not written into each new event.
 
