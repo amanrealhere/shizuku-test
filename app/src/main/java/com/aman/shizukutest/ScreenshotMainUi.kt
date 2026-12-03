@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -121,10 +122,7 @@ private fun ScreenshotMainScreen(state: ScreenshotMainUiState, holder: Screensho
                     }
                 }
                 when (destination) {
-                    "capture" -> CaptureDestination(state, actions, { destination = "categories" }, { id ->
-                        selectedReportId = id
-                        destination = "history"
-                    })
+                    "capture" -> CaptureDestination(state, actions, { destination = "categories" }, actions::onCopyText)
                     "history" -> HistoryDestination(
                         state, selectedReportId, { selectedReportId = it }, search, { search = it },
                         actions::onRefreshReports, actions::onExportReports, actions::onExportLogs, actions::onCopyText
@@ -198,7 +196,7 @@ private fun MoreRow(title: String, description: String, icon: Int, onClick: () -
 }
 
 @Composable
-private fun CaptureDestination(state: ScreenshotMainUiState, actions: ScreenshotMainActions, openCategories: () -> Unit, openLatestReport: (String) -> Unit) {
+private fun CaptureDestination(state: ScreenshotMainUiState, actions: ScreenshotMainActions, openCategories: () -> Unit, onCopyText: (String, String) -> Unit) {
     val latestReport = state.reports.firstOrNull()
     val activeCategory = state.categories.firstOrNull { it.id == state.activeCategoryId }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -242,12 +240,12 @@ private fun CaptureDestination(state: ScreenshotMainUiState, actions: Screenshot
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Latest report", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                if (state.reports.isNotEmpty()) TextButton(onClick = { openLatestReport("") }) { Text("All reports") }
+                if (state.reports.isNotEmpty()) TextButton(onClick = actions::onRefreshReports) { Text("Refresh") }
             }
             if (latestReport == null) {
                 Text(if (state.reportsLoading) "Loading reports…" else "No captures yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                LatestReportRow(latestReport) { openLatestReport(latestReport.optString("captureId")) }
+                ReportDetailPane(latestReport, Modifier.fillMaxWidth(), onCopyText)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -405,7 +403,8 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
         EmptyState("Select a report", "Choose a capture to inspect its details.")
         return
     }
-    Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    SelectionContainer {
+        Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             StatusText(report.optString("status", "UNKNOWN"))
             Text(jsonText(report, "categoryName", "Uncategorized"), style = MaterialTheme.typography.titleLarge)
@@ -423,9 +422,6 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
             val metricsForDetails = report.optJSONObject("metrics") ?: JSONObject()
             DetailLine("Foreground package", jsonText(metricsForDetails, "packageName", "Unavailable"))
             DetailLine("Foreground activity", jsonText(metricsForDetails, "activityName", "Unavailable"))
-            DetailLine("Device", jsonText(report, "deviceManufacturer", "Unknown") + " " + jsonText(report, "deviceModel", ""))
-            DetailLine("Android", jsonText(report, "androidRelease", "Unknown") + " (API " + jsonText(report, "sdkInt", "Unknown") + ")")
-            DetailLine("Primary ABI", jsonText(report, "primaryAbi", "Unknown"))
         }
         val metrics = report.optJSONObject("metrics")
         if (metrics != null) {
@@ -581,10 +577,7 @@ private fun DiagnosticsDestination(state: ScreenshotMainUiState, actions: Screen
         SystemStatusPanel(state, actions)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Device information", style = MaterialTheme.typography.titleMedium)
-            DetailLine("Device", (android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).trim())
-            DetailLine("Android", android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")")
             DetailLine("Build", android.os.Build.DISPLAY.ifBlank { "Unavailable" })
-            DetailLine("Primary ABI", android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "Unavailable")
             DetailLine("CPU cores", Runtime.getRuntime().availableProcessors().toString())
             val runtime = Runtime.getRuntime()
             DetailLine("App heap", formatBytes(runtime.totalMemory() - runtime.freeMemory()) + " used / " + formatBytes(runtime.maxMemory()) + " max")
