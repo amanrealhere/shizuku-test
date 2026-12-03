@@ -111,6 +111,20 @@ The app owns one process-wide `ScreenshotUserServiceManager` and one Shizuku Use
 - Destroying or recreating the Activity or overlay component removes only that component's listener; it does not unbind or destroy the shared UserService. The non-daemon UserService lifetime follows the app process.
 - Every actual bind attempt shows a toast, and a successful connection shows a second toast.
 
+## Single screenshot pipeline
+
+Every capture source calls the same AIDL operation: `IScreenshotUserService.captureScreenshot()`. The implementation lives in `ScreenshotUserService.java` and owns the complete screenshot pipeline:
+
+1. Resolve the foreground package and activity.
+2. Run Android `screencap` and read the raw RGBA frame.
+3. Encode the frame as PNG using the selected compression level.
+4. Write and verify the XMP metadata through the Exiv2 native bridge, including the foreground package ID.
+5. Finalize the screenshot filename and return the final path and metadata status.
+
+The app button, floating overlay button, and assistant timer do not call separate capture or metadata operations. They submit capture details to the same service method and use its final result to save the capture report. The old standalone `takeScreenshot()` and `renameScreenshot()` Binder operations have been removed. Finalization is internal to `captureScreenshot()`, so a caller cannot accidentally omit XMP metadata or forget the final filename step.
+
+The UserService runs under Shizuku's shell identity and does not have the app process's `PackageManager`. Therefore the filename suffix and XMP application-name value use the foreground package ID; the XMP package-ID field also receives that exact package ID. The raw pre-finalization path is retained in the returned result for diagnostics, while `CAPTURE_PATH` always identifies the final screenshot path when finalization succeeds.
+
 ## Diagnostic events
 
 New NDJSON events use:
