@@ -474,9 +474,9 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Full report", style = MaterialTheme.typography.titleMedium)
-            Text(report.optString("reportText", "Report text unavailable."), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { onCopyText("Capture report", report.optString("reportText", "")) }) { Text("Copy report") }
+            Text("Structured report (JSON)", style = MaterialTheme.typography.titleMedium)
+            Text(report.toString(2), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = { onCopyText("Capture report JSON", report.toString(2)) }) { Text("Copy JSON") }
         }
         }
     }
