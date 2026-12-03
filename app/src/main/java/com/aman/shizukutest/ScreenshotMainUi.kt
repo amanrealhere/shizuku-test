@@ -276,9 +276,6 @@ private fun LatestReportRow(report: JSONObject, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StatusText(report.optString("status", "UNKNOWN"))
-            if (report.optString("__formatStatus", "OLD") != "CURRENT") {
-                Text("OLD FORMAT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
-            }
             Spacer(Modifier.weight(1f))
             Text(reportDate(report), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -339,7 +336,7 @@ private fun HistoryDestination(
     val filtered = remember(state.reports, search) {
         state.reports.filter {
             val query = search.trim().lowercase(Locale.ROOT)
-            query.isEmpty() || listOf(it.optString("status"), it.optString("source"), it.optString("categoryName"), it.optString("screenshotPath"), it.optJSONObject("reportData")?.toString().orEmpty(), it.optString("__rawJson"))
+            query.isEmpty() || listOf(it.optString("status"), it.optString("source"), it.optString("categoryName"), it.optString("screenshotPath"), it.optString("__rawJson"))
                 .any { value -> value.lowercase(Locale.ROOT).contains(query) }
         }
     }
@@ -406,9 +403,6 @@ private fun ReportRow(report: JSONObject, selected: Boolean, onClick: () -> Unit
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StatusText(report.optString("status", "UNKNOWN"))
-            if (report.optString("__formatStatus", "OLD") != "CURRENT") {
-                Text("OLD FORMAT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
-            }
             Spacer(Modifier.weight(1f))
             Text(reportDate(report), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -426,31 +420,7 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
         return
     }
     val rawJson = report.optString("__rawJson", report.toString(2))
-    val formatStatus = report.optString("__formatStatus", "OLD")
     val contentModifier = if (scrollable) modifier.verticalScroll(rememberScrollState()) else modifier
-
-    if (formatStatus != "CURRENT") {
-        SelectionContainer {
-            Column(contentModifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(if (formatStatus == "UNSUPPORTED") "Unsupported report format" else "Old report format",
-                    style = MaterialTheme.typography.titleLarge)
-                Text(
-                    if (formatStatus == "UNSUPPORTED")
-                        "This report was created with a newer schema version. Its original JSON is shown without conversion."
-                    else
-                        "This report uses an older format. Its original JSON is shown as stored; it has not been converted to the current format.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(10.dp)) {
-                    Text(rawJson, Modifier.fillMaxWidth().padding(12.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
-                }
-                TextButton(onClick = { onCopyText("Original report JSON", rawJson) }) { Text("Copy original JSON") }
-            }
-        }
-        return
-    }
 
     SelectionContainer {
         Column(contentModifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
