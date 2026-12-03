@@ -576,7 +576,7 @@ private fun DiagnosticsDestination(state: ScreenshotMainUiState, actions: Screen
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SystemStatusPanel(state, actions)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Device information", style = MaterialTheme.typography.titleMedium)
+            Text("Runtime information", style = MaterialTheme.typography.titleMedium)
             DetailLine("Build", android.os.Build.DISPLAY.ifBlank { "Unavailable" })
             DetailLine("CPU cores", Runtime.getRuntime().availableProcessors().toString())
             val runtime = Runtime.getRuntime()
