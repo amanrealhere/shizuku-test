@@ -944,25 +944,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             try {
                 store.appendEvent(null, "REPORT_EXPORT_STARTED", "kind=all-logs");
             } catch (Exception ignored) { }
-            String content =
-                    "SCREENSHOT TEST — COMPLETE DIAGNOSTIC LOG\n"
-                    + "Exported: " + System.currentTimeMillis() + "\n"
-                    + "========================================\n\n"
-                    + "DIAGNOSTIC EVENTS (READABLE)\n"
-                    + "----------------------------------------\n"
-                    + store.buildAllDiagnosticEventsLog()
-                    + "\n\nDIAGNOSTIC EVENTS (RAW NDJSON)\n"
-                    + "----------------------------------------\n"
-                    + store.readAllDiagnosticEvents()
-                    + "\n\nALL CAPTURE REPORTS\n"
-                    + "========================================\n"
-                    + store.buildAllReportsLog();
+            String content = store.buildAllLogsJson();
 
             String name = "All_Logs_"
                     + new SimpleDateFormat(
                             "yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date())
                     + "_" + UUID.randomUUID().toString().substring(0, 8)
-                    + ".log";
+                    + ".json";
 
             File output = store.exportTextFile(name, content);
             try {
