@@ -122,7 +122,7 @@ private fun ScreenshotMainScreen(state: ScreenshotMainUiState, holder: Screensho
                     }
                 }
                 when (destination) {
-                    "capture" -> CaptureDestination(state, actions, { destination = "categories" }, actions::onCopyText)
+                    "capture" -> CaptureDestination(state, actions, { destination = "categories" }, { destination = "history"; selectedReportId = "" }, actions::onCopyText)
                     "history" -> HistoryDestination(
                         state, selectedReportId, { selectedReportId = it }, search, { search = it },
                         actions::onRefreshReports, actions::onExportReports, actions::onExportLogs, actions::onCopyText
@@ -196,7 +196,7 @@ private fun MoreRow(title: String, description: String, icon: Int, onClick: () -
 }
 
 @Composable
-private fun CaptureDestination(state: ScreenshotMainUiState, actions: ScreenshotMainActions, openCategories: () -> Unit, onCopyText: (String, String) -> Unit) {
+private fun CaptureDestination(state: ScreenshotMainUiState, actions: ScreenshotMainActions, openCategories: () -> Unit, openHistory: () -> Unit, onCopyText: (String, String) -> Unit) {
     val latestReport = state.reports.firstOrNull()
     val activeCategory = state.categories.firstOrNull { it.id == state.activeCategoryId }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -240,7 +240,7 @@ private fun CaptureDestination(state: ScreenshotMainUiState, actions: Screenshot
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Latest report", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                if (state.reports.isNotEmpty()) TextButton(onClick = actions::onRefreshReports) { Text("Refresh") }
+                if (state.reports.isNotEmpty()) TextButton(onClick = openHistory) { Text("All reports") }
             }
             if (latestReport == null) {
                 Text(if (state.reportsLoading) "Loading reports…" else "No captures yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
