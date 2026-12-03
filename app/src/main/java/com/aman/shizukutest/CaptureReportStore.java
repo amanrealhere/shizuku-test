@@ -989,7 +989,7 @@ public final class CaptureReportStore {
         archive.put("exportedAtIso", formatIsoTimestamp(exportedAt));
         archive.put("diagnosticEventCount", events.length());
         archive.put("diagnosticEvents", events);
-        archive.put("captureReports", new JSONArray(buildAllReportsJson())
+        archive.put("captureReports", new JSONObject(buildAllReportsJson())
                 .optJSONArray("reports"));
         return archive.toString(2);
     }
