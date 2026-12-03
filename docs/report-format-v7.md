@@ -96,6 +96,7 @@ The UI's **Raw report JSON** section and **Copy JSON** action use the original r
 - Older, unversioned, and future-version report files are ignored. They do not appear in History and are not included in report exports.
 - No report conversion, legacy reader, or private-history migration is implemented.
 - Malformed or oversized report files are skipped and recorded in the current diagnostic event log.
+- Unsupported report and pending-capture files are left untouched; the app does not delete them as part of format handling.
 - Android `AtomicFile` backup sidecars are storage-recovery artifacts, not report formats. They remain eligible for the platform helper's normal recovery process.
 
 ## Diagnostic events
