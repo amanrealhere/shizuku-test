@@ -626,12 +626,19 @@ public final class CaptureReportStore {
     public synchronized List<JSONObject> listReports() throws Exception {
         List<JSONObject> reports = new ArrayList<>();
         File[] files = reportsDirectory.listFiles((directory, name) ->
-                name.startsWith("capture_") && name.endsWith(".json"));
+                name.startsWith("capture_")
+                        && (name.endsWith(".json") || name.endsWith(".json.bak")));
         if (files == null) return reports;
 
         int damagedRecords = 0;
         StringBuilder damagedSignature = new StringBuilder();
-        for (File file : files) {
+        Set<String> visitedReports = new HashSet<>();
+        for (File candidate : files) {
+            File file = candidate.getName().endsWith(".json.bak")
+                    ? new File(reportsDirectory,
+                        candidate.getName().substring(0, candidate.getName().length() - 4))
+                    : candidate;
+            if (!visitedReports.add(file.getName())) continue;
             try {
                 byte[] data;
                 try (FileInputStream input = new AtomicFile(file).openRead()) {
