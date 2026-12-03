@@ -569,8 +569,6 @@ public final class CaptureReportStore {
         JSONObject metrics = new JSONObject();
         putMetric(metrics, "capturePreparationDurationMs",
                 extractReportDouble(reportText, "Capture preparation duration: "));
-        putMetric(metrics, "capturePreparationDurationMs",
-                extractReportDouble(reportText, "Capture preparation duration: "));
         putMetric(metrics, "rawCaptureDurationMs",
                 extractReportDouble(reportText, "Raw capture duration: "));
         putMetric(metrics, "pngEncodingDurationMs",
@@ -739,13 +737,20 @@ public final class CaptureReportStore {
             report.put("timerElapsedMillis", 0L);
         }
 
-        if (!report.has("createdAtIso")) {
-            report.put("createdAtIso",
-                    formatIsoTimestamp(report.optLong("createdAtMillis", 0L)));
+        long createdAt = report.optLong("createdAtMillis", 0L);
+        if (!report.has("createdAtIso") || report.isNull("createdAtIso")
+                || "null".equalsIgnoreCase(report.optString("createdAtIso", "").trim())) {
+            report.put("createdAtIso", formatIsoTimestamp(createdAt));
         }
-        if (!report.has("savedAtMillis")) {
-            report.put("savedAtMillis", report.optLong("createdAtMillis", 0L));
-            report.put("savedAtIso", report.optString("createdAtIso"));
+        if (!report.has("savedAtMillis") || report.isNull("savedAtMillis")) {
+            report.put("savedAtMillis", createdAt);
+        }
+        if (!report.has("savedAtIso") || report.isNull("savedAtIso")
+                || "null".equalsIgnoreCase(report.optString("savedAtIso", "").trim())) {
+            report.put("savedAtIso", formatIsoTimestamp(report.optLong("savedAtMillis", createdAt)));
+        }
+        if (!report.has("compressionLevel") || report.isNull("compressionLevel")) {
+            report.put("compressionLevel", 1);
         }
         if (!report.has("metrics") || report.optJSONObject("metrics") == null) {
             report.put("metrics", extractMetrics(
@@ -889,7 +894,8 @@ public final class CaptureReportStore {
                 || value.contains("UNAVAILABLE") || value.contains("TIMEOUT")
                 || value.contains("DENIED") || value.contains("SKIPPED")) return "ERROR";
         if (value.contains("WARNING") || value.contains("FALLBACK")
-                || value.contains("INTERRUPT") || value.contains("DEGRADED")) return "WARNING";
+                || value.contains("INTERRUPT") || value.contains("DISCONNECT")
+                || value.contains("DEGRADED")) return "WARNING";
         return "INFO";
     }
 
