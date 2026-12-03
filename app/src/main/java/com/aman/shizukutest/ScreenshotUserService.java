@@ -937,26 +937,6 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         }
     }
 
-    @Override
-    public String importLegacyHistory(
-            String reportsJson,
-            String diagnosticEvents) throws RemoteException {
-
-        try {
-            CaptureReportStore store =
-                    getReportStore(DEFAULT_SCREENSHOT_DIRECTORY);
-
-            int imported = store.importLegacyHistory(
-                    reportsJson, diagnosticEvents);
-
-            return "LEGACY_IMPORT_SUCCESS\nIMPORTED_REPORTS=" + imported;
-
-        } catch (Exception e) {
-            return "LEGACY_IMPORT_FAILED\n"
-                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
-        }
-    }
-
     /*
      * Used for the small Exiv2 test PNG.
      * The app sends its bytes over Binder; the shell-UID service
