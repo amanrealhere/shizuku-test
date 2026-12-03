@@ -31,6 +31,7 @@ import java.util.regex.Pattern;
 public final class CaptureReportStore {
 
     private static final int REPORT_SCHEMA_VERSION = 7;
+    private static final int DIAGNOSTIC_EVENT_SCHEMA_VERSION = 5;
     private static final int MAX_REPORT_FILE_BYTES = 2 * 1024 * 1024;
     private static final Pattern NUMBER_PATTERN = Pattern.compile("-?[0-9]+(?:\\.[0-9]+)?");
 
@@ -762,7 +763,7 @@ public final class CaptureReportStore {
         long now = System.currentTimeMillis();
         JSONObject object = new JSONObject();
         object.put("format", "screenshot-diagnostic-event");
-        object.put("schemaVersion", 5);
+        object.put("schemaVersion", DIAGNOSTIC_EVENT_SCHEMA_VERSION);
         object.put("eventId", UUID.randomUUID().toString());
         object.put("timestampMillis", now);
         object.put("elapsedRealtimeMillis", SystemClock.elapsedRealtime());
@@ -863,7 +864,7 @@ public final class CaptureReportStore {
 
     private static boolean isCurrentDiagnosticEvent(JSONObject event) {
         return event != null
-                && event.optInt("schemaVersion", -1) == 5
+                && event.optInt("schemaVersion", -1) == DIAGNOSTIC_EVENT_SCHEMA_VERSION
                 && "screenshot-diagnostic-event".equals(event.optString("format"));
     }
 
