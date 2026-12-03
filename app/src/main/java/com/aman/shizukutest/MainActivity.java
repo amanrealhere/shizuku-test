@@ -323,8 +323,10 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
         screenshotStartNanos = SystemClock.elapsedRealtimeNanos();
         scheduleStartNanos = 0;
-        bindStartNanos = 0;
-        userServiceConnectedNanos = 0;
+        bindStartNanos = userServiceManager == null
+                ? 0L : userServiceManager.getLastBindStartedNanos();
+        userServiceConnectedNanos = userServiceManager == null
+                ? 0L : userServiceManager.getLastConnectedNanos();
         screenshotCallStartNanos = 0;
         screenshotReturnNanos = 0;
     }
@@ -368,7 +370,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 + "MAIN APP TIMING\n"
                 + "Button → scheduleScreenshot(): "
                 + formatMilliseconds(buttonToSchedule) + " ms\n"
-                + "Button → bindUserService(): "
+                + "Button → UserService bind attempt: "
                 + formatMilliseconds(buttonToBind) + " ms\n"
                 + "Button → UserService connected: "
                 + formatMilliseconds(buttonToConnected) + " ms\n"
@@ -488,7 +490,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 screenshotCallStartNanos =
                         SystemClock.elapsedRealtimeNanos();
                 logDiagnosticEvent(captureId, "APP_CAPTURE_IPC_STARTED",
-                        "Calling takeScreenshotRawRgba; compressionLevel=" + selectedCompressionLevel
+                        "Calling unified captureScreenshot; compressionLevel=" + selectedCompressionLevel
                                 + "; source=Main Activity; destination=" + activeCaptureCategoryPath);
 
                 result =
