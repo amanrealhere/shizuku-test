@@ -458,6 +458,40 @@ public final class CaptureReportStore {
         return firstUsable;
     }
 
+    private static String normalizeSource(String source) {
+        if (source == null || source.trim().isEmpty()) return "Unknown";
+        String value = source.trim();
+        if ("null".equalsIgnoreCase(value)) return "Unknown";
+        if ("Main Activity".equalsIgnoreCase(value)) return "Main Activity";
+        if ("Floating Overlay".equalsIgnoreCase(value)) return "Floating Overlay";
+        if ("Assistant Timer".equalsIgnoreCase(value)) return "Assistant Timer";
+        if ("Legacy".equalsIgnoreCase(value)) return "Legacy";
+        return value;
+    }
+
+
+    private static String normalizeStatus(String status) {
+        String value = status == null ? "UNKNOWN" : status.trim().toUpperCase(Locale.US);
+        if (!"SUCCESS".equals(value) && !"FAILED".equals(value)
+                && !"INTERRUPTED".equals(value) && !"UNKNOWN".equals(value)) {
+            return "UNKNOWN";
+        }
+        return value;
+    }
+
+
+    private static String formatFileSize(long bytes) {
+        if (bytes < 1024L) return bytes + " B";
+        if (bytes < 1024L * 1024L) {
+            return String.format(Locale.US, "%.2f KB", bytes / 1024.0);
+        }
+        if (bytes < 1024L * 1024L * 1024L) {
+            return String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0));
+        }
+        return String.format(Locale.US, "%.2f GB",
+                bytes / (1024.0 * 1024.0 * 1024.0));
+    }
+
     private static int extractReportInt(String reportText, String prefix) {
         long value = extractReportLong(reportText, prefix);
         return value < 0L || value > Integer.MAX_VALUE ? -1 : (int) value;
