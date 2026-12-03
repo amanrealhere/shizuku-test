@@ -492,6 +492,30 @@ public final class CaptureReportStore {
                 bytes / (1024.0 * 1024.0 * 1024.0));
     }
 
+    private static String formatIsoTimestamp(long timestampMillis) {
+        return new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US)
+                .format(new Date(timestampMillis));
+    }
+
+
+    private static JSONObject readOptionalJson(File file) {
+        if (file == null || !file.isFile() || file.length() > MAX_REPORT_FILE_BYTES) {
+            return null;
+        }
+        try (FileInputStream input = new FileInputStream(file)) {
+            byte[] data = new byte[(int) file.length()];
+            int offset = 0;
+            while (offset < data.length) {
+                int count = input.read(data, offset, data.length - offset);
+                if (count < 0) return null;
+                offset += count;
+            }
+            return new JSONObject(new String(data, StandardCharsets.UTF_8));
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
     private static int extractReportInt(String reportText, String prefix) {
         long value = extractReportLong(reportText, prefix);
         return value < 0L || value > Integer.MAX_VALUE ? -1 : (int) value;
