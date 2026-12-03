@@ -86,20 +86,17 @@ Byte-size formatting uses binary units (1 KB = 1,024 bytes; 1 MB = 1,024 KB).
 
 The screenshot file's existence and size are live filesystem facts, not historical snapshots. If the file is missing, the UI reports it as missing and does not show a stale saved file size or calculate metadata/file overhead from an old size. The encoded PNG byte count remains the value recorded at capture time.
 
-The History reader adds temporary, in-memory compatibility/display properties to current report objects (for example, `screenshotName`, `screenshotExists`, `screenshotSizeBytes`, `compressionLevel`, and a temporary `metrics` object). That `metrics` object is assembled from `imageEncoding`, `timingsMs`, and `foreground` so the current UI can display those values. It is not part of the persisted schema 7 JSON and must not be written back into a report or included in a schema 7 archive export.
+The History reader adds temporary, in-memory display properties to current report objects (for example, `screenshotName`, `screenshotExists`, `screenshotSizeBytes`, `compressionLevel`, and a temporary `metrics` object). That `metrics` object is assembled from `imageEncoding`, `timingsMs`, and `foreground` so the current UI can display those values. It is not part of the persisted schema 7 JSON and must not be written back into a report or included in a schema 7 archive export.
 
 The UI's **Raw report JSON** section and **Copy JSON** action use the original report JSON text read from disk, not the in-memory display-enriched object.
 
-## Legacy compatibility
+## Supported report version
 
-- A report is current only when both the format identifier and schema version match the current writer.
-- Schema 1–6 and unversioned records are treated as old format.
-- A schema version greater than the current version is treated as unsupported.
-- The reader must not normalize, migrate, or rewrite old report files.
-- The History screen labels old records **OLD FORMAT** and displays/copies the original JSON text read from the file.
-- Unsupported future reports are identified separately and their original JSON is shown without conversion.
-- The report archive export retains each legacy report's original JSON object shape. Temporary in-memory UI fields are not added to legacy records.
-- The one-time private-history import writes the original JSON record supplied by the reader instead of rebuilding it with the current writer.
+- The reader accepts only `format: screenshot-capture-report` with `schemaVersion: 7`.
+- Older, unversioned, and future-version report files are ignored. They do not appear in History and are not included in report exports.
+- No report conversion, legacy reader, or private-history migration is implemented.
+- Malformed or oversized report files are skipped and recorded in the current diagnostic event log.
+- Android `AtomicFile` backup sidecars are storage-recovery artifacts, not report formats. They remain eligible for the platform helper's normal recovery process.
 
 ## Diagnostic events
 
@@ -115,8 +112,8 @@ New NDJSON events use:
 
 The wall-clock timestamp identifies when the event occurred. The monotonic elapsed-realtime value is for ordering and elapsed-time context within a boot; it is not a calendar timestamp. ISO timestamp strings, timezone duplicates, process uptime duplicates, heap snapshots, CPU counts, and thread priority are not written into each new event.
 
-Existing NDJSON segments remain readable and are not rewritten. The all-logs export keeps parsed legacy event objects intact and carries malformed lines separately in `unparsedLines`.
+Only events with `format: screenshot-diagnostic-event` and `schemaVersion: 5` are included in diagnostic views and exports. Events from other schema versions are ignored. Malformed NDJSON lines are kept separately in the all-logs export's `unparsedLines` array; they are not interpreted as events. Current rotated NDJSON segments are included, while the former `diagnostic-events.previous.ndjson` compatibility file is not read.
 
-## Compatibility rule for future changes
+## Schema evolution
 
-Bump the report or event schema version when a field is renamed, changes type, changes units, or changes meaning. Additive optional fields may retain the version only when old readers can safely ignore them. Do not change legacy files during read or export.
+Bump the report or event schema version when a field is renamed, changes type, changes units, or changes meaning. This app intentionally reads only the exact report and diagnostic schema versions it currently writes. If a future change requires a different schema, update the reader and writer together; no automatic compatibility or migration is provided.
