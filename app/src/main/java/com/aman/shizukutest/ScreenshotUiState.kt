@@ -9,6 +9,7 @@ data class ScreenshotMainUiState(
     val shizukuAvailable: Boolean = false,
     val shizukuPermissionGranted: Boolean = false,
     val overlayPermissionGranted: Boolean = false,
+    val overlayEnabled: Boolean = true,
     val directStorageAccess: Boolean = false,
     val userServiceConnected: Boolean = false,
     val captureMessage: String = "Ready to capture",
@@ -41,6 +42,10 @@ class ScreenshotMainUiStateHolder {
 
     fun setCaptureMessage(message: String, inProgress: Boolean = false) {
         state = state.copy(captureMessage = message, captureInProgress = inProgress)
+    }
+
+    fun setOverlayEnabled(enabled: Boolean) {
+        state = state.copy(overlayEnabled = enabled)
     }
 
     fun setCompressionLevel(level: Int) {
@@ -77,6 +82,7 @@ interface ScreenshotMainActions {
     fun onRequestShizukuPermission()
     fun onRequestOverlayPermission()
     fun onRequestStorageAccess()
+    fun onOverlayEnabledChanged(enabled: Boolean)
     fun onCompressionChanged(level: Int)
     fun onSelectCategory(id: String)
     fun onSaveCategory(id: String?, name: String, path: String): String?
