@@ -463,7 +463,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 String reportedFinalPath = reportValue(finalizationResult, "FINAL_PATH");
                 if (reportedFinalPath != null && !reportedFinalPath.isEmpty()) {
                     finalPath = reportedFinalPath;
-                    finalizationStatus = "COMPLETE";
+                    finalizationStatus = "SUCCESS".equals(reportValue(
+                            finalizationResult, "XMP_VERIFICATION_STATUS"))
+                            ? "COMPLETE" : "WARNING";
                 }
                 appendDiagnosticEventQuietly(captureId,
                         "CAPTURE_FINALIZATION_SUCCEEDED",
