@@ -21,7 +21,7 @@ on:
         required: true
         type: string
       release_notes:
-        description: Release notes and changes
+        description: Changes included in this build only (do not include previous releases)
         required: true
         type: string
 
@@ -355,6 +355,17 @@ jobs:
           echo "Published release: $URL"
           echo "### Release published" >> "$GITHUB_STEP_SUMMARY"
           echo "$URL" >> "$GITHUB_STEP_SUMMARY"
+
+
+      - name: Remove temporary signing files
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          rm -f "$RUNNER_TEMP/test-signing-key.pk8"
+          rm -f "$RUNNER_TEMP/test-signing-certificate.pem"
+          rm -f "$RUNNER_TEMP/app-release-aligned.apk"
+          echo "Temporary signing key and certificate removed."
 
       - name: Collect build diagnostics after failure
         if: failure()
