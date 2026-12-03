@@ -1057,11 +1057,12 @@ public final class CaptureReportStore {
         List<JSONObject> sourceReports = listReports();
         JSONArray reports = new JSONArray();
         for (JSONObject source : sourceReports) {
-            JSONObject report = new JSONObject(source.toString());
-            boolean currentFormat = "CURRENT".equals(report.optString("__formatStatus"));
-            report.remove("__rawJson");
-            report.remove("__formatStatus");
+            boolean currentFormat = "CURRENT".equals(source.optString("__formatStatus"));
+            JSONObject report;
             if (currentFormat) {
+                report = new JSONObject(source.toString());
+                report.remove("__rawJson");
+                report.remove("__formatStatus");
                 report.remove("categoryId");
                 report.remove("categoryName");
                 report.remove("categoryPath");
@@ -1073,6 +1074,9 @@ public final class CaptureReportStore {
                 report.remove("screenshotSizeFormatted");
                 report.remove("compressionLevel");
                 report.remove("metrics");
+            } else {
+                String originalJson = source.optString("__rawJson", source.toString());
+                report = new JSONObject(originalJson);
             }
             reports.put(report);
         }
