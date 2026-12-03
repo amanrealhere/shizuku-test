@@ -1,0 +1,37 @@
+name: Attach Completed Build Log
+
+on:
+  workflow_run:
+    workflows: ["Android Release Build"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  attach-build-log:
+    name: Attach completed build log
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download completed Build APK job log
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          JOB_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | select(.name == "Build APK") | .id' | head -n1)"
+          test -n "$JOB_ID"
+          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --job "$JOB_ID" --log > release-build.log
+          test -s release-build.log
+          TAG="screenshot-${HEAD_SHA:0:7}"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "$TAG" release-build.log --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Attached completed Build APK job log to release $TAG."
