@@ -1231,40 +1231,12 @@ public class FloatingOverlayService extends Service {
                             "The UserService reported capture success without a final path.");
                     result += "\nFinalization warning: the final screenshot path was not returned.";
                 }
-
             } else {
-                            recordCaptureEvent(remote, captureId, "OVERLAY_SCREENSHOT_RENAME_FAILED",
-                                    renameResult == null ? "renameScreenshot returned null" : renameResult);
-                            result += "\nFilename warning: "
-                                    + (renameResult == null
-                                    ? "rename returned null"
-                                    : renameResult);
-                        }
-
-                    } catch (Exception e) {
-                        recordCaptureEvent(remote, captureId, "OVERLAY_SCREENSHOT_RENAME_EXCEPTION",
-                                Log.getStackTraceString(e));
-                        result += "\nFilename warning: "
-                                + e.getClass().getSimpleName()
-                                + ": " + (safeErrorMessage(e));
-                    }
-
-                } else {
-                    recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_METADATA_INCOMPLETE",
-                            "Capture succeeded but path/timestamp/foreground metadata was incomplete"
-                                    + "; capturePath=" + capturePath + "; timestamp=" + timestamp
-                                    + "; package=" + packageName + "; activity=" + activityName);
-                    result += "\nFilename warning: capture details were incomplete.";
-                }
-
-            } else {
-
                 status = result.startsWith("RAW_CAPTURE_INTERRUPTED")
                         ? "INTERRUPTED" : "FAILED";
             }
 
         } catch (Exception e) {
-
             status = "FAILED";
             recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_EXCEPTION",
                     Log.getStackTraceString(e));
