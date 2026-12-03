@@ -385,7 +385,10 @@ public final class CaptureReportStore {
         }
         String verification = extractReportValue(text, "XMP_VERIFICATION_STATUS=");
         if (verification != null) metadata.put("verificationStatus", verification);
-        if (metadata.length() > 0) report.put("metadata", metadata);
+        if (metadata.length() > 0) {
+            metadata.put("format", "XMP");
+            report.put("metadata", metadata);
+        }
 
         if (timerTriggered) {
             JSONObject timer = new JSONObject();
