@@ -275,7 +275,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      actions: read
+      actions: write
       contents: write
     steps:
       - name: Download release assets
@@ -314,3 +314,23 @@ jobs:
             --notes-file "$RUNNER_TEMP/release-notes.md" \
             --latest
           echo "Published $RELEASE_TAG as the latest GitHub Release."
+
+
+  trigger-log-upload:
+    name: Trigger build log upload
+    needs: publish
+    if: needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch build log upload workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run attach-build-log.yml --repo "$GITHUB_REPOSITORY" --ref main -f run_id="$GITHUB_RUN_ID"
+          echo "Dispatched build log upload for run $GITHUB_RUN_ID."
