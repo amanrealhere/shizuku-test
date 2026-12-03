@@ -204,6 +204,18 @@ public class FloatingOverlayService extends Service {
             return START_NOT_STICKY;
         }
 
+        // A sticky service can be recreated by Android after process death.
+        // Honor the saved switch state before recreating the floating control.
+        if (!getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .getBoolean(KEY_OVERLAY_ENABLED, true)) {
+            cancelAssistantTimer();
+            dismissAssistantMenu();
+            hideOverlay();
+            stopForeground(true);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
         try {
             startAsForegroundService();
         } catch (Exception e) {
