@@ -896,56 +896,6 @@ public final class CaptureReportStore {
         return archive.toString(2);
     }
 
-    public synchronized String buildAllDiagnosticEventsLog() throws IOException {
-        if (getDiagnosticEventFiles().length == 0) {
-            return "No diagnostic events recorded.\n";
-        }
-        StringBuilder output = new StringBuilder();
-        output.append("DIAGNOSTIC EVENT HISTORY\n");
-        output.append("All rotated segments are retained and included below.\n");
-
-        output.append("========================\n");
-        File[] sources = getDiagnosticEventFiles();
-        for (File source : sources) {
-            if (!source.isFile()) continue;
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                    new FileInputStream(source), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    try {
-                        JSONObject event = new JSONObject(line);
-                        if (!isCurrentDiagnosticEvent(event)) continue;
-                        output.append('[').append(formatIsoTimestamp(event.optLong("timestampMillis"))).append("] ")
-                                .append(event.optString("severity", "INFO")).append(" / ")
-                                .append(event.optString("category", "SYSTEM")).append(" / ")
-                                .append(event.optString("event", "UNKNOWN")).append('\n');
-                        if (event.has("captureId") && !event.isNull("captureId")) {
-                            output.append("  Capture: ").append(event.optString("captureId"))
-                                    .append('\n');
-                        }
-                        if (event.has("elapsedRealtimeMillis")) {
-                            output.append("  Uptime: ").append(event.optLong("elapsedRealtimeMillis"))
-                                    .append(" ms; PID: ").append(event.optInt("processId"))
-                                    .append("; Thread: ").append(event.optString("threadName", "unknown"))
-                                    .append('\n');
-                        }
-                        JSONObject detailsJson = event.optJSONObject("details");
-                        if (detailsJson != null) {
-                            output.append("  Structured data: ")
-                                    .append(detailsJson.toString(2).replace("\n", "\n                    "))
-                                    .append('\n');
-                        }
-                        output.append('\n');
-                    } catch (Exception malformed) {
-                        output.append("[MALFORMED EVENT] ").append(line).append('\n');
-                    }
-                }
-            }
-        }
-        return output.toString();
-    }
-
-
     public synchronized String buildRecentDiagnosticEventsLog(int requestedLimit)
             throws IOException {
         int limit = Math.max(1, Math.min(requestedLimit, 500));
@@ -1022,49 +972,6 @@ public final class CaptureReportStore {
         archive.put("exportedAtMillis", System.currentTimeMillis());
         archive.put("reports", reports);
         return archive.toString(2);
-    }
-
-    public synchronized String buildAllReportsLog() throws Exception {
-        List<JSONObject> reports = listReports();
-        StringBuilder output = new StringBuilder();
-        output.append("SCREENSHOT CAPTURE REPORTS\n");
-        output.append("Total: ").append(reports.size()).append("\n\n");
-        Collections.reverse(reports);
-        for (JSONObject report : reports) {
-            output.append("CAPTURE ").append(report.optString("captureId", "unknown")).append('\n');
-            output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\n');
-            output.append("Created: ").append(formatIsoTimestamp(report.optLong("createdAtMillis"))).append('\n');
-            output.append("Source: ").append(report.optString("source", "Unknown")).append('\n');
-            JSONObject category = report.optJSONObject("category");
-            if (category != null) output.append("Category: ").append(category.optString("name", "Default")).append('\n');
-            JSONObject screenshot = report.optJSONObject("screenshot");
-            if (screenshot != null) {
-                output.append("Screenshot: ").append(screenshot.optString("path", "Unavailable")).append('\n');
-                if (screenshot.has("sizeBytes")) output.append("File size: ").append(screenshot.optLong("sizeBytes")).append(" bytes\n");
-            }
-            JSONObject timings = report.optJSONObject("timingsMs");
-            if (timings != null) output.append("Timings (ms): ").append(timings.toString()).append('\n');
-            JSONObject image = report.optJSONObject("imageEncoding");
-            if (image != null) output.append("Image encoding: ").append(image.toString()).append('\n');
-            output.append("----------------------------------------\n");
-        }
-        return output.toString();
-    }
-
-    public synchronized String readAllDiagnosticEvents() throws IOException {
-        if (getDiagnosticEventFiles().length == 0) {
-            return "No diagnostic events have been recorded yet.\n";
-        }
-        StringBuilder output = new StringBuilder();
-        for (File source : getDiagnosticEventFiles()) {
-            if (!source.isFile()) continue;
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                    new FileInputStream(source), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) output.append(line).append('\n');
-            }
-        }
-        return output.toString();
     }
 
     /*
