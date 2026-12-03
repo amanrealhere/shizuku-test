@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
@@ -215,6 +216,21 @@ private fun CaptureDestination(state: ScreenshotMainUiState, actions: Screenshot
             Text(state.captureMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (state.shizukuAvailable && state.shizukuPermissionGranted) {
             Text("Shizuku is ready", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Floating overlay", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    when {
+                        !state.overlayEnabled -> "The floating screenshot button is off."
+                        !state.overlayPermissionGranted -> "Turned on · overlay permission required."
+                        else -> "The floating screenshot button is active."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(checked = state.overlayEnabled, onCheckedChange = actions::onOverlayEnabledChanged)
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
