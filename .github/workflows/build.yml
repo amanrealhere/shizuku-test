@@ -43,7 +43,6 @@ jobs:
       ANDROID_NDK_VERSION: '27.2.12479018'
       ANDROID_API_LEVEL: '24'
       ANDROID_ABI: arm64-v8a
-      ANDROID_DEPS_PREFIX: ${{ runner.temp }}/android-deps
       GRADLE_VERSION: '8.13'
 
     steps:
@@ -127,6 +126,7 @@ jobs:
           test -x "$ANDROID_HOME/build-tools/36.0.0/zipalign"
           echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
+          echo "ANDROID_DEPS_PREFIX=$RUNNER_TEMP/android-deps" >> "$GITHUB_ENV"
           echo "CMAKE_PREFIX_PATH=$ANDROID_DEPS_PREFIX" >> "$GITHUB_ENV"
           mkdir -p "$ANDROID_DEPS_PREFIX"
 
