@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
 public final class CaptureReportStore {
 
     private static final int REPORT_SCHEMA_VERSION = 7;
-    private static final int DIAGNOSTIC_EVENT_SCHEMA_VERSION = 5;
+    private static final int DIAGNOSTIC_EVENT_SCHEMA_VERSION = 6;
     private static final int MAX_REPORT_FILE_BYTES = 2 * 1024 * 1024;
     private static final Pattern NUMBER_PATTERN = Pattern.compile("-?[0-9]+(?:\\.[0-9]+)?");
 
@@ -773,6 +773,11 @@ public final class CaptureReportStore {
         object.put("event", eventName);
         object.put("processId", android.os.Process.myPid());
         object.put("threadName", Thread.currentThread().getName());
+        object.put("appVersionName", BuildConfig.VERSION_NAME);
+        object.put("appVersionCode", BuildConfig.VERSION_CODE);
+        object.put("androidApiLevel", android.os.Build.VERSION.SDK_INT);
+        object.put("deviceManufacturer", android.os.Build.MANUFACTURER);
+        object.put("deviceModel", android.os.Build.MODEL);
 
         String safeDetails = details == null ? "" : details.trim();
         JSONObject structuredDetails = new JSONObject();
@@ -832,19 +837,26 @@ public final class CaptureReportStore {
                 || value.contains("MISSING") || value.contains("INVALID")
                 || value.contains("CORRUPT") || value.contains("INCOMPLETE")
                 || value.contains("UNAVAILABLE") || value.contains("TIMEOUT")
-                || value.contains("DENIED") || value.contains("SKIPPED")) return "ERROR";
+                || value.contains("DENIED") || value.contains("SKIPPED")
+                || value.contains("REJECTED")) return "ERROR";
         if (value.contains("WARNING") || value.contains("FALLBACK")
                 || value.contains("INTERRUPT") || value.contains("DISCONNECT")
-                || value.contains("DEGRADED")) return "WARNING";
+                || value.contains("DEGRADED") || value.contains("RETRY")
+                || value.contains("REBOUND")) return "WARNING";
         return "INFO";
     }
 
     private static String inferEventCategory(String event) {
         String value = event.toUpperCase(Locale.US);
-        if (value.contains("CAPTURE")) return "CAPTURE";
+        if (value.contains("USER_SERVICE") || value.contains("SHIZUKU")
+                || value.contains("BINDER")) return "SERVICE_CONNECTION";
+        if (value.contains("CAPTURE") || value.contains("SCREENCAP")
+                || value.contains("PNG_ENCODING")) return "CAPTURE";
+        if (value.contains("OVERLAY") || value.contains("TIMER")) return "AUTOMATION";
         if (value.contains("DIAGNOSTIC")) return "DIAGNOSTICS";
-        if (value.contains("REPORT") || value.contains("EXPORT")) return "REPORT_STORAGE";
-        if (value.contains("RECOVERY")) return "RECOVERY";
+        if (value.contains("REPORT") || value.contains("EXPORT")
+                || value.contains("STORAGE")) return "REPORT_STORAGE";
+        if (value.contains("RECOVERY") || value.contains("PENDING")) return "RECOVERY";
         return "SYSTEM";
     }
 
@@ -932,6 +944,16 @@ public final class CaptureReportStore {
                             block.append("  Uptime: ").append(event.optLong("elapsedRealtimeMillis"))
                                     .append(" ms; PID: ").append(event.optInt("processId"))
                                     .append("; Thread: ").append(event.optString("threadName", "unknown"))
+                                    .append('\n');
+                        }
+                        if (event.has("appVersionName") || event.has("androidApiLevel")) {
+                            block.append("  Environment: app v")
+                                    .append(event.optString("appVersionName", "unknown"))
+                                    .append(" (code ").append(event.optInt("appVersionCode", -1))
+                                    .append("); Android API ").append(event.optInt("androidApiLevel", -1))
+                                    .append("; device ")
+                                    .append(event.optString("deviceManufacturer", "unknown"))
+                                    .append(' ').append(event.optString("deviceModel", "unknown"))
                                     .append('\n');
                         }
                         JSONObject details = event.optJSONObject("details");
