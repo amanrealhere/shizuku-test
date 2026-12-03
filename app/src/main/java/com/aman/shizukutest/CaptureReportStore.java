@@ -1039,12 +1039,6 @@ public final class CaptureReportStore {
                                     .append(detailsJson.toString(2).replace("\n", "\n                    "))
                                     .append('\n');
                         }
-                        String details = event.optString("details", "");
-                        if (!details.isEmpty()) {
-                            output.append("  Details: ")
-                                    .append(details.replace("\n", "\n           "))
-                                    .append('\n');
-                        }
                         if (event.has("heapUsedBytes")) {
                             output.append("  Heap: ").append(event.optLong("heapUsedBytes"))
                                     .append(" / ").append(event.optLong("heapMaxBytes"))
@@ -1106,11 +1100,6 @@ public final class CaptureReportStore {
                             block.append("  Heap: ").append(event.optLong("heapUsedBytes"))
                                     .append(" / ").append(event.optLong("heapMaxBytes")).append(" bytes\n");
                         }
-                        String details = event.optString("details", "");
-                        if (details.length() > 2048) {
-                            details = details.substring(0, 2048) + " ... [viewer truncated]";
-                        }
-                        if (!details.isEmpty()) block.append("  Details: ").append(details).append('\n');
                     } catch (Exception malformed) {
                         block.append("[MALFORMED EVENT] ").append(line.substring(
                                 0, Math.min(line.length(), 2048))).append('\n');
