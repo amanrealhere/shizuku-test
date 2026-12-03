@@ -8,9 +8,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
-import android.content.ComponentName;
 import android.content.Intent;
-import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.content.res.ColorStateList;
@@ -23,7 +21,6 @@ import android.graphics.drawable.RippleDrawable;
 import android.media.MediaScannerConnection;
 import android.os.Build;
 import android.os.Handler;
-import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
@@ -88,7 +85,6 @@ public class FloatingOverlayService extends Service {
     private boolean overlayAdded;
     private boolean captureInProgress;
     private boolean capturePending;
-    private boolean userServiceBinding;
 
     private AssistantMenuController assistantMenu;
     private Runnable pendingSingleTap;
@@ -117,62 +113,21 @@ public class FloatingOverlayService extends Service {
 
     private final Runnable assistantTimerTick = this::updateAssistantTimer;
 
-    private IScreenshotUserService screenshotUserService;
+    private ScreenshotUserServiceManager userServiceManager;
 
-    /*
-     * This deliberately has a different process suffix and tag from
-     * MainActivity's UserService binding. The Activity destroys its own
-     * binding in onDestroy(); it must not destroy this background binding.
-     */
-    private final Shizuku.UserServiceArgs userServiceArgs =
-            new Shizuku.UserServiceArgs(
-                    new ComponentName(
-                            "com.aman.shizukutest",
-                            ScreenshotUserService.class.getName()
-                    )
-            )
-                    .daemon(false)
-                    .processNameSuffix("floating-screenshot")
-                    .tag("FloatingScreenshotUserService");
-
-    private final Shizuku.OnBinderReceivedListener binderReceivedListener =
-            () -> mainHandler.post(this::ensureUserServiceBound);
-
-    private final Shizuku.OnBinderDeadListener binderDeadListener =
-            () -> mainHandler.post(() -> {
-                screenshotUserService = null;
-                userServiceBinding = false;
-            });
-
-    private final ServiceConnection userServiceConnection =
-            new ServiceConnection() {
-
+    private final ScreenshotUserServiceManager.Listener userServiceListener =
+            new ScreenshotUserServiceManager.Listener() {
                 @Override
-                public void onServiceConnected(
-                        ComponentName name,
-                        IBinder binder) {
-
-                    screenshotUserService =
-                            IScreenshotUserService.Stub.asInterface(binder);
-
-                    userServiceBinding = false;
-
+                public void onUserServiceConnected(IScreenshotUserService service) {
                     if (capturePending) {
                         runPendingCapture();
                     }
                 }
 
                 @Override
-                public void onServiceDisconnected(ComponentName name) {
-
-                    screenshotUserService = null;
-                    userServiceBinding = false;
-
+                public void onUserServiceDisconnected() {
                     if (capturePending) {
-                        mainHandler.postDelayed(
-                                FloatingOverlayService.this::ensureUserServiceBound,
-                                500
-                        );
+                        userServiceManager.ensureConnected();
                     }
                 }
             };
@@ -186,8 +141,9 @@ public class FloatingOverlayService extends Service {
 
         createNotificationChannel();
 
-        Shizuku.addBinderReceivedListener(binderReceivedListener);
-        Shizuku.addBinderDeadListener(binderDeadListener);
+        userServiceManager = ScreenshotUserServiceManager.get(this);
+        userServiceManager.addListener(userServiceListener);
+        userServiceManager.ensureConnected();
     }
 
     @Override
@@ -1043,13 +999,13 @@ public class FloatingOverlayService extends Service {
 
         ensureUserServiceBound();
 
-        if (screenshotUserService != null) {
+        if (userServiceManager.getService() != null) {
             runPendingCapture();
         }
 
         mainHandler.postDelayed(() -> {
 
-            if (capturePending && screenshotUserService == null) {
+            if (capturePending && userServiceManager.getService() == null) {
 
                 capturePending = false;
                 captureInProgress = false;
@@ -1074,66 +1030,17 @@ public class FloatingOverlayService extends Service {
     }
 
     private void ensureUserServiceBound() {
-
-        if (screenshotUserService != null || userServiceBinding) {
-            return;
-        }
-
-        try {
-            if (!Shizuku.pingBinder()) {
-                return;
-            }
-
-            if (Shizuku.checkSelfPermission()
-                    != PackageManager.PERMISSION_GRANTED) {
-                return;
-            }
-
-            userServiceBinding = true;
-
-            Shizuku.bindUserService(
-                    userServiceArgs,
-                    userServiceConnection
-            );
-
-        } catch (Exception e) {
-
-            userServiceBinding = false;
-
-            Log.e(TAG, "Shizuku UserService binding failed", e);
-
-            if (capturePending) {
-
-                capturePending = false;
-                captureInProgress = false;
-
-                persistPreCaptureFailure(
-                        "USER_SERVICE_BIND_FAILED",
-                        e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
-
-                showOverlay();
-
-                updateNotification(
-                        "Could not connect to the screenshot service.");
-
-                if (pendingTimerCapture) {
-                    mainHandler.postDelayed(
-                            this::startQueuedTimerCapture, 100L);
-                }
-            }
-        }
+        userServiceManager.ensureConnected();
     }
 
     private void runPendingCapture() {
 
-        if (!capturePending || screenshotUserService == null) {
+        final IScreenshotUserService remote = userServiceManager.getService();
+        if (!capturePending || remote == null) {
             return;
         }
 
         capturePending = false;
-
-        final IScreenshotUserService remote =
-                screenshotUserService;
 
         final String captureSource = activeCaptureSource;
         final int timerDuration = activeTimerDurationSeconds;
@@ -1568,25 +1475,7 @@ public class FloatingOverlayService extends Service {
 
         hideOverlay();
 
-        Shizuku.removeBinderReceivedListener(binderReceivedListener);
-        Shizuku.removeBinderDeadListener(binderDeadListener);
-
-        try {
-
-            if (userServiceBinding || screenshotUserService != null) {
-
-                Shizuku.unbindUserService(
-                        userServiceArgs,
-                        userServiceConnection,
-                        true
-                );
-            }
-
-        } catch (Exception e) {
-            Log.w(TAG, "UserService unbind failed", e);
-        }
-
-        screenshotUserService = null;
+        userServiceManager.removeListener(userServiceListener);
 
         captureExecutor.shutdownNow();
 
