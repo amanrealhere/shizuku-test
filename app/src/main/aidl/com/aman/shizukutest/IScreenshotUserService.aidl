@@ -53,4 +53,9 @@ interface IScreenshotUserService {
             String relativeDirectory,
             String displayName,
             in byte[] data) = 9;
+
+    String recordDiagnosticEvent(
+            String captureId,
+            String event,
+            String details) = 11;
 }

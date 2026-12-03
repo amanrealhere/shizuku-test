@@ -256,16 +256,17 @@ private fun CaptureDestination(state: ScreenshotMainUiState, actions: Screenshot
 
 @Composable
 private fun LatestReportRow(report: JSONObject, onClick: () -> Unit) {
-    val path = report.optString("screenshotPath", "")
-    val fileName = if (path.isBlank() || path == "null") "No image file" else path.substringAfterLast('/')
+    val path = jsonText(report, "screenshotPath", "")
+    val fileName = jsonText(report, "screenshotName", if (path.isBlank()) "No image file" else path.substringAfterLast('/'))
+    val fileSize = jsonText(report, "screenshotSizeFormatted", report.optLong("screenshotSizeBytes", -1L).takeIf { it >= 0L }?.let { formatBytes(it) } ?: "Size unavailable")
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StatusText(report.optString("status", "UNKNOWN"))
             Spacer(Modifier.weight(1f))
             Text(reportDate(report), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(report.optString("categoryName", "Uncategorized"), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-        Text(report.optString("source", "Unknown") + " · " + fileName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(jsonText(report, "categoryName", "Uncategorized"), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        Text(jsonText(report, "source", "Unknown") + " · " + fileName + " · " + fileSize, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -289,6 +290,20 @@ private fun SetupNotice(state: ScreenshotMainUiState, actions: ScreenshotMainAct
 }
 
 @Composable
+private fun jsonText(json: JSONObject, key: String, fallback: String): String {
+    if (!json.has(key) || json.isNull(key)) return fallback
+    val value = json.optString(key, fallback).trim()
+    return if (value.isEmpty() || "null".equals(value, ignoreCase = true)) fallback else value
+}
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes < 0L -> "Unavailable"
+    bytes < 1024L -> "$bytes B"
+    bytes < 1024L * 1024L -> String.format(Locale.US, "%.2f KB", bytes / 1024.0)
+    bytes < 1024L * 1024L * 1024L -> String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0))
+    else -> String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+}
+
 private fun StatusText(status: String) {
     val color = when (status.uppercase(Locale.ROOT)) {
         "SUCCESS" -> Color(0xFF81C995)
@@ -377,8 +392,10 @@ private fun ReportRow(report: JSONObject, selected: Boolean, onClick: () -> Unit
             Spacer(Modifier.weight(1f))
             Text(reportDate(report), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(report.optString("categoryName", "Uncategorized"), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(report.optString("source", "Unknown"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(jsonText(report, "categoryName", "Uncategorized"), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val fileName = jsonText(report, "screenshotName", "No image file")
+        val fileSize = jsonText(report, "screenshotSizeFormatted", report.optLong("screenshotSizeBytes", -1L).takeIf { it >= 0L }?.let { formatBytes(it) } ?: "Size unavailable")
+        Text(jsonText(report, "source", "Unknown") + " · " + fileName + " · " + fileSize, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -391,23 +408,72 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
     Column(modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             StatusText(report.optString("status", "UNKNOWN"))
-            Text(report.optString("categoryName", "Uncategorized"), style = MaterialTheme.typography.titleLarge)
-            Text(report.optString("source", "Unknown") + " · " + reportDate(report), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(jsonText(report, "categoryName", "Uncategorized"), style = MaterialTheme.typography.titleLarge)
+            Text(jsonText(report, "source", "Unknown") + " · " + reportDate(report), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Capture details", style = MaterialTheme.typography.titleMedium)
-            DetailLine("Saved file", report.optString("screenshotPath", "Unavailable"))
-            DetailLine("Save location", report.optString("categoryPath", ""))
-            DetailLine("Compression", report.optString("compressionLevel", "—"))
-            DetailLine("Capture ID", report.optString("captureId", ""))
+            DetailLine("File name", jsonText(report, "screenshotName", jsonText(report, "screenshotPath", "").substringAfterLast('/').ifBlank { "Unavailable" }))
+            DetailLine("File size", jsonText(report, "screenshotSizeFormatted", report.optLong("screenshotSizeBytes", -1L).takeIf { it >= 0L }?.let { formatBytes(it) } ?: "Unavailable"))
+            DetailLine("File exists", if (report.has("screenshotExists") && !report.isNull("screenshotExists")) { if (report.optBoolean("screenshotExists")) "Yes" else "No" } else "Unknown")
+            DetailLine("File path", jsonText(report, "screenshotPath", "Unavailable"))
+            DetailLine("Save location", jsonText(report, "categoryPath", "Unavailable"))
+            DetailLine("Compression level", if (report.has("compressionLevel") && !report.isNull("compressionLevel")) report.optInt("compressionLevel").toString() else "Unavailable")
+            DetailLine("Capture ID", jsonText(report, "captureId", "Unavailable"))
+            val metricsForDetails = report.optJSONObject("metrics") ?: JSONObject()
+            DetailLine("Foreground package", jsonText(metricsForDetails, "packageName", "Unavailable"))
+            DetailLine("Foreground activity", jsonText(metricsForDetails, "activityName", "Unavailable"))
+            DetailLine("Device", jsonText(report, "deviceManufacturer", "Unknown") + " " + jsonText(report, "deviceModel", ""))
+            DetailLine("Android", jsonText(report, "androidRelease", "Unknown") + " (API " + jsonText(report, "sdkInt", "Unknown") + ")")
+            DetailLine("Primary ABI", jsonText(report, "primaryAbi", "Unknown"))
         }
         val metrics = report.optJSONObject("metrics")
         if (metrics != null) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Performance", style = MaterialTheme.typography.titleMedium)
-                val keys = listOf("rawCaptureDurationMs" to "Raw capture", "pngEncodingDurationMs" to "PNG encoding", "floatingCaptureDurationMs" to "Floating capture", "buttonToUiResultMs" to "App response", "pngBytes" to "PNG bytes", "screenWidth" to "Display width", "screenHeight" to "Display height")
-                keys.forEach { pair -> if (metrics.has(pair.first)) DetailLine(pair.second, metrics.optString(pair.first)) }
+                val keys = listOf(
+                    "capturePreparationDurationMs" to "Capture preparation",
+                    "rawCaptureDurationMs" to "Raw capture",
+                    "pngEncodingDurationMs" to "PNG encoding",
+                    "userServiceCallTotalMs" to "UserService total",
+                    "floatingCaptureDurationMs" to "Floating capture",
+                    "buttonToScheduleMs" to "Button to schedule",
+                    "buttonToBindMs" to "Button to bind service",
+                    "buttonToUserServiceConnectedMs" to "Button to service ready",
+                    "userServiceConnectedToIpcCallMs" to "Service ready to IPC",
+                    "ipcCallToUserServiceReturnMs" to "IPC duration",
+                    "buttonToCaptureReturnMs" to "Button to capture return",
+                    "returnToUiUpdateMs" to "Return to UI",
+                    "buttonToUiResultMs" to "Total app response",
+                    "rawRgbaBytes" to "Raw RGBA bytes",
+                    "pngBytes" to "PNG bytes",
+                    "screenWidth" to "Pixel width",
+                    "screenHeight" to "Pixel height",
+                    "screencapPixelFormat" to "Pixel format"
+                )
+                keys.forEach { pair ->
+                    if (metrics.has(pair.first) && !metrics.isNull(pair.first)) {
+                        val raw = metrics.optString(pair.first)
+                        val value = when {
+                            pair.first.endsWith("DurationMs") || pair.first.endsWith("Ms") -> "$raw ms"
+                            pair.first.endsWith("Bytes") -> "$raw B (${formatBytes(raw.toLongOrNull() ?: -1L)})"
+                            else -> raw
+                        }
+                        DetailLine(pair.second, value)
+                    }
+                }
+                val screenWidth = metrics.optLong("screenWidth", -1L)
+                val screenHeight = metrics.optLong("screenHeight", -1L)
+                if (screenWidth > 0L && screenHeight > 0L) {
+                    val megapixels = screenWidth.toDouble() * screenHeight.toDouble() / 1_000_000.0
+                    DetailLine("Resolution", "$screenWidth × $screenHeight px (" + String.format(Locale.US, "%.2f MP", megapixels) + ")")
+                }
+                val rawBytes = metrics.optLong("rawRgbaBytes", -1L)
+                val pngBytes = metrics.optLong("pngBytes", -1L)
+                if (rawBytes > 0L && pngBytes > 0L) {
+                    DetailLine("Raw-to-PNG ratio", String.format(Locale.US, "%.3f:1", rawBytes.toDouble() / pngBytes))
+                }
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
@@ -513,6 +579,16 @@ private fun CategoryRow(name: String, path: String, active: Boolean, onUse: () -
 private fun DiagnosticsDestination(state: ScreenshotMainUiState, actions: ScreenshotMainActions) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SystemStatusPanel(state, actions)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Device information", style = MaterialTheme.typography.titleMedium)
+            DetailLine("Device", (android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).trim())
+            DetailLine("Android", android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")")
+            DetailLine("Build", android.os.Build.DISPLAY.ifBlank { "Unavailable" })
+            DetailLine("Primary ABI", android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "Unavailable")
+            DetailLine("CPU cores", Runtime.getRuntime().availableProcessors().toString())
+            val runtime = Runtime.getRuntime()
+            DetailLine("App heap", formatBytes(runtime.totalMemory() - runtime.freeMemory()) + " used / " + formatBytes(runtime.maxMemory()) + " max")
+        }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Recent events", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -573,6 +649,6 @@ private fun EmptyState(title: String, description: String) {
 }
 
 private fun reportDate(report: JSONObject): String {
-    val millis = report.optLong("createdAtMillis", 0L)
-    return if (millis <= 0L) "Date unknown" else DateFormat.format("MMM d, yyyy · h:mm a", millis).toString()
+    val millis = if (report.has("createdAtMillis") && !report.isNull("createdAtMillis")) report.optLong("createdAtMillis", 0L) else 0L
+    return if (millis <= 0L) "Date unavailable" else DateFormat.format("MMM d, yyyy · h:mm a", millis).toString()
 }

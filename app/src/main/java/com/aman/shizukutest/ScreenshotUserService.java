@@ -31,6 +31,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     public ScreenshotUserService() {
     }
 
+    private static String safeErrorMessage(Throwable error) {
+        if (error == null) return "Unknown error";
+        String message = error.getMessage();
+        return message == null || message.trim().isEmpty()
+                ? "No error message provided" : message;
+    }
+
     private void appendDiagnosticEventQuietly(
             String directory, String captureId, String event, String details) {
         try {
@@ -100,6 +107,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             String categoryName,
             String categoryPath) throws RemoteException {
 
+        long serviceCallStartNanos = SystemClock.elapsedRealtimeNanos();
         Process process = null;
         File stderrFile = null;
         File pngFile = null;
@@ -156,7 +164,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             } catch (Exception journalException) {
                 journalWarning =
                         journalException.getClass().getSimpleName()
-                                + ": " + journalException.getMessage();
+                                + ": " + safeErrorMessage(journalException);
             }
 
             if (directory == null || !directory.startsWith("/")
@@ -186,6 +194,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             String[] foreground = getTopResumedActivity();
             String packageName = foreground[0];
             String activityName = foreground[1];
+            appendDiagnosticEventQuietly(directory, captureId,
+                    "CAPTURE_FOREGROUND_RESOLVED",
+                    "packageName=" + packageName + "; activityName=" + activityName);
 
             Date captureDate = new Date();
 
@@ -262,6 +273,14 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
                 long payloadSize = width * height * 4L;
                 long totalSize = 16L + payloadSize;
+                appendDiagnosticEventQuietly(directory, captureId,
+                        "CAPTURE_SCREENCAP_HEADER_READ",
+                        "width=" + width + "; height=" + height + "; pixelFormat=" + format
+                                + "; pixels=" + (width * height)
+                                + "; payloadBytes=" + payloadSize
+                                + "; totalRawBytes=" + totalSize
+                                + "; megapixels=" + String.format(Locale.US, "%.3f",
+                                (width * height) / 1_000_000.0));
 
                 if (totalSize > Integer.MAX_VALUE) {
                     throw new java.io.IOException(
@@ -305,7 +324,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 rawBuffer.flip();
 
             } catch (java.io.IOException e) {
-                captureError = e.getMessage();
+                captureError = safeErrorMessage(e);
 
                 // Do not wait on a process whose output is no longer drained.
                 if (process.isAlive()) {
@@ -382,8 +401,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
             encodeEnd = SystemClock.elapsedRealtimeNanos();
 
-            if (encodeResult == null
-                    || !encodeResult.startsWith("PNG_ENCODE_SUCCESS:")) {
+            boolean encoderSucceeded = encodeResult != null
+                    && encodeResult.startsWith("PNG_ENCODE_SUCCESS:");
+            boolean pngOutputValid = pngFile.isFile() && pngFile.length() > 8L;
+            if (encoderSucceeded && !pngOutputValid) {
+                encodeResult = "PNG_OUTPUT_INVALID: encoder reported success but the PNG file is missing or too small";
+            }
+            if (!encoderSucceeded || !pngOutputValid) {
                 appendDiagnosticEventQuietly(directory, captureId,
                         "CAPTURE_PNG_ENCODING_FAILED", "durationMs="
                                 + ((encodeEnd - encodeStart) / 1_000_000.0)
@@ -400,15 +424,31 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                         + nl + "Encoder result: " + encodeResult;
             }
 
+            long pngBytes = pngFile.length();
+            double compressionRatio = pngBytes > 0L
+                    ? (double) rawBytes / (double) pngBytes : 0.0;
+            String pngSizeFormatted = pngBytes < 1024L
+                    ? pngBytes + " B"
+                    : pngBytes < 1024L * 1024L
+                    ? String.format(Locale.US, "%.2f KB", pngBytes / 1024.0)
+                    : String.format(Locale.US, "%.2f MB", pngBytes / (1024.0 * 1024.0));
             String successReport =
                     "SUCCESS"
                     + nl + "CAPTURE_PATH=" + pngFile.getAbsolutePath()
+                    + nl + "SCREENSHOT_NAME=" + pngFile.getName()
+                    + nl + "SCREENSHOT_SIZE_BYTES=" + pngBytes
+                    + nl + "SCREENSHOT_SIZE_FORMATTED=" + pngSizeFormatted
+                    + nl + "SCREENSHOT_COMPRESSION_RATIO=" + String.format(Locale.US, "%.3f", compressionRatio)
                     + nl + "CAPTURE_TIMESTAMP=" + timestamp
                     + nl + "CAPTURE_DATETIME=" + captureDateTime
                     + nl + "PACKAGE_NAME=" + packageName
                     + nl + "ACTIVITY_NAME=" + activityName
                     + nl + "Screen dimensions: " + frameWidth + "x" + frameHeight
                     + nl + "Screencap pixel format: " + frameFormat
+                    + nl + "Capture preparation duration: "
+                    + ((captureStart - serviceCallStartNanos) / 1_000_000.0) + " ms"
+                    + nl + "UserService call total: "
+                    + ((SystemClock.elapsedRealtimeNanos() - serviceCallStartNanos) / 1_000_000.0) + " ms"
                     + nl + "Raw capture duration: "
                     + ((captureEnd - captureStart) / 1_000_000.0)
                     + " ms"
@@ -416,7 +456,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     + ((encodeEnd - encodeStart) / 1_000_000.0)
                     + " ms"
                     + nl + "Raw RGBA bytes: " + rawBytes
-                    + nl + "PNG bytes: " + pngFile.length()
+                    + nl + "PNG bytes: " + pngBytes
+                    + nl + "PNG size: " + pngSizeFormatted
+                    + nl + "Raw-to-PNG ratio: " + String.format(Locale.US, "%.3f", compressionRatio) + ":1"
                     + nl + "PNG compression level: " + compressionLevel
                     + nl + "PNG encoder: " + encodeResult;
 
@@ -424,8 +466,14 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 successReport += nl + "REPORT_JOURNAL_WARNING=" + journalWarning;
             }
             appendDiagnosticEventQuietly(directory, captureId,
-                    "CAPTURE_PNG_ENCODING_SUCCEEDED", "rawBytes=" + rawBytes
-                            + "; pngBytes=" + pngFile.length()
+                    "CAPTURE_PNG_ENCODING_SUCCEEDED", "fileName=" + pngFile.getName()
+                            + "; path=" + pngFile.getAbsolutePath()
+                            + "; width=" + frameWidth + "; height=" + frameHeight
+                            + "; pixelFormat=" + frameFormat
+                            + "; rawBytes=" + rawBytes + "; pngBytes=" + pngBytes
+                            + "; pngSize=" + pngSizeFormatted
+                            + "; rawToPngRatio=" + String.format(Locale.US, "%.3f", compressionRatio)
+                            + "; compressionLevel=" + compressionLevel
                             + "; captureDurationMs=" + ((captureEnd - captureStart) / 1_000_000.0)
                             + "; encodingDurationMs=" + ((encodeEnd - encodeStart) / 1_000_000.0));
 
@@ -463,8 +511,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                 stderrFile.delete();
             }
 
+            Runtime runtime = Runtime.getRuntime();
             appendDiagnosticEventQuietly(directory, captureId,
-                    "CAPTURE_MEMORY_FAILURE", "Direct RGBA buffer allocation failed: " + e);
+                    "CAPTURE_MEMORY_FAILURE", "Direct RGBA buffer allocation failed: " + e
+                            + "; heapUsedBytes=" + (runtime.totalMemory() - runtime.freeMemory())
+                            + "; heapMaxBytes=" + runtime.maxMemory()
+                            + "; rawFrameBytes=" + rawBytes
+                            + "; width=" + frameWidth + "; height=" + frameHeight);
             return "RAW_RGBA_PNG_FAILED" + nl
                     + "Direct RGBA buffer allocation failed: " + e;
 
@@ -480,9 +533,10 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
             appendDiagnosticEventQuietly(directory, captureId,
                     "CAPTURE_UNEXPECTED_FAILURE", e.getClass().getSimpleName()
-                            + ": " + e.getMessage());
+                            + ": " + safeErrorMessage(e) + "\n"
+                            + android.util.Log.getStackTraceString(e));
             return "RAW_RGBA_PNG_FAILED" + nl
-                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
         }
     }
 
@@ -621,7 +675,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                     + "Exception: "
                     + e.getClass().getSimpleName()
                     + ": "
-                    + e.getMessage();
+                    + safeErrorMessage(e);
         }
     }
 
@@ -692,7 +746,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             } catch (Throwable e) {
                 xmpResult = "XMP_METADATA_FAILED: "
                         + e.getClass().getSimpleName()
-                        + ": " + e.getMessage();
+                        + ": " + safeErrorMessage(e);
             }
             long xmpDurationNanos =
                     SystemClock.elapsedRealtimeNanos() - xmpStartNanos;
@@ -720,10 +774,24 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             return "RENAME_FAILED\nReason: "
                     + e.getClass().getSimpleName()
                     + ": "
-                    + e.getMessage();
+                    + safeErrorMessage(e);
         }
     }
 
+
+    @Override
+    public String recordDiagnosticEvent(
+            String captureId, String event, String details) throws RemoteException {
+        try {
+            getReportStore(DEFAULT_SCREENSHOT_DIRECTORY).appendEvent(
+                    captureId, event, details);
+            return "EVENT_LOG_SUCCESS";
+        } catch (Exception e) {
+            android.util.Log.w("ScreenshotTest", "Could not persist diagnostic event: " + event, e);
+            return "EVENT_LOG_FAILED\n" + e.getClass().getSimpleName()
+                    + ": " + safeErrorMessage(e);
+        }
+    }
 
     @Override
     public String saveCaptureReport(
@@ -766,8 +834,18 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             eventDetails.put("categoryId", categoryId == null ? "" : categoryId);
             eventDetails.put("categoryName", categoryName == null ? "Uncategorized" : categoryName);
             eventDetails.put("categoryPath", categoryPath == null ? "" : categoryPath);
-            eventDetails.put("screenshotPath", screenshotPath == null
-                    ? JSONObject.NULL : screenshotPath);
+            if (screenshotPath != null && !screenshotPath.trim().isEmpty()) {
+                File screenshotFile = new File(screenshotPath);
+                eventDetails.put("screenshotPath", screenshotPath);
+                eventDetails.put("screenshotName", screenshotFile.getName());
+                eventDetails.put("screenshotExists", screenshotFile.isFile());
+                if (screenshotFile.isFile()) {
+                    eventDetails.put("screenshotSizeBytes", screenshotFile.length());
+                    eventDetails.put("screenshotSizeKb", screenshotFile.length() / 1024.0);
+                    eventDetails.put("screenshotSizeMb",
+                            screenshotFile.length() / (1024.0 * 1024.0));
+                }
+            }
             eventDetails.put("compressionLevel", compressionLevel);
             try {
                 store.appendEvent(captureId, "CAPTURE_REPORT_" + status, eventDetails.toString());
@@ -779,9 +857,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
         } catch (Exception e) {
             appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, captureId,
-                    "REPORT_SAVE_FAILED", e.getClass().getSimpleName() + ": " + e.getMessage());
+                    "REPORT_SAVE_FAILED", e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
             return "REPORT_SAVE_FAILED\n"
-                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
         }
     }
 
@@ -801,9 +879,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
         } catch (Exception e) {
             appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
-                    "REPORT_LIST_FAILED", e.getClass().getSimpleName() + ": " + e.getMessage());
+                    "REPORT_LIST_FAILED", e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
             return "REPORT_LIST_FAILED\n"
-                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
         }
     }
 
@@ -815,9 +893,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             return store.buildRecentDiagnosticEventsLog(150);
         } catch (Exception e) {
             appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
-                    "DIAGNOSTIC_LIST_FAILED", e.getClass().getSimpleName() + ": " + e.getMessage());
+                    "DIAGNOSTIC_LIST_FAILED", e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
             return "DIAGNOSTIC_LIST_FAILED\n"
-                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
         }
     }
 
@@ -851,9 +929,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         } catch (Exception e) {
             appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
                     "REPORT_EXPORT_FAILED", "kind=reports; "
-                            + e.getClass().getSimpleName() + ": " + e.getMessage());
+                            + e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
             return "EXPORT_FAILED\n"
-                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
         }
     }
 
@@ -900,9 +978,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         } catch (Exception e) {
             appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
                     "REPORT_EXPORT_FAILED", "kind=all-logs; "
-                            + e.getClass().getSimpleName() + ": " + e.getMessage());
+                            + e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
             return "EXPORT_FAILED\n"
-                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
         }
     }
 
@@ -922,7 +1000,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
         } catch (Exception e) {
             return "LEGACY_IMPORT_FAILED\n"
-                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
         }
     }
 
@@ -987,7 +1065,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             }
 
             return "FILE_WRITE_FAILED\n"
-                    + e.getClass().getSimpleName() + ": " + e.getMessage();
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
         }
     }
 
@@ -1025,108 +1103,44 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
     private String[] getTopResumedActivity()
             throws Exception {
-
-        Process process = new ProcessBuilder(
-                "sh",
-                "-c",
-                "dumpsys activity activities | grep topResumedActivity="
-        ).start();
-
-        StringBuilder output =
-                new StringBuilder();
-
-        try (BufferedReader reader =
-                     new BufferedReader(
-                             new InputStreamReader(
-                                     process.getInputStream()))) {
-
+        String command = "dumpsys activity activities | grep -m 1 topResumedActivity=; "
+                + "dumpsys window | grep -m 1 mCurrentFocus";
+        Process process = new ProcessBuilder("sh", "-c", command)
+                .redirectErrorStream(true).start();
+        StringBuilder output = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
-
             while ((line = reader.readLine()) != null) {
+                if (output.length() > 0) output.append('\n');
                 output.append(line);
             }
         }
-
-        process.waitFor();
-
-        String line =
-                output.toString().trim();
-
-        /*
-         * Expected format:
-         *
-         * topResumedActivity=ActivityRecord{... u0
-         * com.termux/.app.TermuxActivity t197}
-         */
-
-        int userIndex =
-                line.indexOf(" u");
-
-        if (userIndex < 0) {
-            return new String[]{
-                    "unknown",
-                    "unknown"
-            };
+        int exitCode = process.waitFor();
+        String raw = output.toString();
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(
+                "\\bu\\d+\\s+([A-Za-z0-9_.]+)/([A-Za-z0-9.$_]+)");
+        java.util.regex.Matcher matcher = pattern.matcher(raw);
+        if (matcher.find()) {
+            String packageName = matcher.group(1);
+            String activityName = matcher.group(2);
+            if (activityName.startsWith(".")) activityName = packageName + activityName;
+            return new String[]{packageName, activityName};
         }
-
-        int componentStart =
-                line.indexOf(' ', userIndex + 2);
-
-        if (componentStart < 0) {
-            return new String[]{
-                    "unknown",
-                    "unknown"
-            };
+        java.util.regex.Pattern fallback = java.util.regex.Pattern.compile(
+                "([A-Za-z0-9_.]+)/([A-Za-z0-9.$_]+)");
+        matcher = fallback.matcher(raw);
+        if (matcher.find()) {
+            String packageName = matcher.group(1);
+            String activityName = matcher.group(2);
+            if (activityName.startsWith(".")) activityName = packageName + activityName;
+            return new String[]{packageName, activityName};
         }
-
-        componentStart++;
-
-        String component =
-                line.substring(componentStart);
-
-        int spaceIndex =
-                component.indexOf(' ');
-
-        if (spaceIndex >= 0) {
-            component =
-                    component.substring(
-                            0,
-                            spaceIndex
-                    );
-        }
-
-        int slashIndex =
-                component.indexOf('/');
-
-        if (slashIndex <= 0
-                || slashIndex >= component.length() - 1) {
-
-            return new String[]{
-                    "unknown",
-                    "unknown"
-            };
-        }
-
-        String packageName =
-                component.substring(
-                        0,
-                        slashIndex
-                );
-
-        String activityName =
-                component.substring(
-                        slashIndex + 1
-                );
-
-        if (activityName.startsWith(".")) {
-            activityName =
-                    packageName + activityName;
-        }
-
-        return new String[]{
-                packageName,
-                activityName
-        };
+        appendDiagnosticEventQuietly(DEFAULT_SCREENSHOT_DIRECTORY, null,
+                "CAPTURE_FOREGROUND_LOOKUP_INCOMPLETE",
+                "Could not resolve the foreground package/activity; exitCode=" + exitCode
+                        + "; commandOutput=" + (raw.isEmpty() ? "empty" : raw));
+        return new String[]{"Unavailable", "Unavailable"};
     }
 
     private String buildReport(

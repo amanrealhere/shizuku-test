@@ -1013,7 +1013,7 @@ public class FloatingOverlayService extends Service {
         } catch (Exception e) {
             persistPreCaptureFailure(
                     "SHIZUKU_PERMISSION_CHECK_FAILED",
-                    e.getClass().getSimpleName() + ": " + e.getMessage(),
+                    e.getClass().getSimpleName() + ": " + safeErrorMessage(e),
                     activeCaptureSource,
                     activeTimerDurationSeconds,
                     activeTimerElapsedMillis);
@@ -1096,7 +1096,7 @@ public class FloatingOverlayService extends Service {
 
                 persistPreCaptureFailure(
                         "USER_SERVICE_BIND_FAILED",
-                        e.getClass().getSimpleName() + ": " + e.getMessage());
+                        e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
 
                 showOverlay();
 
@@ -1206,6 +1206,29 @@ public class FloatingOverlayService extends Service {
         });
     }
 
+    private static String safeErrorMessage(Throwable error) {
+        if (error == null) return "Unknown error";
+        String message = error.getMessage();
+        return message == null || message.trim().isEmpty()
+                ? "No error message provided" : message;
+    }
+
+    private void recordCaptureEvent(IScreenshotUserService remote, String captureId,
+                                    String event, String details) {
+        if (remote == null) {
+            Log.w(TAG, event + " (UserService unavailable): " + details);
+            return;
+        }
+        try {
+            String result = remote.recordDiagnosticEvent(captureId, event, details);
+            if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
+                Log.w(TAG, "Could not persist " + event + ": " + result);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Diagnostic event IPC failed: " + event, e);
+        }
+    }
+
     private void performCapture(
             IScreenshotUserService remote,
             String source,
@@ -1225,6 +1248,12 @@ public class FloatingOverlayService extends Service {
 
         final long startedNanos =
                 SystemClock.elapsedRealtimeNanos();
+        recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_STARTED",
+                "source=" + source + "; compressionLevel will be read from preferences"
+                        + "; categoryId=" + categoryId + "; categoryName=" + categoryName
+                        + "; categoryPath=" + categoryPath
+                        + "; timerDurationSeconds=" + timerDurationSeconds
+                        + "; timerElapsedMillis=" + timerElapsedMillis);
 
         int compressionLevel = getSharedPreferences(
                 PREFS_NAME, MODE_PRIVATE
@@ -1256,6 +1285,10 @@ public class FloatingOverlayService extends Service {
                 throw new IllegalStateException(
                         "Screenshot service returned null");
             }
+            recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_IPC_RETURNED",
+                    "result=" + (result.startsWith("SUCCESS") ? "SUCCESS" : "FAILURE")
+                            + "; durationMs=" + ((SystemClock.elapsedRealtimeNanos() - startedNanos) / 1_000_000.0)
+                            + "; resultLengthChars=" + result.length());
 
             if (result.startsWith("SUCCESS\n")) {
 
@@ -1310,9 +1343,13 @@ public class FloatingOverlayService extends Service {
                             }
 
                             result += "\n" + renameResult;
+                            recordCaptureEvent(remote, captureId, "OVERLAY_SCREENSHOT_RENAME_SUCCEEDED",
+                                    "finalPath=" + screenshotPath + "; finalBytes="
+                                            + reportValue(renameResult, "FINAL_FILE_SIZE_BYTES"));
 
                         } else {
-
+                            recordCaptureEvent(remote, captureId, "OVERLAY_SCREENSHOT_RENAME_FAILED",
+                                    renameResult == null ? "renameScreenshot returned null" : renameResult);
                             result += "\nFilename warning: "
                                     + (renameResult == null
                                     ? "rename returned null"
@@ -1320,14 +1357,18 @@ public class FloatingOverlayService extends Service {
                         }
 
                     } catch (Exception e) {
-
+                        recordCaptureEvent(remote, captureId, "OVERLAY_SCREENSHOT_RENAME_EXCEPTION",
+                                Log.getStackTraceString(e));
                         result += "\nFilename warning: "
                                 + e.getClass().getSimpleName()
-                                + ": " + e.getMessage();
+                                + ": " + (safeErrorMessage(e));
                     }
 
                 } else {
-
+                    recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_METADATA_INCOMPLETE",
+                            "Capture succeeded but path/timestamp/foreground metadata was incomplete"
+                                    + "; capturePath=" + capturePath + "; timestamp=" + timestamp
+                                    + "; package=" + packageName + "; activity=" + activityName);
                     result += "\nFilename warning: capture details were incomplete.";
                 }
 
@@ -1340,10 +1381,11 @@ public class FloatingOverlayService extends Service {
         } catch (Exception e) {
 
             status = "FAILED";
-
+            recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_EXCEPTION",
+                    Log.getStackTraceString(e));
             result = "FLOATING_CAPTURE_FAILED\n"
                     + e.getClass().getSimpleName()
-                    + ": " + e.getMessage();
+                    + ": " + (safeErrorMessage(e));
         }
 
         long durationNanos =
@@ -1390,8 +1432,13 @@ public class FloatingOverlayService extends Service {
                     categoryPath);
 
             Log.i(TAG, "Floating capture report save: " + saveResult);
+            recordCaptureEvent(remote, captureId, "OVERLAY_REPORT_PERSISTED",
+                    "status=" + status + "; screenshotPath=" + screenshotPath
+                            + "; result=" + saveResult);
 
         } catch (Exception e) {
+            recordCaptureEvent(remote, captureId, "OVERLAY_REPORT_PERSISTENCE_FAILED",
+                    Log.getStackTraceString(e));
             Log.e(TAG, "Could not save floating capture report", e);
         }
 

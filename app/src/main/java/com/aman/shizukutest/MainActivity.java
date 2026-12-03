@@ -30,6 +30,8 @@ import java.util.ArrayList;
 import java.util.UUID;
 import org.json.JSONObject;
 import org.json.JSONArray;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import rikka.shizuku.Shizuku;
 
@@ -55,6 +57,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
     private final Handler mainHandler =
             new Handler(Looper.getMainLooper());
+    private final ExecutorService diagnosticExecutor = Executors.newSingleThreadExecutor();
 
     private final BroadcastReceiver reportUpdatedReceiver =
             new BroadcastReceiver() {
@@ -91,6 +94,8 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                             SystemClock.elapsedRealtimeNanos();
 
                     updateStatus();
+                    logDiagnosticEvent(null, "APP_USER_SERVICE_CONNECTED",
+                            "Shizuku UserService binder connected; component=" + componentName);
                     ensureLegacyHistoryMigrated();
                     onRefreshReports();
                 }
@@ -99,6 +104,8 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 public void onServiceDisconnected(
                         ComponentName componentName) {
 
+                    logDiagnosticEvent(activeCaptureId, "APP_USER_SERVICE_DISCONNECTED",
+                            "Shizuku UserService disconnected; pendingCapture=" + screenshotPending);
                     screenshotUserService = null;
                     userServiceBinding = false;
                     updateStatus();
@@ -188,6 +195,25 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
     private void LogReportStorageFallback(String result) {
         android.util.Log.w("ScreenshotTest", result);
+        logDiagnosticEvent(activeCaptureId, "APP_REPORT_STORAGE_FALLBACK", result);
+    }
+
+    private void logDiagnosticEvent(String captureId, String event, String details) {
+        final IScreenshotUserService service = screenshotUserService;
+        if (service == null) {
+            android.util.Log.w("ScreenshotTest", event + " (not persisted; UserService unavailable): " + details);
+            return;
+        }
+        diagnosticExecutor.execute(() -> {
+            try {
+                String result = service.recordDiagnosticEvent(captureId, event, details);
+                if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
+                    android.util.Log.w("ScreenshotTest", "Diagnostic event write failed: " + event + " / " + result);
+                }
+            } catch (Exception e) {
+                android.util.Log.w("ScreenshotTest", "Diagnostic event IPC failed: " + event, e);
+            }
+        });
     }
 
     @Override
@@ -304,7 +330,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         } catch (Exception e) {
 
             uiState.setNotice("Floating service failed: "
-                    + e.getClass().getSimpleName() + ": " + e.getMessage());
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
         }
     }
 
@@ -340,7 +366,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
             userServiceBinding = false;
 
             setCaptureMessage("UserService warm-up failed: "
-                    + e.getClass().getSimpleName() + ": " + e.getMessage());
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
         }
     }
 
@@ -414,7 +440,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
             } catch (Exception e) {
                 result = "LEGACY_IMPORT_FAILED\n"
-                        + e.getClass().getSimpleName() + ": " + e.getMessage();
+                        + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
             }
 
             final String finalResult = result;
@@ -517,6 +543,8 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     private void showFailureTimingReport(String failure) {
         screenshotPending = false;
         String report = buildFailureTimingReport(failure);
+        logDiagnosticEvent(activeCaptureId, "APP_CAPTURE_FAILED",
+                failure == null ? "Unknown capture failure" : failure);
         setCaptureMessage("Screenshot failed. Open History for the full diagnostic report.");
 
         persistActiveReport(
@@ -543,6 +571,11 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 ? CaptureCategoryStore.DEFAULT_DIRECTORY : selectedCategory.path;
 
         screenshotPending = true;
+        logDiagnosticEvent(activeCaptureId, "APP_CAPTURE_SCHEDULED",
+                "source=Main Activity; compressionLevel=" + activeCompressionLevel
+                        + "; categoryId=" + activeCaptureCategoryId
+                        + "; categoryName=" + activeCaptureCategoryName
+                        + "; categoryPath=" + activeCaptureCategoryPath);
 
         if (!Shizuku.pingBinder()) {
             showFailureTimingReport("Shizuku unavailable.");
@@ -592,6 +625,8 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         try {
             bindStartNanos =
                     SystemClock.elapsedRealtimeNanos();
+            logDiagnosticEvent(activeCaptureId, "APP_USER_SERVICE_BIND_STARTED",
+                    "Shizuku binder available and permission granted; binding UserService");
 
             userServiceBinding = true;
 
@@ -606,7 +641,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                     "Service binding failed: "
                             + e.getClass().getSimpleName()
                             + ": "
-                            + e.getMessage()
+                            + safeErrorMessage(e)
             );
         }
     }
@@ -634,6 +669,9 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
             try {
                 screenshotCallStartNanos =
                         SystemClock.elapsedRealtimeNanos();
+                logDiagnosticEvent(captureId, "APP_CAPTURE_IPC_STARTED",
+                        "Calling takeScreenshotRawRgba; compressionLevel=" + selectedCompressionLevel
+                                + "; source=Main Activity; destination=" + activeCaptureCategoryPath);
 
                 result =
                         screenshotUserService
@@ -651,6 +689,14 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
                 screenshotReturnNanos =
                         SystemClock.elapsedRealtimeNanos();
+                if (result == null) {
+                    throw new IllegalStateException("Screenshot UserService returned a null result");
+                }
+                logDiagnosticEvent(captureId, "APP_CAPTURE_IPC_RETURNED",
+                        "result=" + (result.startsWith("SUCCESS") ? "SUCCESS" : "FAILURE")
+                                + "; durationMs=" + formatMilliseconds(safeDurationNanos(
+                                screenshotCallStartNanos, screenshotReturnNanos))
+                                + "; resultLengthChars=" + result.length());
 
                 if (result.startsWith("SUCCESS\n")) {
                     String capturePath =
@@ -712,8 +758,12 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                                 }
 
                                 result += "\n" + renameResult;
+                                logDiagnosticEvent(captureId, "APP_SCREENSHOT_RENAME_SUCCEEDED",
+                                        "finalPath=" + screenshotPath + "; finalBytes=" + reportValue(renameResult, "FINAL_FILE_SIZE_BYTES"));
 
                             } else {
+                                logDiagnosticEvent(captureId, "APP_SCREENSHOT_RENAME_FAILED",
+                                        renameResult == null ? "renameScreenshot returned null" : renameResult);
                                 result += "\nFilename warning: "
                                         + (renameResult == null
                                         ? "rename returned null"
@@ -722,14 +772,20 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
                         } catch (Exception renameException) {
                             screenshotPath = null;
+                            logDiagnosticEvent(captureId, "APP_SCREENSHOT_RENAME_EXCEPTION",
+                                    android.util.Log.getStackTraceString(renameException));
                             result += "\nFilename warning: "
                                     + "rename outcome is uncertain; final path cannot be verified. "
                                     + renameException.getClass().getSimpleName()
                                     + ": "
-                                    + renameException.getMessage();
+                                    + safeErrorMessage(renameException);
                         }
 
                     } else {
+                        logDiagnosticEvent(captureId, "APP_CAPTURE_METADATA_INCOMPLETE",
+                                "Capture succeeded but path/timestamp/foreground metadata was incomplete; "
+                                        + "capturePath=" + capturePath + "; timestamp=" + captureTimestamp
+                                        + "; package=" + packageName + "; activity=" + activityName);
                         result += "\nFilename warning: capture details were missing.";
                     }
                 }
@@ -744,7 +800,9 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                                 + e.getClass()
                                 .getSimpleName()
                                 + ": "
-                                + e.getMessage();
+                                + (safeErrorMessage(e));
+                logDiagnosticEvent(captureId, "APP_CAPTURE_IPC_EXCEPTION",
+                        android.util.Log.getStackTraceString(e));
             }
 
             final String finalResult = result;
@@ -901,6 +959,8 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                             result == null ? "Storage returned null" : result);
                 }
 
+                logDiagnosticEvent(captureId, "APP_REPORT_PERSISTED",
+                        "status=" + status + "; result=" + result);
                 if (result.startsWith("REPORT_SAVE_SUCCESS_FALLBACK")) {
                     LogReportStorageFallback(result);
                 }
@@ -908,7 +968,9 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
             } catch (Exception e) {
                 final String failure = e.getClass().getSimpleName()
-                        + ": " + e.getMessage();
+                        + ": " + (safeErrorMessage(e));
+                logDiagnosticEvent(captureId, "APP_REPORT_PERSISTENCE_FAILED",
+                        android.util.Log.getStackTraceString(e));
 
                 mainHandler.post(() -> {
                     if (captureId.equals(activeCaptureId)) {
@@ -956,7 +1018,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
             refreshCategories();
             return null;
         } catch (Exception e) {
-            return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            return safeErrorMessage(e);
         }
     }
     @Override public String onDeleteCategory(String id) {
@@ -965,7 +1027,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
             refreshCategories();
             return null;
         } catch (Exception e) {
-            return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            return safeErrorMessage(e);
         }
     }
     @Override public void onBrowseFolder() {
@@ -1007,7 +1069,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
             } catch (Exception e) {
                 mainHandler.post(() -> {
                     uiState.setReports(uiState.getState().getReports(), false);
-                    uiState.setNotice("Could not load capture reports: " + e.getMessage());
+                    uiState.setNotice("Could not load capture reports: " + safeErrorMessage(e));
                 });
             }
         }).start();
@@ -1021,7 +1083,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 mainHandler.post(() -> uiState.setDiagnostics(result, false));
             } catch (Exception e) {
                 mainHandler.post(() -> uiState.setDiagnostics("Could not load diagnostics: "
-                        + e.getMessage(), false));
+                        + safeErrorMessage(e), false));
             }
         }).start();
     }
@@ -1052,7 +1114,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 }
                 result = version + "\n\n" + MetadataNative.nativeTestXmp(testImage.getAbsolutePath());
             } catch (Throwable e) {
-                result = "Native check failed: " + e.getClass().getSimpleName() + ": " + e.getMessage();
+                result = "Native check failed: " + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
             } finally {
                 if (bitmap != null) bitmap.recycle();
             }
@@ -1060,6 +1122,13 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
             mainHandler.post(() -> setCaptureMessage(finalResult));
         }).start();
     }
+    private static String safeErrorMessage(Throwable error) {
+        if (error == null) return "Unknown error";
+        String message = error.getMessage();
+        return message == null || message.trim().isEmpty()
+                ? "No error message provided" : message;
+    }
+
     private void setCaptureMessage(String message) { setCaptureMessage(message, false); }
     private void setCaptureMessage(String message, boolean inProgress) {
         uiState.setCaptureMessage(message == null ? "" : message, inProgress);
@@ -1115,7 +1184,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
     private void showExportError(String operation, Exception e) {
         Toast.makeText(this, operation + " failed: "
-                + e.getClass().getSimpleName() + ": " + e.getMessage(),
+                + e.getClass().getSimpleName() + ": " + safeErrorMessage(e),
                 Toast.LENGTH_LONG).show();
     }
 
