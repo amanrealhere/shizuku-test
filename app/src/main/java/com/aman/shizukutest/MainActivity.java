@@ -4,16 +4,13 @@ import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.IntentFilter;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.Intent;
-import android.content.ServiceConnection;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.graphics.Bitmap;
@@ -45,7 +42,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     private final ScreenshotMainUiStateHolder uiState = new ScreenshotMainUiStateHolder();
 
     private boolean screenshotPending;
-    private boolean userServiceBinding;
     private boolean overlayPermissionRequested;
 
     private volatile long screenshotStartNanos;
@@ -67,32 +63,20 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 }
             };
 
-    private IScreenshotUserService screenshotUserService;
+    private ScreenshotUserServiceManager userServiceManager;
     private String activeCaptureId;
     private long activeCaptureCreatedAtMillis;
     private int activeCompressionLevel = 1;
     private boolean activeReportSaved;
 
-    private final ServiceConnection userServiceConnection =
-            new ServiceConnection() {
-
+    private final ScreenshotUserServiceManager.Listener userServiceListener =
+            new ScreenshotUserServiceManager.Listener() {
                 @Override
-                public void onServiceConnected(
-                        ComponentName componentName,
-                        IBinder binder) {
-
-                    screenshotUserService =
-                            IScreenshotUserService.Stub
-                                    .asInterface(binder);
-
-                    userServiceBinding = false;
-
-                    userServiceConnectedNanos =
-                            SystemClock.elapsedRealtimeNanos();
-
+                public void onUserServiceConnected(IScreenshotUserService service) {
+                    userServiceConnectedNanos = userServiceManager.getLastConnectedNanos();
                     updateStatus();
                     logDiagnosticEvent(null, "APP_USER_SERVICE_CONNECTED",
-                            "Shizuku UserService binder connected; component=" + componentName);
+                            "Shared Shizuku UserService connection is ready.");
                     if (screenshotPending) {
                         screenshotPending = false;
                         runScreenshot();
@@ -101,19 +85,12 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 }
 
                 @Override
-                public void onServiceDisconnected(
-                        ComponentName componentName) {
-
-                    logDiagnosticEvent(activeCaptureId, "APP_USER_SERVICE_DISCONNECTED",
-                            "Shizuku UserService disconnected; pendingCapture=" + screenshotPending);
-                    screenshotUserService = null;
-                    userServiceBinding = false;
+                public void onUserServiceDisconnected() {
                     updateStatus();
-
+                    logDiagnosticEvent(activeCaptureId, "APP_USER_SERVICE_DISCONNECTED",
+                            "Shared UserService connection was lost; pendingCapture=" + screenshotPending);
                     if (screenshotPending) {
-                        showFailureTimingReport(
-                                "UserService disconnected while a screenshot was pending."
-                        );
+                        userServiceManager.ensureConnected();
                     }
                 }
             };
@@ -121,36 +98,13 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     private final Shizuku.OnRequestPermissionResultListener
             permissionResultListener =
             (requestCode, grantResult) -> {
-
                 if (requestCode == SHIZUKU_REQUEST_CODE) {
                     updateStatus();
-
-                    if (grantResult == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    if (grantResult == PackageManager.PERMISSION_GRANTED) {
                         warmUserService();
                     }
                 }
             };
-
-    private final Shizuku.OnBinderReceivedListener
-            binderReceivedListener = () -> {
-                updateStatus();
-                warmUserService();
-            };
-
-    private final Shizuku.OnBinderDeadListener
-            binderDeadListener =
-            this::updateStatus;
-
-    private final Shizuku.UserServiceArgs userServiceArgs =
-            new Shizuku.UserServiceArgs(
-                    new ComponentName(
-                            "com.aman.shizukutest",
-                            ScreenshotUserService.class.getName()
-                    )
-            )
-                    .daemon(false)
-                    .processNameSuffix("screenshot")
-                    .tag("ScreenshotUserService");
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -159,13 +113,8 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 permissionResultListener
         );
 
-        Shizuku.addBinderReceivedListener(
-                binderReceivedListener
-        );
-
-        Shizuku.addBinderDeadListener(
-                binderDeadListener
-        );
+        userServiceManager = ScreenshotUserServiceManager.get(this);
+        userServiceManager.addListener(userServiceListener);
 
         int savedCompressionLevel = getSharedPreferences(
                 FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
@@ -194,7 +143,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     }
 
     private void logDiagnosticEvent(String captureId, String event, String details) {
-        final IScreenshotUserService service = screenshotUserService;
+        final IScreenshotUserService service = userServiceManager.getService();
         if (service == null) {
             android.util.Log.w("ScreenshotTest", event + " (not persisted; UserService unavailable): " + details);
             return;
@@ -258,7 +207,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
         uiState.setSystemStatus(binderAvailable, permissionGranted,
                 Settings.canDrawOverlays(this), ReportStorage.hasDirectStorageAccess(),
-                screenshotUserService != null);
+                userServiceManager.getService() != null);
     }
 
     private void requestOverlayPermission() {
@@ -338,34 +287,8 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     }
 
     private void warmUserService() {
-        if (!Shizuku.pingBinder()) {
-            return;
-        }
-
-        if (Shizuku.checkSelfPermission()
-                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            return;
-        }
-
-        if (screenshotUserService != null || userServiceBinding) {
-            if (Settings.canDrawOverlays(this)) {
-                startFloatingOverlayService();
-            }
-            return;
-        }
-
-        try {
-            userServiceBinding = true;
-
-            Shizuku.bindUserService(
-                    userServiceArgs,
-                    userServiceConnection
-            );
-        } catch (Exception e) {
-            userServiceBinding = false;
-
-            setCaptureMessage("UserService warm-up failed: "
-                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
+        if (userServiceManager != null) {
+            userServiceManager.ensureConnected();
         }
     }
 
@@ -519,61 +442,31 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
 
         setCaptureMessage("Screenshot: capturing...", true);
 
-        if (screenshotUserService != null) {
+        IScreenshotUserService connectedService = userServiceManager.getService();
+        if (connectedService != null) {
             screenshotPending = false;
             runScreenshot();
-        } else if (!userServiceBinding) {
-            startUserService();
-        }
-    }
-
-    private void startUserService() {
-
-        if (!Shizuku.pingBinder()) {
-            showFailureTimingReport(
-                    "Shizuku became unavailable before service binding."
-            );
-            return;
-        }
-
-        if (Shizuku.checkSelfPermission()
-                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-
-            showFailureTimingReport(
-                    "Shizuku permission was lost before service binding."
-            );
-            return;
-        }
-
-        setCaptureMessage("Screenshot: connecting to Shizuku...", true);
-
-        try {
-            bindStartNanos =
-                    SystemClock.elapsedRealtimeNanos();
-            logDiagnosticEvent(activeCaptureId, "APP_USER_SERVICE_BIND_STARTED",
-                    "Shizuku binder available and permission granted; binding UserService");
-
-            userServiceBinding = true;
-
-            Shizuku.bindUserService(
-                    userServiceArgs,
-                    userServiceConnection
-            );
-
-        } catch (Exception e) {
-            userServiceBinding = false;
-            showFailureTimingReport(
-                    "Service binding failed: "
-                            + e.getClass().getSimpleName()
-                            + ": "
-                            + safeErrorMessage(e)
-            );
+        } else {
+            bindStartNanos = userServiceManager.getLastBindStartedNanos();
+            setCaptureMessage("Screenshot: connecting to Shizuku...", true);
+            userServiceManager.ensureConnected();
+            final String waitingCaptureId = activeCaptureId;
+            mainHandler.postDelayed(() -> {
+                if (screenshotPending
+                        && waitingCaptureId != null
+                        && waitingCaptureId.equals(activeCaptureId)
+                        && userServiceManager.getService() == null) {
+                    showFailureTimingReport(
+                            "Screenshot UserService did not connect within 15 seconds.");
+                }
+            }, 15000L);
         }
     }
 
     private void runScreenshot() {
 
-        if (screenshotUserService == null) {
+        final IScreenshotUserService remote = userServiceManager.getService();
+        if (remote == null) {
             showFailureTimingReport("UserService unavailable before capture.");
             return;
         }
@@ -599,8 +492,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                                 + "; source=Main Activity; destination=" + activeCaptureCategoryPath);
 
                 result =
-                        screenshotUserService
-                                .takeScreenshotRawRgba(
+                        remote.takeScreenshotRawRgba(
                                         activeCaptureCategoryPath,
                                         selectedCompressionLevel,
                                         captureId,
@@ -657,7 +549,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                                     resolveApplicationLabel(packageName);
 
                             String renameResult =
-                                    screenshotUserService.renameScreenshot(
+                                    remote.renameScreenshot(
                                             capturePath,
                                             captureTimestamp,
                                             appLabel,
@@ -1189,47 +1081,15 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         );
     }
 
-    private void disconnectUserService() {
-
-        if (screenshotUserService != null) {
-            screenshotUserService = null;
-        }
-
-        try {
-            Shizuku.unbindUserService(
-                    userServiceArgs,
-                    userServiceConnection,
-                    true
-            );
-        } catch (Exception ignored) {
-        }
-    }
-
     @Override
     protected void onDestroy() {
 
         mainHandler.removeCallbacksAndMessages(null);
 
-        try {
-            Shizuku.unbindUserService(
-                    userServiceArgs,
-                    userServiceConnection,
-                    true
-            );
-        } catch (Exception ignored) {
-        }
-
         Shizuku.removeRequestPermissionResultListener(
                 permissionResultListener
         );
-
-        Shizuku.removeBinderReceivedListener(
-                binderReceivedListener
-        );
-
-        Shizuku.removeBinderDeadListener(
-                binderDeadListener
-        );
+        userServiceManager.removeListener(userServiceListener);
 
         super.onDestroy();
     }
