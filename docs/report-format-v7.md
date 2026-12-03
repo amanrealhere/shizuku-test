@@ -99,21 +99,39 @@ The UI's **Raw report JSON** section and **Copy JSON** action use the original r
 - Unsupported report and pending-capture files are left untouched; the app does not delete them as part of format handling.
 - Android `AtomicFile` backup sidecars are storage-recovery artifacts, not report formats. They remain eligible for the platform helper's normal recovery process.
 
+## Shared UserService connection
+
+The app owns one process-wide `ScreenshotUserServiceManager` and one Shizuku UserService binding:
+
+- `MainActivity` starts the connection attempt as early as possible in `onCreate`, as soon as the app opens.
+- `FloatingOverlayService` and assistant-timer captures use the same manager and the same AIDL binder as the app's screenshot button.
+- The single binding uses the stable `ScreenshotUserService` tag and `screenshot` process suffix. The former separate Activity and floating-overlay UserService tags/processes are no longer used by current code.
+- A screenshot reuses the already-connected binder. It does not bind or unbind for each capture.
+- If Shizuku or the UserService connection is lost, the manager marks the connection unavailable. A new bind is attempted only when Shizuku becomes available again or a capture path needs the service.
+- Destroying or recreating the Activity or overlay component removes only that component's listener; it does not unbind or destroy the shared UserService. The non-daemon UserService lifetime follows the app process.
+- Every actual bind attempt shows a toast, and a successful connection shows a second toast.
+
 ## Diagnostic events
 
 New NDJSON events use:
 
 - `format`: `screenshot-diagnostic-event`
-- `schemaVersion`: `5`
+- `schemaVersion`: `6`
 - `eventId`, `timestampMillis`, `elapsedRealtimeMillis`
 - Optional `captureId`
 - `severity`, `category`, `event`
 - `processId`, `threadName`
+- `appVersionName`, `appVersionCode`, `androidApiLevel`
+- `deviceManufacturer`, `deviceModel`
 - Optional structured `details`
+
+The event classifier assigns explicit categories for service connections, captures, automation (overlay and timer), diagnostics, report storage, recovery, and general system activity. Severity distinguishes errors from warnings and informational events. The recent diagnostic view displays the app/build and Android/device context recorded with each event.
+
+The shared UserService manager records bind requests, successful connections, bind failures, lost or invalidated connections, and Shizuku binder deaths. Connection events include the stable service tag, process suffix, connection generation, and bind duration where available. Capture events continue to include the capture ID and operation-specific timings or structured details.
 
 The wall-clock timestamp identifies when the event occurred. The monotonic elapsed-realtime value is for ordering and elapsed-time context within a boot; it is not a calendar timestamp. ISO timestamp strings, timezone duplicates, process uptime duplicates, heap snapshots, CPU counts, and thread priority are not written into each new event.
 
-Only events with `format: screenshot-diagnostic-event` and `schemaVersion: 5` are included in diagnostic views and exports. Events from other schema versions are ignored. Malformed NDJSON lines are kept separately in the all-logs export's `unparsedLines` array; they are not interpreted as events. Current rotated NDJSON segments are included, while the former `diagnostic-events.previous.ndjson` compatibility file is not read.
+Only events with `format: screenshot-diagnostic-event` and `schemaVersion: 6` are included in diagnostic views and exports. Events from other schema versions, including the previous schema 5, are ignored and are not deleted. Malformed NDJSON lines are kept separately in the all-logs export's `unparsedLines` array; they are not interpreted as events. Current rotated NDJSON segments are included, while the former `diagnostic-events.previous.ndjson` compatibility file is not read.
 
 ## Schema evolution
 
