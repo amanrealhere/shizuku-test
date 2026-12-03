@@ -909,7 +909,7 @@ public final class CaptureReportStore {
                 throw new IOException("Could not rotate diagnostic event history");
             }
         }
-        byte[] data = (object.toString() + "\\n").getBytes(StandardCharsets.UTF_8);
+        byte[] data = (object.toString() + "\n").getBytes(StandardCharsets.UTF_8);
         try (FileOutputStream output = new FileOutputStream(diagnosticEventsFile, true)) {
             output.write(data);
             output.getFD().sync();
@@ -994,7 +994,7 @@ public final class CaptureReportStore {
         StringBuilder output = new StringBuilder();
         output.append("DIAGNOSTIC EVENT HISTORY\n");
         output.append("All rotated segments are retained and included below.\n");
-        output.append("CPUs: ").append(Runtime.getRuntime().availableProcessors()).append('\n');
+
         output.append("========================\n");
         File[] sources = getDiagnosticEventFiles();
         for (File source : sources) {
@@ -1022,6 +1022,10 @@ public final class CaptureReportStore {
                         }
                         JSONObject detailsJson = event.optJSONObject("details");
                         if (detailsJson == null) detailsJson = event.optJSONObject("detailsJson");
+                        if (detailsJson == null && event.has("details") && !event.isNull("details")) {
+                            detailsJson = new JSONObject();
+                            detailsJson.put("message", event.optString("details"));
+                        }
                         if (detailsJson != null) {
                             output.append("  Structured data: ")
                                     .append(detailsJson.toString(2).replace("\n", "\n                    "))
