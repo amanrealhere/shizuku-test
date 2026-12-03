@@ -980,8 +980,6 @@ public final class CaptureReportStore {
         archive.put("format", "screenshot-diagnostics-archive");
         archive.put("schemaVersion", 1);
         archive.put("exportedAtMillis", exportedAt);
-        archive.put("exportedAtIso", formatIsoTimestamp(exportedAt));
-        archive.put("diagnosticEventCount", events.length());
         archive.put("diagnosticEvents", events);
         archive.put("unparsedLines", unparsedLines);
         return archive.toString(2);
@@ -1005,8 +1003,7 @@ public final class CaptureReportStore {
                 while ((line = reader.readLine()) != null) {
                     try {
                         JSONObject event = new JSONObject(line);
-                        output.append('[').append(event.optString("timestampIso",
-                                Long.toString(event.optLong("timestampMillis")))).append("] ")
+                        output.append('[').append(formatIsoTimestamp(event.optLong("timestampMillis"))).append("] ")
                                 .append(event.optString("severity", "INFO")).append(" / ")
                                 .append(event.optString("category", "SYSTEM")).append(" / ")
                                 .append(event.optString("event", "UNKNOWN")).append('\n');
@@ -1070,8 +1067,7 @@ public final class CaptureReportStore {
                         if ("ERROR".equals(eventSeverity)) errorEvents++;
                         else if ("WARNING".equals(eventSeverity)) warningEvents++;
                         else infoEvents++;
-                        block.append('[').append(event.optString("timestampIso",
-                                Long.toString(event.optLong("timestampMillis")))).append("] ")
+                        block.append('[').append(formatIsoTimestamp(event.optLong("timestampMillis"))).append("] ")
                                 .append(event.optString("severity", "INFO")).append(" / ")
                                 .append(event.optString("category", "SYSTEM")).append(" / ")
                                 .append(event.optString("event", "UNKNOWN")).append('\n');
@@ -1086,6 +1082,10 @@ public final class CaptureReportStore {
                         }
                         JSONObject detailsJson = event.optJSONObject("details");
                         if (detailsJson == null) detailsJson = event.optJSONObject("detailsJson");
+                        if (detailsJson == null && event.has("details") && !event.isNull("details")) {
+                            detailsJson = new JSONObject();
+                            detailsJson.put("message", event.optString("details"));
+                        }
                         if (detailsJson != null) {
                             block.append("  Structured data: ").append(detailsJson.toString(2)).append('\n');
                         }
@@ -1151,8 +1151,6 @@ public final class CaptureReportStore {
         archive.put("format", "screenshot-report-archive");
         archive.put("schemaVersion", 1);
         archive.put("exportedAtMillis", exportedAt);
-        archive.put("exportedAtIso", formatIsoTimestamp(exportedAt));
-        archive.put("totalReports", reports.length());
         JSONObject counts = new JSONObject();
         counts.put("successful", successful);
         counts.put("failed", failed);
@@ -1165,9 +1163,9 @@ public final class CaptureReportStore {
     public synchronized String buildAllReportsLog() throws Exception {
         List<JSONObject> reports = listReports();
         StringBuilder output = new StringBuilder();
-        output.append("SCREENSHOT CAPTURE REPORTS\\n");
-        output.append("Total: ").append(reports.size()).append("\\n");
-        output.append("Old-format records are included as their original JSON.\\n\\n");
+        output.append("SCREENSHOT CAPTURE REPORTS\n");
+        output.append("Total: ").append(reports.size()).append("\n");
+        output.append("Old-format records are included as their original JSON.\n\n");
         Collections.reverse(reports);
         for (JSONObject report : reports) {
             output.append("CAPTURE ").append(report.optString("captureId", "unknown")).append('\\n');
@@ -1178,14 +1176,14 @@ public final class CaptureReportStore {
                 continue;
             }
             output.append("Status: ").append(report.optString("status", "UNKNOWN")).append('\\n');
-            output.append("Created: ").append(report.optLong("createdAtMillis")).append(" ms since epoch\\n");
+            output.append("Created: ").append(formatIsoTimestamp(report.optLong("createdAtMillis"))).append('\n');
             output.append("Source: ").append(report.optString("source", "Unknown")).append('\\n');
             JSONObject category = report.optJSONObject("category");
             if (category != null) output.append("Category: ").append(category.optString("name", "Default")).append('\\n');
             JSONObject screenshot = report.optJSONObject("screenshot");
             if (screenshot != null) {
                 output.append("Screenshot: ").append(screenshot.optString("path", "Unavailable")).append('\\n');
-                if (screenshot.has("sizeBytes")) output.append("File size: ").append(screenshot.optLong("sizeBytes")).append(" bytes\\n");
+                if (screenshot.has("sizeBytes")) output.append("File size: ").append(screenshot.optLong("sizeBytes")).append(" bytes\n");
             }
             JSONObject timings = report.optJSONObject("timingsMs");
             if (timings != null) output.append("Timings (ms): ").append(timings.toString()).append('\\n');
