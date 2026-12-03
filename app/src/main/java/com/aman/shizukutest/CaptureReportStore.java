@@ -1234,8 +1234,8 @@ public final class CaptureReportStore {
             if (metrics != null && metrics.length() > 0) {
                 output.append("Metrics: ").append(metrics.toString()).append('\n');
             }
-            output.append("----------------------------------------------\n");
-            output.append(report.optString("reportText", "Report text unavailable.")).append('\n');
+            output.append("Report data: ").append(report.optJSONObject("reportData") == null
+                    ? "{}" : report.optJSONObject("reportData").toString()).append('\n');
             output.append("==============================================\n\n");
         }
         return output.toString();
