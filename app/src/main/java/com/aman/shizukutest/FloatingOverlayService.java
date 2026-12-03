@@ -21,6 +21,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.media.MediaScannerConnection;
 import android.os.Build;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
