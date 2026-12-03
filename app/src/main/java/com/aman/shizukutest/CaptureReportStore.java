@@ -458,6 +458,47 @@ public final class CaptureReportStore {
         return firstUsable;
     }
 
+    private static int extractReportInt(String reportText, String prefix) {
+        long value = extractReportLong(reportText, prefix);
+        return value < 0L || value > Integer.MAX_VALUE ? -1 : (int) value;
+    }
+
+    private static long extractReportLong(String reportText, String prefix) {
+        if (reportText == null) return -1L;
+        for (String line : reportText.split("\\r?\\n")) {
+            if (line.startsWith(prefix)) {
+                Matcher matcher = NUMBER_PATTERN.matcher(line.substring(prefix.length()));
+                if (matcher.find()) {
+                    try { return Long.parseLong(matcher.group()); }
+                    catch (NumberFormatException ignored) { return -1L; }
+                }
+            }
+        }
+        return -1L;
+    }
+
+    private static double extractReportDouble(String reportText, String prefix) {
+        if (reportText == null) return -1.0;
+        for (String line : reportText.split("\\r?\\n")) {
+            if (line.startsWith(prefix)) {
+                Matcher matcher = NUMBER_PATTERN.matcher(line.substring(prefix.length()));
+                if (matcher.find()) {
+                    try { return Double.parseDouble(matcher.group()); }
+                    catch (NumberFormatException ignored) { return -1.0; }
+                }
+            }
+        }
+        return -1.0;
+    }
+
+    private static String extractReportValue(String reportText, String prefix) {
+        if (reportText == null) return null;
+        for (String line : reportText.split("\\r?\\n")) {
+            if (line.startsWith(prefix)) return line.substring(prefix.length()).trim();
+        }
+        return null;
+    }
+
     private static JSONObject extractMetrics(String reportText, int compressionLevel)
             throws Exception {
         JSONObject metrics = new JSONObject();
