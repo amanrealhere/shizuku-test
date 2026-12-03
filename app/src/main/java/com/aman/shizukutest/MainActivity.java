@@ -492,7 +492,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                                 + "; source=Main Activity; destination=" + activeCaptureCategoryPath);
 
                 result =
-                        remote.takeScreenshotRawRgba(
+                        remote.captureScreenshot(
                                         activeCaptureCategoryPath,
                                         selectedCompressionLevel,
                                         captureId,
@@ -516,94 +516,22 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                                 + "; resultLengthChars=" + result.length());
 
                 if (result.startsWith("SUCCESS\n")) {
-                    String capturePath =
-                            reportValue(result, "CAPTURE_PATH");
+                    screenshotPath = reportValue(result, "CAPTURE_PATH");
+                    String finalizationStatus =
+                            reportValue(result, "CAPTURE_FINALIZATION_STATUS");
+                    String xmpStatus =
+                            reportValue(result, "XMP_VERIFICATION_STATUS");
 
-                    String captureTimestamp =
-                            reportValue(result, "CAPTURE_TIMESTAMP");
-
-                    String packageName =
-                            reportValue(result, "PACKAGE_NAME");
-
-                    String activityName =
-                            reportValue(result, "ACTIVITY_NAME");
-
-                    String captureDateTime =
-                            reportValue(result, "CAPTURE_DATETIME");
-
-                    screenshotPath = capturePath;
-
-                    if (capturePath != null
-                            && !capturePath.isEmpty()
-                            && captureTimestamp != null
-                            && !captureTimestamp.isEmpty()
-                            && packageName != null
-                            && !packageName.isEmpty()
-                            && activityName != null
-                            && !activityName.isEmpty()
-                            && captureDateTime != null
-                            && !captureDateTime.isEmpty()) {
-
-                        try {
-                            String appLabel =
-                                    resolveApplicationLabel(packageName);
-
-                            String renameResult =
-                                    remote.renameScreenshot(
-                                            capturePath,
-                                            captureTimestamp,
-                                            appLabel,
-                                            packageName,
-                                            activityName,
-                                            captureDateTime
-                                    );
-
-                            if (renameResult != null
-                                    && renameResult.startsWith("RENAME_SUCCESS\n")) {
-
-                                String renamedPath =
-                                        reportValue(renameResult, "FINAL_PATH");
-
-                                if (renamedPath != null
-                                        && !renamedPath.isEmpty()) {
-                                    screenshotPath = renamedPath;
-                                } else {
-                                    screenshotPath = null;
-                                    result += "\nFilename warning: "
-                                            + "rename reported success, but returned no final path. "
-                                            + "The final path cannot be verified.";
-                                }
-
-                                result += "\n" + renameResult;
-                                logDiagnosticEvent(captureId, "APP_SCREENSHOT_RENAME_SUCCEEDED",
-                                        "finalPath=" + screenshotPath + "; finalBytes=" + reportValue(renameResult, "FINAL_FILE_SIZE_BYTES"));
-
-                            } else {
-                                logDiagnosticEvent(captureId, "APP_SCREENSHOT_RENAME_FAILED",
-                                        renameResult == null ? "renameScreenshot returned null" : renameResult);
-                                result += "\nFilename warning: "
-                                        + (renameResult == null
-                                        ? "rename returned null"
-                                        : renameResult);
-                            }
-
-                        } catch (Exception renameException) {
-                            screenshotPath = null;
-                            logDiagnosticEvent(captureId, "APP_SCREENSHOT_RENAME_EXCEPTION",
-                                    android.util.Log.getStackTraceString(renameException));
-                            result += "\nFilename warning: "
-                                    + "rename outcome is uncertain; final path cannot be verified. "
-                                    + renameException.getClass().getSimpleName()
-                                    + ": "
-                                    + safeErrorMessage(renameException);
-                        }
-
+                    if (screenshotPath != null && !screenshotPath.isEmpty()) {
+                        logDiagnosticEvent(captureId, "APP_CAPTURE_PIPELINE_COMPLETED",
+                                "finalPath=" + screenshotPath
+                                        + "; finalizationStatus=" + finalizationStatus
+                                        + "; xmpStatus=" + xmpStatus);
                     } else {
-                        logDiagnosticEvent(captureId, "APP_CAPTURE_METADATA_INCOMPLETE",
-                                "Capture succeeded but path/timestamp/foreground metadata was incomplete; "
-                                        + "capturePath=" + capturePath + "; timestamp=" + captureTimestamp
-                                        + "; package=" + packageName + "; activity=" + activityName);
-                        result += "\nFilename warning: capture details were missing.";
+                        screenshotPath = null;
+                        logDiagnosticEvent(captureId, "APP_CAPTURE_FINAL_PATH_MISSING",
+                                "The UserService reported capture success without a final path.");
+                        result += "\nFinalization warning: the final screenshot path was not returned.";
                     }
                 }
 
@@ -1028,30 +956,6 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         Toast.makeText(this, operation + " failed: "
                 + e.getClass().getSimpleName() + ": " + safeErrorMessage(e),
                 Toast.LENGTH_LONG).show();
-    }
-
-    private String resolveApplicationLabel(String packageName) {
-        if (packageName == null || packageName.trim().isEmpty()) {
-            return "unknown";
-        }
-
-        try {
-            PackageManager packageManager = getPackageManager();
-
-            android.content.pm.ApplicationInfo applicationInfo =
-                    packageManager.getApplicationInfo(packageName, 0);
-
-            CharSequence label =
-                    packageManager.getApplicationLabel(applicationInfo);
-
-            if (label != null && !label.toString().trim().isEmpty()) {
-                return label.toString();
-            }
-        } catch (Exception ignored) {
-            // Fall back to the stable package ID if lookup fails.
-        }
-
-        return packageName;
     }
 
     private static String reportValue(String report, String key) {
