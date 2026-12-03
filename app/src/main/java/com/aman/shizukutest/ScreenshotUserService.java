@@ -459,7 +459,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             String finalPath = rawPath;
             String finalizationStatus = "WARNING";
             if (finalizationResult != null
-                    && finalizationResult.startsWith("RENAME_SUCCESS\\n")) {
+                    && finalizationResult.startsWith("RENAME_SUCCESS\n")) {
                 String reportedFinalPath = reportValue(finalizationResult, "FINAL_PATH");
                 if (reportedFinalPath != null && !reportedFinalPath.isEmpty()) {
                     finalPath = reportedFinalPath;
@@ -544,6 +544,15 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         }
     }
 
+    private static String reportValue(String report, String key) {
+        if (report == null || key == null) return null;
+        String prefix = key + "=";
+        for (String line : report.split("\\n")) {
+            if (line.startsWith(prefix)) return line.substring(prefix.length()).trim();
+        }
+        return null;
+    }
+
     private synchronized String finalizeScreenshotFile(
             File source,
             String captureTimestamp,
@@ -552,7 +561,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             String captureDateTime) throws RemoteException {
 
         try {
-            if (path == null || path.isEmpty()
+            if (source == null || !source.isFile()
                     || captureTimestamp == null
                     || !captureTimestamp.matches("[0-9]{8}_[0-9]{6}_[0-9]{3}")) {
                 return "RENAME_FAILED\nReason: Invalid path or timestamp";
