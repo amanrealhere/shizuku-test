@@ -102,6 +102,7 @@ public final class ScreenshotUserServiceManager {
             new Shizuku.UserServiceArgs(new ComponentName(
                     "com.aman.shizukutest", ScreenshotUserService.class.getName()))
                     .daemon(false)
+                    .version(2)
                     .processNameSuffix("screenshot")
                     .tag("ScreenshotUserService");
 
@@ -216,7 +217,7 @@ public final class ScreenshotUserServiceManager {
                             ? packageName : label.toString();
                 } catch (PackageManager.NameNotFoundException | SecurityException e) {
                     Log.w(TAG, "Could not resolve foreground app label for " + packageName, e);
-                    return packageName;
+                    return null;
                 }
             }
         };
@@ -413,7 +414,7 @@ public final class ScreenshotUserServiceManager {
         publishState("CONNECTING", "Connecting to Shizuku screenshot service…", "",
                 true, true, false, true);
         queueDiagnosticEvent("USER_SERVICE_BIND_REQUESTED",
-                "serviceTag=ScreenshotUserService; processSuffix=screenshot"
+                "serviceTag=ScreenshotUserService; processSuffix=screenshot; userServiceVersion=2"
                         + "; attemptStartedAtMillis=" + lastBindStartedAtMillis
                         + "; attemptStartedElapsedRealtimeNanos=" + lastBindStartedNanos);
         Toast.makeText(appContext, "Connecting to screenshot service…",

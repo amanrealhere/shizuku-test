@@ -543,7 +543,8 @@ public synchronized String capture(
             appendDiagnosticEventQuietly(captureId, "CAPTURE_APP_LABEL_LOOKUP_SKIPPED",
                     "packageName=" + packageName + "; appBridgeAvailable=" + (appBridge != null));
         }
-        return packageName == null || packageName.isEmpty() ? "UnknownApp" : packageName;
+        return packageName == null || packageName.isEmpty()
+                || "Unavailable".equals(packageName) ? "UnknownApp" : packageName;
     }
 
 

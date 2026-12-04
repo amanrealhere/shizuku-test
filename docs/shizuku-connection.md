@@ -25,9 +25,12 @@ The manager creates one stable Shizuku.UserServiceArgs:
 - component: com.aman.shizukutest/.ScreenshotUserService;
 - tag: ScreenshotUserService;
 - process suffix: screenshot;
+- UserService version: 2;
 - daemon(false).
 
-The important setting is daemon(false). In Shizuku's UserService API, a non-daemon UserService is tied to the client app process. When the client process dies, Shizuku can stop the UserService as well. The app intentionally uses this mode because the connection should live with the app process rather than outlive it as an independent daemon.
+The explicit UserService version is separate from the Android app's versionCode/versionName. It is used by Shizuku to distinguish UserService implementations. Increment it when a service implementation change must force Shizuku to recreate the remote process; the Android app version remains 5.
+
+The important lifetime setting is daemon(false). In Shizuku's UserService API, a non-daemon UserService is tied to the client app process. When the client process dies, Shizuku can stop the UserService as well. The app intentionally uses this mode because the connection should live with the app process rather than outlive it as an independent daemon.
 
 The manager does not persist a Binder object to disk. Binder references are live, process-local objects; they cannot be meaningfully restored after process death. When the app process starts again, the manager creates/binds a new connection.
 
@@ -64,7 +67,7 @@ Official references:
 ScreenshotUserServiceManager is the only class that calls Shizuku's UserService bind/unbind APIs during normal operation.
 
 The manager:
-1. creates the stable UserService arguments and one ServiceConnection;
+1. creates the stable UserService arguments (including tag, process suffix, and UserService version) and one ServiceConnection;
 2. subscribes to Shizuku binder-received and binder-dead callbacks;
 3. checks that Shizuku is running and app authorization is granted;
 4. starts one binding attempt at a time;
