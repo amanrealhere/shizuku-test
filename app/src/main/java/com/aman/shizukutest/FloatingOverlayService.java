@@ -1061,11 +1061,17 @@ public class FloatingOverlayService extends Service {
                 }
 
             } catch (Exception e) {
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
                 Log.e(TAG,
                         "Could not persist pre-capture failure report", e);
-                mainHandler.post(() -> Toast.makeText(this,
-                        "Could not save the failure report: " + safeErrorMessage(e),
-                        Toast.LENGTH_LONG).show());
+                mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(this,
+                            "Attempted report storage with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
+                    Toast.makeText(this,
+                            "Could not save the failure report: " + safeErrorMessage(e),
+                            Toast.LENGTH_LONG).show();
+                });
             }
         });
     }
@@ -1246,12 +1252,18 @@ public class FloatingOverlayService extends Service {
                             + "; result=" + saveResult);
 
         } catch (Exception e) {
+            boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
             recordCaptureEvent(remote, captureId, "OVERLAY_REPORT_PERSISTENCE_FAILED",
                     Log.getStackTraceString(e));
             Log.e(TAG, "Could not save floating capture report", e);
-            mainHandler.post(() -> Toast.makeText(this,
-                    "Could not save the floating capture report: " + safeErrorMessage(e),
-                    Toast.LENGTH_LONG).show());
+            mainHandler.post(() -> {
+                if (fallbackUsed) Toast.makeText(this,
+                        "Attempted report storage with all-files access after Shizuku failed.",
+                        Toast.LENGTH_LONG).show();
+                Toast.makeText(this,
+                        "Could not save the floating capture report: " + safeErrorMessage(e),
+                        Toast.LENGTH_LONG).show();
+            });
         }
 
         sendBroadcast(new Intent(ACTION_REPORT_UPDATED)
