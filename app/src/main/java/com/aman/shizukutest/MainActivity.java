@@ -300,6 +300,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 == android.content.pm.PackageManager.PERMISSION_GRANTED) {
 
             updateStatus();
+            userServiceManager.refreshAvailability();
 
             return;
         }
