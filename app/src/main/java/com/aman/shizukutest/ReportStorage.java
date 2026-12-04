@@ -88,7 +88,11 @@ public final class ReportStorage {
         fallback.put("requestedEvent", event == null ? "UNKNOWN_EVENT" : event);
         fallback.put("storageBackend", "APP_MANAGE_EXTERNAL_STORAGE");
         fallback.put("shizukuFailure", shizukuFailure);
-        store.appendEvent(captureId, "APP_STORAGE_FALLBACK_USED", fallback.toString());
+        try {
+            store.appendEvent(captureId, "APP_STORAGE_FALLBACK_USED", fallback.toString());
+        } catch (Exception ignored) {
+            // Still attempt the requested event; its details also identify the fallback backend.
+        }
 
         JSONObject enriched = new JSONObject();
         enriched.put("storageBackend", "APP_MANAGE_EXTERNAL_STORAGE");
@@ -125,9 +129,13 @@ public final class ReportStorage {
         }
         CaptureReportStore store = directStore();
         LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
-        appendFallbackMarker(store, "listDiagnosticEventsJson", shizukuFailure);
-        store.appendEvent(null, "APP_DIAGNOSTIC_READ_FALLBACK",
-                "storageBackend=APP_MANAGE_EXTERNAL_STORAGE; shizukuFailure=" + shizukuFailure);
+        try {
+            appendFallbackMarker(store, "listDiagnosticEventsJson", shizukuFailure);
+            store.appendEvent(null, "APP_DIAGNOSTIC_READ_FALLBACK",
+                    "storageBackend=APP_MANAGE_EXTERNAL_STORAGE; shizukuFailure=" + shizukuFailure);
+        } catch (Exception ignored) {
+            // Reading remains useful even if the fallback marker cannot be appended.
+        }
         return store.buildRecentDiagnosticEventsJson(150);
     }
 
@@ -166,9 +174,13 @@ public final class ReportStorage {
         }
         CaptureReportStore store = directStore();
         LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
-        appendFallbackMarker(store, "readDiagnosticEventsRaw", shizukuFailure);
-        store.appendEvent(null, "APP_DIAGNOSTIC_RAW_READ_FALLBACK",
-                "storageBackend=APP_MANAGE_EXTERNAL_STORAGE; shizukuFailure=" + shizukuFailure);
+        try {
+            appendFallbackMarker(store, "readDiagnosticEventsRaw", shizukuFailure);
+            store.appendEvent(null, "APP_DIAGNOSTIC_RAW_READ_FALLBACK",
+                    "storageBackend=APP_MANAGE_EXTERNAL_STORAGE; shizukuFailure=" + shizukuFailure);
+        } catch (Exception ignored) {
+            // The raw read can still succeed when the file is readable but not writable.
+        }
         return store.readDiagnosticEventsRaw();
     }
 
