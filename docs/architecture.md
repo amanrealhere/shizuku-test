@@ -24,6 +24,7 @@ All three call the same remote AIDL method, IScreenshotUserService.captureScreen
 | ScreenshotNativeBridge | JNI declarations and native-library loading | Android UI or Shizuku connection lifecycle |
 | screenshot_native_bridge.cpp | libpng encoding and Exiv2 XMP writing/verification | User interaction |
 | CaptureReportStore | Durable report and diagnostic-event persistence | UI formatting |
+| CaptureCategoryStore | App-private save-location/category preferences and path validation | Screenshot-file writing or report persistence |
 | DiagnosticEventReader.kt | Converts stored diagnostic event JSON into readable UI models | Modifying the stored event file |
 
 ## Process boundaries
@@ -77,7 +78,7 @@ The Activity does not unbind the service when it is destroyed. The overlay does 
 
 The configured daemon(false) ties the UserService lifetime to the client app process. The overlay's foreground service runs in the app process and is configured with android:stopWithTask="false", so removing the Activity task from Recents does not itself request that the overlay service stop. This improves continuity but is not a guarantee that Android will never kill the process.
 
-See [Shizuku connection and process lifetime](shizuku-connection.md) for the detailed lifecycle and limitations.
+See [Shizuku connection and process lifetime](shizuku-connection.md) for the detailed lifecycle and limitations. See [Save locations and filesystem layout](save-locations-and-storage-layout.md) for the distinction between category screenshot folders and the fixed report/diagnostic root.
 
 ## One capture owner
 
@@ -111,4 +112,4 @@ The in-app capture button is enabled only when the manager reports CONNECTED. Th
 - Diagnostic event format: screenshot-diagnostic-event, schema version 6, one JSON object per line.
 - The diagnostics UI receives a separate JSON response envelope and interprets it with DiagnosticEventReader. Each event retains its original raw line for inspection, and separate AIDL methods read the exact active NDJSON file size and transfer its bytes in bounded chunks. The stored NDJSON records are not reformatted or rewritten for display.
 - The active diagnostic NDJSON file has no size cap or automatic rotation. Successful appends remain in the active file.
-- See [report-format-v7.md](report-format-v7.md) and [diagnostics.md](diagnostics.md).
+- See [report-format-v7.md](report-format-v7.md), [report-lifecycle-and-recovery.md](report-lifecycle-and-recovery.md), and [diagnostics.md](diagnostics.md).
