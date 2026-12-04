@@ -977,11 +977,12 @@ public class FloatingOverlayService extends Service {
         final String captureSource = activeCaptureSource;
         final int timerDuration = activeTimerDurationSeconds;
         final long timerStartedAt = activeTimerStartedElapsedRealtime;
-        final String categoryId = activeCaptureCategoryId;
-        final String categoryName = activeCaptureCategoryName;
-        final String categoryPath = activeCaptureCategoryPath;
+        final String categoryIdSnapshot = activeCaptureCategoryId;
+        final String categoryNameSnapshot = activeCaptureCategoryName;
+        final String categoryPathSnapshot = activeCaptureCategoryPath;
         captureExecutor.execute(() -> performCapture(remote, captureSource,
-                timerDuration, timerStartedAt, categoryId, categoryName, categoryPath));
+                timerDuration, timerStartedAt, categoryIdSnapshot,
+                categoryNameSnapshot, categoryPathSnapshot));
     }
 
     private void persistPreCaptureFailure(

@@ -148,7 +148,7 @@ public final class ScreenshotUserServiceManager {
             Log.i(TAG, "UserService connected; generation=" + generation
                     + "; component=" + name);
             flushPendingDiagnostics(connected);
-            recordConnectionEvent(connected, "USER_SERVICE_BIND_SUCCEEDED",
+            recordConnectionEvent(connected, null, "USER_SERVICE_BIND_SUCCEEDED",
                     "serviceTag=ScreenshotUserService; processSuffix=screenshot"
                             + "; connectionGeneration=" + generation
                             + "; bindDurationMs=" + getLastBindDurationMillis());

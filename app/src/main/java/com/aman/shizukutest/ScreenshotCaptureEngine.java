@@ -549,6 +549,32 @@ public synchronized String capture(
     }
 
 
+    private static String sanitizeFileComponent(String value) {
+        if (value == null) return "";
+
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == '/' || c == '\\\\'
+                    || c == ':' || c == '*'
+                    || c == '?' || c == '"'
+                    || c == '<' || c == '>'
+                    || c == '|'
+                    || Character.isISOControl(c)) {
+                result.append('-');
+            } else {
+                result.append(c);
+            }
+        }
+
+        String safe = result.toString().trim();
+        while (!safe.isEmpty()
+                && (safe.endsWith(".") || safe.endsWith(" "))) {
+            safe = safe.substring(0, safe.length() - 1);
+        }
+        return safe;
+    }
+
     private static String reportValue(String report, String key) {
         if (report == null || key == null) return null;
         String prefix = key + "=";
