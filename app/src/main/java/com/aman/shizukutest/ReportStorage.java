@@ -40,6 +40,88 @@ public final class ReportStorage {
         return new CaptureReportStore(new File(ROOT));
     }
 
+    /**
+     * Persist a diagnostic event through Shizuku first, then through the
+     * app's MANAGE_EXTERNAL_STORAGE access. No SAF or MediaStore path exists.
+     *
+     * A fallback result is explicit so the caller can notify the user.
+     */
+    public static synchronized String recordDiagnosticEvent(
+            IScreenshotUserService remote,
+            String captureId,
+            String event,
+            String details) throws Exception {
+        String shizukuFailure;
+        if (remote != null) {
+            try {
+                String result = remote.recordDiagnosticEvent(captureId, event, details);
+                if (result != null && result.startsWith("EVENT_LOG_SUCCESS")) return result;
+                shizukuFailure = result == null ? "Shizuku returned null" : result;
+            } catch (Exception e) {
+                shizukuFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
+            }
+        } else {
+            shizukuFailure = "Shizuku UserService unavailable";
+        }
+
+        CaptureReportStore store = directStore();
+        JSONObject fallback = new JSONObject();
+        fallback.put("operation", "recordDiagnosticEvent");
+        fallback.put("requestedEvent", event == null ? "UNKNOWN_EVENT" : event);
+        fallback.put("storageBackend", "APP_MANAGE_EXTERNAL_STORAGE");
+        fallback.put("shizukuFailure", shizukuFailure);
+        store.appendEvent(captureId, "APP_STORAGE_FALLBACK_USED", fallback.toString());
+
+        JSONObject enriched = new JSONObject();
+        enriched.put("storageBackend", "APP_MANAGE_EXTERNAL_STORAGE");
+        enriched.put("shizukuFailure", shizukuFailure);
+        enriched.put("originalDetails", details == null ? "" : details);
+        store.appendEvent(captureId, event, enriched.toString());
+        return "EVENT_LOG_SUCCESS_FALLBACK\\n" + shizukuFailure;
+    }
+
+    /** Read parsed event data from Shizuku, with an all-files-access fallback. */
+    public static synchronized String listDiagnosticEventsJson(
+            IScreenshotUserService remote) throws Exception {
+        String shizukuFailure;
+        if (remote != null) {
+            try {
+                String result = remote.listDiagnosticEventsJson();
+                if (result != null && result.trim().startsWith("{")) return result;
+                shizukuFailure = result == null ? "Shizuku returned null" : result;
+            } catch (Exception e) {
+                shizukuFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
+            }
+        } else {
+            shizukuFailure = "Shizuku UserService unavailable";
+        }
+        CaptureReportStore store = directStore();
+        store.appendEvent(null, "APP_DIAGNOSTIC_READ_FALLBACK",
+                "storageBackend=APP_MANAGE_EXTERNAL_STORAGE; shizukuFailure=" + shizukuFailure);
+        return store.buildRecentDiagnosticEventsJson(150);
+    }
+
+    /** Return the exact active NDJSON file contents, without JSON reformatting. */
+    public static synchronized String readDiagnosticEventsRaw(
+            IScreenshotUserService remote) throws Exception {
+        String shizukuFailure;
+        if (remote != null) {
+            try {
+                String result = remote.readDiagnosticEventsRaw();
+                if (result != null && !result.startsWith("DIAGNOSTIC_RAW_READ_FAILED")) return result;
+                shizukuFailure = result == null ? "Shizuku returned null" : result;
+            } catch (Exception e) {
+                shizukuFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
+            }
+        } else {
+            shizukuFailure = "Shizuku UserService unavailable";
+        }
+        CaptureReportStore store = directStore();
+        store.appendEvent(null, "APP_DIAGNOSTIC_RAW_READ_FALLBACK",
+                "storageBackend=APP_MANAGE_EXTERNAL_STORAGE; shizukuFailure=" + shizukuFailure);
+        return store.readDiagnosticEventsRaw();
+    }
+
     public static synchronized String saveReport(
             IScreenshotUserService remote,
             String captureId,
