@@ -14,10 +14,12 @@ import java.util.UUID;
 
 public final class ReportStorage {
 
-    private static volatile boolean lastOperationUsedDirectFallback;
+    // Per-thread because different background operations can read/write at once.
+    private static final ThreadLocal<Boolean> LAST_OPERATION_USED_DIRECT_FALLBACK =
+            ThreadLocal.withInitial(() -> false);
 
     public static boolean wasLastOperationDirectFallback() {
-        return lastOperationUsedDirectFallback;
+        return LAST_OPERATION_USED_DIRECT_FALLBACK.get();
     }
 
     private static void appendFallbackMarker(
@@ -68,7 +70,7 @@ public final class ReportStorage {
         if (remote != null) {
             try {
                 String result = remote.recordDiagnosticEvent(captureId, event, details);
-                if (result != null && result.startsWith("EVENT_LOG_SUCCESS")) { lastOperationUsedDirectFallback = false; return result; }
+                if (result != null && result.startsWith("EVENT_LOG_SUCCESS")) { LAST_OPERATION_USED_DIRECT_FALLBACK.set(false); return result; }
                 shizukuFailure = result == null ? "Shizuku returned null" : result;
             } catch (Exception e) {
                 shizukuFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
@@ -78,7 +80,7 @@ public final class ReportStorage {
         }
 
         CaptureReportStore store = directStore();
-        lastOperationUsedDirectFallback = true;
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
         JSONObject fallback = new JSONObject();
         fallback.put("operation", "recordDiagnosticEvent");
         fallback.put("requestedEvent", event == null ? "UNKNOWN_EVENT" : event);
@@ -101,8 +103,18 @@ public final class ReportStorage {
         if (remote != null) {
             try {
                 String result = remote.listDiagnosticEventsJson();
-                if (result != null && result.trim().startsWith("{")) { lastOperationUsedDirectFallback = false; return result; }
-                shizukuFailure = result == null ? "Shizuku returned null" : result;
+                if (result != null && result.trim().startsWith("{")) {
+                    JSONObject envelope = new JSONObject(result);
+                    if ("screenshot-diagnostic-events".equals(envelope.optString("format"))
+                            && envelope.optString("error").isEmpty()) {
+                        LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
+                        return result;
+                    }
+                    shizukuFailure = envelope.optString("error",
+                            "Shizuku returned an invalid diagnostic response");
+                } else {
+                    shizukuFailure = result == null ? "Shizuku returned null" : result;
+                }
             } catch (Exception e) {
                 shizukuFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
             }
@@ -110,7 +122,7 @@ public final class ReportStorage {
             shizukuFailure = "Shizuku UserService unavailable";
         }
         CaptureReportStore store = directStore();
-        lastOperationUsedDirectFallback = true;
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
         appendFallbackMarker(store, "listDiagnosticEventsJson", shizukuFailure);
         store.appendEvent(null, "APP_DIAGNOSTIC_READ_FALLBACK",
                 "storageBackend=APP_MANAGE_EXTERNAL_STORAGE; shizukuFailure=" + shizukuFailure);
@@ -124,7 +136,7 @@ public final class ReportStorage {
         if (remote != null) {
             try {
                 String result = remote.readDiagnosticEventsRaw();
-                if (result != null && !result.startsWith("DIAGNOSTIC_RAW_READ_FAILED")) { lastOperationUsedDirectFallback = false; return result; }
+                if (result != null && !result.startsWith("DIAGNOSTIC_RAW_READ_FAILED")) { LAST_OPERATION_USED_DIRECT_FALLBACK.set(false); return result; }
                 shizukuFailure = result == null ? "Shizuku returned null" : result;
             } catch (Exception e) {
                 shizukuFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
@@ -133,7 +145,7 @@ public final class ReportStorage {
             shizukuFailure = "Shizuku UserService unavailable";
         }
         CaptureReportStore store = directStore();
-        lastOperationUsedDirectFallback = true;
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
         appendFallbackMarker(store, "readDiagnosticEventsRaw", shizukuFailure);
         store.appendEvent(null, "APP_DIAGNOSTIC_RAW_READ_FALLBACK",
                 "storageBackend=APP_MANAGE_EXTERNAL_STORAGE; shizukuFailure=" + shizukuFailure);
@@ -200,7 +212,7 @@ public final class ReportStorage {
         }
 
         CaptureReportStore store = directStore();
-        lastOperationUsedDirectFallback = true;
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
 
         try { appendFallbackMarker(store, "saveCaptureReport", shizukuFailure); }
         catch (Exception ignored) { /* Preserve the report write attempt. */ }
@@ -278,7 +290,7 @@ public final class ReportStorage {
         }
 
         CaptureReportStore store = directStore();
-        lastOperationUsedDirectFallback = true;
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
 
         try {
             appendFallbackMarker(store, "listCaptureReports", shizukuFailure);
@@ -314,7 +326,7 @@ public final class ReportStorage {
         }
 
         CaptureReportStore store = directStore();
-        lastOperationUsedDirectFallback = true;
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
         try {
             appendFallbackMarker(store, "listDiagnosticEvents", remoteFailure);
             store.appendEvent(null, "DIAGNOSTIC_LIST_STORAGE_FALLBACK", remoteFailure);
@@ -356,7 +368,7 @@ public final class ReportStorage {
         }
 
         CaptureReportStore store = directStore();
-        lastOperationUsedDirectFallback = true;
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
 
         try {
             appendFallbackMarker(store, allLogs ? "exportAllLogs" : "exportAllReports", shizukuFailure);
