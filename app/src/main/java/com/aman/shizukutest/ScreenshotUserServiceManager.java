@@ -543,9 +543,7 @@ public final class ScreenshotUserServiceManager {
     private void queueDiagnosticEvent(String event, String details) {
         IScreenshotUserService current = getService();
         if (current == null) {
-            synchronized (pendingDiagnostics) {
-                pendingDiagnostics.add(new PendingDiagnostic(event, details));
-            }
+            recordConnectionEvent(null, null, event, details);
             return;
         }
         recordConnectionEvent(current, null, event, details);
@@ -554,10 +552,7 @@ public final class ScreenshotUserServiceManager {
     private void queueDiagnosticEvent(String captureId, String event, String details) {
         IScreenshotUserService current = getService();
         if (current == null) {
-            synchronized (pendingDiagnostics) {
-                pendingDiagnostics.add(new PendingDiagnostic(event,
-                        (captureId == null ? "" : "captureId=" + captureId + "; ") + details));
-            }
+            recordConnectionEvent(null, captureId, event, details);
             return;
         }
         recordConnectionEvent(current, captureId, event, details);
