@@ -830,6 +830,9 @@ public final class CaptureReportStore {
      */
     public synchronized String readDiagnosticEventsRaw() throws IOException {
         if (!diagnosticEventsFile.isFile()) return "";
+        if (diagnosticEventsFile.length() > Integer.MAX_VALUE) {
+            throw new IOException("Diagnostic file is too large for a single in-memory text view");
+        }
         StringBuilder raw = new StringBuilder();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                 new FileInputStream(diagnosticEventsFile), StandardCharsets.UTF_8))) {
