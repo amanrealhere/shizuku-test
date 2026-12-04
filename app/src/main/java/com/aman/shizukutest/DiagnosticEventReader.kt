@@ -83,7 +83,7 @@ object DiagnosticEventReader {
                         title = summary.first,
                         description = summary.second,
                         details = details,
-                        rawJson = item.toString(2)
+                        rawJson = item.optString("__rawLine").ifBlank { item.toString() }
                     )
                 )
             }
