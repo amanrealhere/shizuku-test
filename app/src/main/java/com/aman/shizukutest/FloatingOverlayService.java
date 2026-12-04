@@ -1106,6 +1106,11 @@ public class FloatingOverlayService extends Service {
         } catch (Exception e) {
             boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
             Log.w(TAG, "Diagnostic event persistence failed: " + event, e);
+            if (userServiceManager != null) {
+                userServiceManager.recordDiagnosticEvent(captureId, event,
+                        (details == null ? "" : details + "; ")
+                                + "overlayDiagnosticWriteFailure=" + safeErrorMessage(e));
+            }
             mainHandler.post(() -> {
                 if (fallbackUsed) Toast.makeText(this,
                         "Attempted overlay diagnostics with all-files access after Shizuku failed.",
