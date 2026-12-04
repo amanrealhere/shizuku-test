@@ -109,6 +109,8 @@ The home screen receives state updates through the manager listener. It does not
 - Overlay: the overlay itself stays visible and usable. It is not greyed out because it may gain non-screenshot functions later.
 - Overlay screenshot request: if no live UserService Binder exists, the request fails immediately. The app shows a toast, updates the foreground notification, saves a failed capture report when storage permits, queues a diagnostic event, and asks the manager to reconnect in the background. It does not leave the user's capture request waiting for a future connection.
 
+The failed report may be saved by ReportStorage in the ordinary app process if All files access is granted. This is a report-only fallback: it does not capture, receive, or write a screenshot. Normal screenshot creation—including raw-frame handling, PNG encoding, XMP metadata, and final file writing—takes place inside ScreenshotCaptureEngine in the Shizuku UserService. All files access cannot substitute for the Shizuku connection.
+
 ## Package-label callback
 
 The Shizuku UserService is not the normal app process and does not have the app's regular PackageManager context. The manager therefore exposes an app-side IScreenshotAppBridge Binder callback.
