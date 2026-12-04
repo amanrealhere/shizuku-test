@@ -162,3 +162,8 @@ The main tree has no app/src/test or app/src/androidTest test suite. The manual 
 ## Change scope
 
 This is a documentation-only audit. It does not change application behavior, permissions, Gradle versions, native dependencies, the build workflow, or the test signing inputs.
+
+
+## Resulting documentation inventory
+
+After the handbook additions and index updates on main, docs/ contains 27 Markdown files. The repository tree contains 85 entries: 64 tracked files and 21 directories. The documentation inventory was measured from the main tree after the additions; the 19-file / 154,721-byte figures above describe the source baseline before the eight new guides were added.
