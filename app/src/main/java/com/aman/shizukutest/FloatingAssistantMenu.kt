@@ -380,7 +380,6 @@ private fun AssistantMenuContent(
     }
 }
 
-@Composable
 private val AssistantOverlayColors = darkColorScheme(
     primary = Color(0xFFB9D5F5),
     onPrimary = Color(0xFF102033),
