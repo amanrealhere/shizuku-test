@@ -26,6 +26,8 @@ data class MainScreenState(
     val diagnosticsRawJson: String = "",
     val diagnosticsError: String = "",
     val diagnosticsLoading: Boolean = false,
+    val diagnosticsRawFile: String = "",
+    val diagnosticsRawFileLoading: Boolean = false,
     val folderPickerResult: String? = null,
     val notice: String = ""
 )
@@ -83,6 +85,10 @@ class MainScreenStateHolder {
         )
     }
 
+    fun setRawDiagnosticFile(raw: String, loading: Boolean = false) {
+        state = state.copy(diagnosticsRawFile = raw, diagnosticsRawFileLoading = loading)
+    }
+
     fun setFolderPickerResult(path: String?) {
         state = state.copy(folderPickerResult = path)
     }
@@ -110,6 +116,7 @@ interface MainScreenActions {
     fun onBrowseFolder()
     fun onRefreshReports()
     fun onRefreshDiagnostics()
+    fun onLoadRawDiagnostics()
     fun onCopyText(label: String, text: String)
     fun onExportReports()
     fun onExportLogs()
