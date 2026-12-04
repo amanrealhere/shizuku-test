@@ -590,6 +590,7 @@ public final class ScreenshotUserServiceManager {
                             Toast.LENGTH_LONG).show());
                 }
             } catch (Exception e) {
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
                 Log.w(TAG, "Could not persist " + event, e);
                 // Keep the event in memory so a later UserService connection can
                 // still persist it. It cannot be written to disk without either
@@ -599,9 +600,14 @@ public final class ScreenshotUserServiceManager {
                             (captureId == null ? "" : "captureId=" + captureId + "; ")
                                     + details));
                 }
-                mainHandler.post(() -> Toast.makeText(appContext,
-                        "Diagnostic could not be saved: Shizuku and all-files access are unavailable.",
-                        Toast.LENGTH_LONG).show());
+                mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(appContext,
+                            "Attempted diagnostic storage with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
+                    Toast.makeText(appContext,
+                            "Diagnostic could not be saved: Shizuku and all-files access are unavailable.",
+                            Toast.LENGTH_LONG).show();
+                });
             }
         });
     }
