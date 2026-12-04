@@ -391,8 +391,10 @@ public class FloatingOverlayService extends Service {
                         ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                         : WindowManager.LayoutParams.TYPE_PHONE;
 
-        // Match the original working split-touch setup from commit 52496e0:
-        // keep the overlay non-focusable while allowing a second pointer to reach it.
+        // Match the original split-touch setup from commit 52496e0.
+        // FLAG_NOT_FOCUSABLE also implies FLAG_NOT_TOUCH_MODAL; SPLIT_TOUCH lets
+        // Android assign a second pointer to this overlay as a separate window.
+        // The app under the first finger must itself support split touch.
         final int overlayWindowFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_SPLIT_TOUCH;
 
