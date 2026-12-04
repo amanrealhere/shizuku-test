@@ -387,7 +387,6 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
     }
 
     private void showFailureTimingReport(String failure) {
-        screenshotPending = false;
         String report = buildFailureTimingReport(failure);
         logDiagnosticEvent(activeCaptureId, "APP_CAPTURE_FAILED",
                 failure == null ? "Unknown capture failure" : failure);

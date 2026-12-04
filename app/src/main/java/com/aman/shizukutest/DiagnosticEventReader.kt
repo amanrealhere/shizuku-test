@@ -103,6 +103,7 @@ object DiagnosticEventReader {
             "USER_SERVICE_BIND_REQUESTED" -> "Connecting to screenshot service"
             "USER_SERVICE_BIND_SUCCEEDED" -> "Screenshot service connected"
             "USER_SERVICE_BIND_FAILED" -> "Screenshot service connection failed"
+            "USER_SERVICE_BIND_TIMEOUT" -> "Screenshot service connection timed out"
             "USER_SERVICE_BIND_BLOCKED" -> "Screenshot connection is blocked"
             "USER_SERVICE_CONNECTION_LOST" -> "Screenshot connection was lost"
             "USER_SERVICE_BINDING_INVALIDATED" -> "Screenshot connection was invalidated"
@@ -126,6 +127,7 @@ object DiagnosticEventReader {
             "USER_SERVICE_BIND_SUCCEEDED" -> "The remote service is ready. Screenshot requests can now use its Binder connection."
             "USER_SERVICE_BIND_FAILED" -> detailText(details, "errorMessage")
                 ?: "Shizuku could not establish the screenshot service connection."
+            "USER_SERVICE_BIND_TIMEOUT" -> "The manager did not receive a UserService connection callback within the configured timeout."
             "USER_SERVICE_BIND_BLOCKED" -> detailText(details, "reason")
                 ?: "The manager did not start binding because a prerequisite was unavailable."
             "USER_SERVICE_CONNECTION_LOST" -> "The Binder connection was lost. The manager will attempt to reconnect when Shizuku is available."
