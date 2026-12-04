@@ -136,23 +136,54 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
     private void LogReportStorageFallback(String result) {
         android.util.Log.w("ScreenshotTest", result);
+        mainHandler.post(() -> Toast.makeText(MainActivity.this,
+                "Shizuku report storage unavailable. Used all-files access instead.",
+                Toast.LENGTH_LONG).show());
         logDiagnosticEvent(activeCaptureId, "APP_REPORT_STORAGE_FALLBACK", result);
     }
 
+    /**
+     * Diagnostics are Shizuku-first. If the UserService is unavailable or
+     * its write fails, ReportStorage may use MANAGE_EXTERNAL_STORAGE only.
+     * Every direct fallback is surfaced to the user and persisted as an event.
+     */
     private void logDiagnosticEvent(String captureId, String event, String details) {
-        final IScreenshotUserService service = userServiceManager.getService();
-        if (service == null) {
-            android.util.Log.w("ScreenshotTest", event + " (not persisted; UserService unavailable): " + details);
-            return;
-        }
+        final IScreenshotUserService service =
+                userServiceManager == null ? null : userServiceManager.getService();
         diagnosticExecutor.execute(() -> {
             try {
-                String result = service.recordDiagnosticEvent(captureId, event, details);
-                if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
-                    android.util.Log.w("ScreenshotTest", "Diagnostic event write failed: " + event + " / " + result);
+                String result = ReportStorage.recordDiagnosticEvent(
+                        service, captureId, event, details);
+                if (result != null && result.startsWith("EVENT_LOG_SUCCESS_FALLBACK")) {
+                    mainHandler.post(() -> Toast.makeText(
+                            MainActivity.this,
+                            "Shizuku storage unavailable. Used all-files access for diagnostic logging.",
+                            Toast.LENGTH_LONG).show());
+                } else if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
+                    android.util.Log.w("ScreenshotTest",
+                            "Diagnostic event write failed: " + event + " / " + result);
+                    mainHandler.post(() -> Toast.makeText(
+                            MainActivity.this,
+                            "Could not save diagnostic event. Grant all-files access or restore Shizuku.",
+                            Toast.LENGTH_LONG).show());
                 }
             } catch (Exception e) {
-                android.util.Log.w("ScreenshotTest", "Diagnostic event IPC failed: " + event, e);
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+                android.util.Log.w("ScreenshotTest",
+                        "Diagnostic event persistence failed: " + event, e);
+                if (userServiceManager != null) {
+                    userServiceManager.recordDiagnosticEvent(captureId, event,
+                            (details == null ? "" : details + "; ")
+                                    + "appDiagnosticWriteFailure=" + safeErrorMessage(e));
+                }
+                mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(MainActivity.this,
+                            "Attempted diagnostic storage with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
+                    Toast.makeText(MainActivity.this,
+                            "Could not save diagnostic event: " + safeErrorMessage(e),
+                            Toast.LENGTH_LONG).show();
+                });
             }
         });
     }
@@ -425,7 +456,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         IScreenshotUserService connectedService = userServiceManager.getService();
         if (connectedService == null) {
             String reason = userServiceManager.getSnapshot().getMessage();
-            userServiceManager.recordDiagnosticEvent(activeCaptureId, "APP_CAPTURE_BLOCKED",
+            logDiagnosticEvent(activeCaptureId, "APP_CAPTURE_BLOCKED",
                     "reason=USER_SERVICE_NOT_CONNECTED; message=" + reason);
             showFailureTimingReport("Screenshot UserService is not connected. " + reason);
             return;
@@ -684,16 +715,23 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 mainHandler.post(this::onRefreshReports);
 
             } catch (Exception e) {
+                final boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
                 final String failure = e.getClass().getSimpleName()
                         + ": " + (safeErrorMessage(e));
                 logDiagnosticEvent(captureId, "APP_REPORT_PERSISTENCE_FAILED",
                         android.util.Log.getStackTraceString(e));
 
                 mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(MainActivity.this,
+                            "Attempted report storage with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
                     if (captureId.equals(activeCaptureId)) {
                         activeReportSaved = false;
                         setCaptureMessage(uiState.getState().getCaptureMessage()
                                 + "\nWARNING: Report persistence failed: " + failure);
+                        Toast.makeText(MainActivity.this,
+                                "Capture report could not be saved: " + failure,
+                                Toast.LENGTH_LONG).show();
                     }
                 });
             }
@@ -705,7 +743,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
             ScreenshotUserServiceManager.ConnectionSnapshot snapshot = userServiceManager.getSnapshot();
             String reason = snapshot.getError().isEmpty()
                     ? snapshot.getMessage() : snapshot.getMessage() + " " + snapshot.getError();
-            userServiceManager.recordDiagnosticEvent(null, "APP_CAPTURE_BLOCKED",
+            logDiagnosticEvent(null, "APP_CAPTURE_BLOCKED",
                     "reasonCode=USER_SERVICE_NOT_CONNECTED; state=" + snapshot.getState()
                             + "; message=" + reason);
             Toast.makeText(this, "Screenshot unavailable: " + reason, Toast.LENGTH_LONG).show();
@@ -815,18 +853,31 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         new Thread(() -> {
             try {
                 JSONArray array = ReportStorage.listReports(service);
+                boolean fallback = ReportStorage.wasLastOperationDirectFallback();
                 List<JSONObject> reports = new ArrayList<>();
                 for (int i = 0; i < array.length(); i++) reports.add(array.getJSONObject(i));
                 mainHandler.post(() -> {
                     uiState.setReports(reports, false);
+                    if (fallback) Toast.makeText(MainActivity.this,
+                            "Shizuku report reader unavailable. Used all-files access to read reports.",
+                            Toast.LENGTH_LONG).show();
                     if (uiState.getState().getNotice().startsWith("Could not load capture reports:")) {
                         uiState.clearNotice();
                     }
                 });
             } catch (Exception e) {
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+                logDiagnosticEvent(null, "APP_REPORT_LIST_FAILED",
+                        android.util.Log.getStackTraceString(e));
                 mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(MainActivity.this,
+                            "Attempted report reading with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
                     uiState.setReports(uiState.getState().getReports(), false);
                     uiState.setNotice("Could not load capture reports: " + safeErrorMessage(e));
+                    Toast.makeText(MainActivity.this,
+                            "Could not read capture reports: " + safeErrorMessage(e),
+                            Toast.LENGTH_LONG).show();
                 });
             }
         }).start();
@@ -836,23 +887,62 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         uiState.setDiagnostics(current.getDiagnosticEvents(),
                 current.getDiagnosticsRawJson(), current.getDiagnosticsError(), true);
         final IScreenshotUserService service = userServiceManager.getService();
-        if (service == null) {
-            ScreenshotUserServiceManager.ConnectionSnapshot snapshot = userServiceManager.getSnapshot();
-            uiState.setDiagnostics(current.getDiagnosticEvents(), current.getDiagnosticsRawJson(),
-                    "Diagnostic events are unavailable because the screenshot service is not connected. "
-                            + snapshot.getMessage() + " " + snapshot.getError(), false);
-            return;
-        }
         new Thread(() -> {
             try {
-                String raw = service.listDiagnosticEventsJson();
+                String raw = ReportStorage.listDiagnosticEventsJson(service);
+                boolean fallback = ReportStorage.wasLastOperationDirectFallback();
                 DiagnosticEventReadResult parsed = DiagnosticEventReader.parse(raw);
-                mainHandler.post(() -> uiState.setDiagnostics(parsed.getEvents(), raw,
-                        parsed.getError(), false));
+                mainHandler.post(() -> {
+                    uiState.setDiagnostics(parsed.getEvents(), raw, parsed.getError(), false);
+                    if (fallback) Toast.makeText(MainActivity.this,
+                            "Shizuku unavailable. Read diagnostic history using all-files access.",
+                            Toast.LENGTH_LONG).show();
+                });
             } catch (Exception e) {
-                mainHandler.post(() -> uiState.setDiagnostics(
-                        current.getDiagnosticEvents(), current.getDiagnosticsRawJson(),
-                        "Could not load diagnostics: " + safeErrorMessage(e), false));
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+                logDiagnosticEvent(null, "APP_DIAGNOSTIC_READ_FAILED",
+                        android.util.Log.getStackTraceString(e));
+                mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(MainActivity.this,
+                            "Attempted diagnostic reading with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
+                    uiState.setDiagnostics(current.getDiagnosticEvents(),
+                            current.getDiagnosticsRawJson(),
+                            "Could not load diagnostics: " + safeErrorMessage(e), false);
+                    Toast.makeText(MainActivity.this,
+                            "Cannot read diagnostic history: " + safeErrorMessage(e),
+                            Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
+    }
+
+    @Override public void onLoadRawDiagnostics() {
+        uiState.setRawDiagnosticFile(uiState.getState().getDiagnosticsRawFile(), true, "");
+        final IScreenshotUserService service = userServiceManager.getService();
+        new Thread(() -> {
+            try {
+                String raw = ReportStorage.readDiagnosticEventsRaw(service);
+                boolean fallback = ReportStorage.wasLastOperationDirectFallback();
+                mainHandler.post(() -> {
+                    uiState.setRawDiagnosticFile(raw, false, "");
+                    if (fallback) Toast.makeText(MainActivity.this,
+                            "Shizuku unavailable. Read the raw NDJSON file using all-files access.",
+                            Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+                logDiagnosticEvent(null, "APP_DIAGNOSTIC_RAW_READ_FAILED",
+                        android.util.Log.getStackTraceString(e));
+                mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(MainActivity.this,
+                            "Attempted raw-file reading with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
+                    uiState.setRawDiagnosticFile("", false, safeErrorMessage(e));
+                    Toast.makeText(MainActivity.this,
+                            "Cannot read raw diagnostic file: " + safeErrorMessage(e),
+                            Toast.LENGTH_LONG).show();
+                });
             }
         }).start();
     }
@@ -935,7 +1025,9 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 mainHandler.post(() -> {
                     android.widget.Toast.makeText(
                             this,
-                            operation + " saved: " + path,
+                            (result.startsWith("EXPORT_SUCCESS_FALLBACK")
+                                    ? operation + " saved using all-files access: "
+                                    : operation + " saved: ") + path,
                             android.widget.Toast.LENGTH_LONG).show();
 
                     MediaScannerConnection.scanFile(
@@ -946,7 +1038,16 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 });
 
             } catch (Exception e) {
-                mainHandler.post(() -> showExportError(operation, e));
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+                logDiagnosticEvent(null,
+                        allLogs ? "APP_LOG_EXPORT_FAILED" : "APP_REPORT_EXPORT_FAILED",
+                        android.util.Log.getStackTraceString(e));
+                mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(MainActivity.this,
+                            "Attempted export using all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
+                    showExportError(operation, e);
+                });
             }
         }).start();
     }

@@ -1050,10 +1050,33 @@ public class FloatingOverlayService extends Service {
                         categoryPath);
 
                 Log.i(TAG, "Pre-capture failure report: " + result);
+                if (result != null && result.startsWith("REPORT_SAVE_SUCCESS_FALLBACK")) {
+                    mainHandler.post(() -> Toast.makeText(this,
+                            "Shizuku report storage unavailable. Used all-files access instead.",
+                            Toast.LENGTH_LONG).show());
+                } else if (result == null || !result.startsWith("REPORT_SAVE_SUCCESS")) {
+                    mainHandler.post(() -> Toast.makeText(this,
+                            "Could not save the pre-capture failure report: " + result,
+                            Toast.LENGTH_LONG).show());
+                }
 
             } catch (Exception e) {
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+                if (userServiceManager != null) {
+                    userServiceManager.recordDiagnosticEvent(captureId,
+                            "OVERLAY_FAILURE_REPORT_PERSISTENCE_FAILED",
+                            Log.getStackTraceString(e));
+                }
                 Log.e(TAG,
                         "Could not persist pre-capture failure report", e);
+                mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(this,
+                            "Attempted report storage with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
+                    Toast.makeText(this,
+                            "Could not save the failure report: " + safeErrorMessage(e),
+                            Toast.LENGTH_LONG).show();
+                });
             }
         });
     }
@@ -1067,17 +1090,35 @@ public class FloatingOverlayService extends Service {
 
     private void recordCaptureEvent(IScreenshotUserService remote, String captureId,
                                     String event, String details) {
-        if (remote == null) {
-            Log.w(TAG, event + " (UserService unavailable): " + details);
-            return;
-        }
         try {
-            String result = remote.recordDiagnosticEvent(captureId, event, details);
-            if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
+            String result = ReportStorage.recordDiagnosticEvent(
+                    remote, captureId, event, details);
+            if (result != null && result.startsWith("EVENT_LOG_SUCCESS_FALLBACK")) {
+                mainHandler.post(() -> Toast.makeText(this,
+                        "Shizuku diagnostic storage unavailable. Used all-files access instead.",
+                        Toast.LENGTH_LONG).show());
+            } else if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
                 Log.w(TAG, "Could not persist " + event + ": " + result);
+                mainHandler.post(() -> Toast.makeText(this,
+                        "Could not persist overlay diagnostic event: " + event,
+                        Toast.LENGTH_LONG).show());
             }
         } catch (Exception e) {
-            Log.w(TAG, "Diagnostic event IPC failed: " + event, e);
+            boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+            Log.w(TAG, "Diagnostic event persistence failed: " + event, e);
+            if (userServiceManager != null) {
+                userServiceManager.recordDiagnosticEvent(captureId, event,
+                        (details == null ? "" : details + "; ")
+                                + "overlayDiagnosticWriteFailure=" + safeErrorMessage(e));
+            }
+            mainHandler.post(() -> {
+                if (fallbackUsed) Toast.makeText(this,
+                        "Attempted overlay diagnostics with all-files access after Shizuku failed.",
+                        Toast.LENGTH_LONG).show();
+                Toast.makeText(this,
+                        "Could not save overlay diagnostic event: " + safeErrorMessage(e),
+                        Toast.LENGTH_LONG).show();
+            });
         }
     }
 
@@ -1220,14 +1261,32 @@ public class FloatingOverlayService extends Service {
                     categoryPath);
 
             Log.i(TAG, "Floating capture report save: " + saveResult);
+            if (saveResult != null && saveResult.startsWith("REPORT_SAVE_SUCCESS_FALLBACK")) {
+                mainHandler.post(() -> Toast.makeText(this,
+                        "Shizuku report storage unavailable. Used all-files access instead.",
+                        Toast.LENGTH_LONG).show());
+            } else if (saveResult == null || !saveResult.startsWith("REPORT_SAVE_SUCCESS")) {
+                mainHandler.post(() -> Toast.makeText(this,
+                        "Could not save the floating capture report: " + saveResult,
+                        Toast.LENGTH_LONG).show());
+            }
             recordCaptureEvent(remote, captureId, "OVERLAY_REPORT_PERSISTED",
                     "status=" + status + "; screenshotPath=" + screenshotPath
                             + "; result=" + saveResult);
 
         } catch (Exception e) {
+            boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
             recordCaptureEvent(remote, captureId, "OVERLAY_REPORT_PERSISTENCE_FAILED",
                     Log.getStackTraceString(e));
             Log.e(TAG, "Could not save floating capture report", e);
+            mainHandler.post(() -> {
+                if (fallbackUsed) Toast.makeText(this,
+                        "Attempted report storage with all-files access after Shizuku failed.",
+                        Toast.LENGTH_LONG).show();
+                Toast.makeText(this,
+                        "Could not save the floating capture report: " + safeErrorMessage(e),
+                        Toast.LENGTH_LONG).show();
+            });
         }
 
         sendBroadcast(new Intent(ACTION_REPORT_UPDATED)

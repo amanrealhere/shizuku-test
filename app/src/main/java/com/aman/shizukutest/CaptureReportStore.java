@@ -12,6 +12,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.io.IOException;
+import java.io.RandomAccessFile;
 
 import java.nio.charset.StandardCharsets;
 
@@ -38,7 +39,6 @@ public final class CaptureReportStore {
     private final File rootDirectory;
     private final File reportsDirectory;
     private final File diagnosticEventsFile;
-    private static final long MAX_DIAGNOSTIC_FILE_BYTES = 5L * 1024L * 1024L;
     private String lastSkippedReportSignature;
 
     /*
@@ -815,19 +815,61 @@ public final class CaptureReportStore {
         }
         if (structuredDetails.length() > 0) object.put("details", structuredDetails);
 
-        if (diagnosticEventsFile.isFile()
-                && diagnosticEventsFile.length() >= MAX_DIAGNOSTIC_FILE_BYTES) {
-            File archive = new File(rootDirectory,
-                    "diagnostic-events-" + now + "-" + UUID.randomUUID() + ".ndjson");
-            if (!diagnosticEventsFile.renameTo(archive)) {
-                throw new IOException("Could not rotate diagnostic event history");
-            }
-        }
+        // Keep one append-only NDJSON history. Do not rotate or reject it
+        // based on file size: every successful append remains in this file.
         byte[] data = (object.toString() + "\n").getBytes(StandardCharsets.UTF_8);
         try (FileOutputStream output = new FileOutputStream(diagnosticEventsFile, true)) {
             output.write(data);
             output.getFD().sync();
         }
+    }
+
+    /**
+     * Returns the exact bytes of the active NDJSON file as UTF-8 text.
+     * No formatting, parsing, or re-serialization is performed.
+     */
+    public synchronized String readDiagnosticEventsRaw() throws IOException {
+        if (!diagnosticEventsFile.isFile()) return "";
+        if (diagnosticEventsFile.length() > Integer.MAX_VALUE) {
+            throw new IOException("Diagnostic file is too large for a single in-memory text view");
+        }
+        StringBuilder raw = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                new FileInputStream(diagnosticEventsFile), StandardCharsets.UTF_8))) {
+            char[] buffer = new char[8192];
+            int count;
+            while ((count = reader.read(buffer)) != -1) {
+                raw.append(buffer, 0, count);
+            }
+        }
+        return raw.toString();
+    }
+
+    /** File length is read separately so Binder transfers can be chunked. */
+    public synchronized long getDiagnosticEventsRawSize() {
+        return diagnosticEventsFile.isFile() ? diagnosticEventsFile.length() : 0L;
+    }
+
+    /**
+     * Reads a bounded byte range from the active NDJSON file. Callers should
+     * use chunks well below Binder's transaction limit and decode only after
+     * assembling the complete UTF-8 byte sequence.
+     */
+    public synchronized byte[] readDiagnosticEventsRawChunk(long offset, int maxBytes)
+            throws IOException {
+        if (offset < 0L || maxBytes < 1 || maxBytes > 48 * 1024) {
+            throw new IllegalArgumentException("Invalid raw diagnostic chunk range");
+        }
+        if (!diagnosticEventsFile.isFile() || offset >= diagnosticEventsFile.length()) {
+            return new byte[0];
+        }
+        int count = (int) Math.min((long) maxBytes, diagnosticEventsFile.length() - offset);
+        byte[] data = new byte[count];
+        try (RandomAccessFile input = new RandomAccessFile(diagnosticEventsFile, "r")) {
+            input.seek(offset);
+            input.readFully(data);
+        }
+        return data;
     }
 
     private static String inferEventSeverity(String event) {
@@ -932,6 +974,8 @@ public final class CaptureReportStore {
                     try {
                         JSONObject event = new JSONObject(line);
                         if (!isCurrentDiagnosticEvent(event)) continue;
+                        // Preserve the original on-disk line for the raw-event viewer.
+                        event.put("__rawLine", line);
                         scanned++;
                         recent.add(event);
                         if (recent.size() > limit) recent.remove(0);

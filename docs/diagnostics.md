@@ -15,6 +15,63 @@ Diagnostic events are separate from screenshot capture reports:
 
 See [report-format-v7.md](report-format-v7.md) for capture-report storage.
 
+## Storage ownership and fallback policy
+
+### Normal path: Shizuku owns the shared files
+
+During normal operation, the app calls the Shizuku UserService over AIDL. The UserService owns the shared CaptureReportStore and writes:
+- capture report JSON files;
+- diagnostic-events.ndjson;
+- report and log export files;
+- diagnostic reads used by the UI.
+
+The app process does not write through MediaStore or the Storage Access Framework. The fallback described below uses direct filesystem access only.
+
+### Fallback path: app process + MANAGE_EXTERNAL_STORAGE
+
+When an operation cannot use the UserService (no Binder connection, Shizuku stopped, permission missing, service call throws, or the remote operation returns failure), the app may use ReportStorage's direct store. On Android 11/API 30 and later, that path is gated by Environment.isExternalStorageManager() and the manifest's MANAGE_EXTERNAL_STORAGE permission.
+
+The fallback applies to report/diagnostic storage only:
+- writing a diagnostic event;
+- saving a capture report;
+- listing capture reports;
+- reading the diagnostic event list;
+- reading the raw NDJSON file;
+- exporting reports or logs.
+
+It never applies to screenshot capture, PNG creation, XMP writing, metadata verification, or screenshot filename finalization. Those operations require the Shizuku UserService. There is deliberately no app-process screenshot fallback.
+
+When a fallback is used:
+1. The app writes an explicit APP_STORAGE_FALLBACK_USED diagnostic event describing the operation, backend, and Shizuku failure.
+2. It writes the requested event/report/read/export using ordinary File APIs under the configured root.
+3. The caller displays a toast explaining that all-files access was used instead of Shizuku.
+4. A successful fallback is reported distinctly (*_FALLBACK) rather than being presented as a normal Shizuku success.
+
+If MANAGE_EXTERNAL_STORAGE is not granted, the direct store throws a clear storage exception. The app displays a toast and Android log entry. It cannot persist a diagnostic record about that failure because neither permitted writer is available. This is an unavoidable boundary, not a silent-success case. The app must not attempt SAF, document-tree, or MediaStore as another fallback.
+
+### NDJSON file growth and retention
+
+diagnostic-events.ndjson is an append-only file. Each successful event append writes one complete JSON object followed by one newline and calls FileDescriptor.sync().
+
+There is no 5 MiB limit, size-triggered rotation, archive rename, or size-based refusal to append. The active file grows until the device/filesystem itself cannot accept more data. Existing historical diagnostic-events-*.ndjson archives, if present from earlier versions, remain readable by the existing history scanner; new events are appended to the active diagnostic-events.ndjson.
+
+A storage-full condition, permission revocation, I/O failure, or filesystem failure can still prevent a write. The app cannot guarantee a successful write when the operating system refuses it. Such failures are surfaced to Android log/toast where possible; they cannot be written into the same file that failed.
+
+### Reading and raw inspection
+
+The diagnostics screen has three different representations:
+- interpreted cards: friendly severity/category/title/description and selected structured details;
+- raw event line: the JSON object represented by one card, retained by DiagnosticEventReader and shown without pretty-printing the on-disk line;
+- raw file: the exact UTF-8 contents of the active diagnostic-events.ndjson file, read without parsing or re-serialization.
+
+The raw-file operation is exposed through IScreenshotUserService.getDiagnosticEventsRawSize() and readDiagnosticEventsRawChunk(offset, maxBytes), then assembled by ReportStorage.readDiagnosticEventsRaw(). It uses bounded 48 KiB Binder chunks to avoid sending an unbounded String in one Binder transaction. The app-process direct fallback reads the file locally. The UI can copy the entire raw file. Each card's raw-line action copies that individual event object.
+
+The raw file viewer may contain a large amount of text because the file is intentionally unbounded. Loading and rendering a very large file consumes memory; this is a UI/device resource constraint, not a storage size cap. Export All Logs remains the preferred way to preserve or transfer a long history.
+
+### Toast requirements
+
+A toast is required whenever an operation actually uses the app-process all-files fallback. This includes report writes, report reads, diagnostic writes, diagnostic reads, raw-file reads, and exports. A toast is also shown when a requested persistence/read operation cannot proceed because Shizuku and all-files access are both unavailable. Toasts are user feedback; they are not themselves durable records.
+
 ## Event structure
 
 An event contains common context such as:
@@ -66,7 +123,7 @@ The connection manager records events such as:
 - USER_SERVICE_BINDING_INVALIDATED;
 - SHIZUKU_BINDER_DIED.
 
-Events include the reason or error when known. Bind failures include the exception type, message, and stack trace; bind timeouts record the configured wait interval. When the service is unavailable, connection events are held in a bounded in-memory queue and flushed after reconnection. A process death also destroys that in-memory queue; the app cannot persist a Binder diagnostic through a service that no longer exists.
+Events include the reason or error when known. Bind failures include the exception type, message, and stack trace; bind timeouts record the configured wait interval. When the service is unavailable, connection and overlay diagnostics first attempt the ReportStorage all-files fallback. If that also fails because permission is absent or the filesystem rejects the write, the event is held in a process-local pending queue and retried after reconnection. The pending queue is not durable and is lost on process death.
 
 ## Screenshot diagnostics
 
@@ -105,7 +162,7 @@ DiagnosticEventReader.kt converts the JSON response into DiagnosticEventUiModel 
 - exposes structured detail fields for the diagnostics screen;
 - retains each event's raw JSON for technical inspection/copy.
 
-The Diagnostics screen displays interpreted event cards instead of dumping a large JSON/text block by default. The user can still copy the raw event data, and Export All Logs continues to export the stored diagnostic archive.
+The Diagnostics screen displays interpreted, severity-coloured event cards. Each card can show/copy its raw event JSON line. A separate control opens/copies the exact active NDJSON file. Export All Logs continues to export the stored diagnostic archive.
 
 ## Adding a new event
 

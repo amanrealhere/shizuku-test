@@ -102,7 +102,23 @@ The expected behavior is process-lifetime reuse, not an immortal connection. And
 - [ ] Confirm Export All Logs still contains the stored NDJSON history.
 - [ ] Confirm merely viewing diagnostics does not rewrite the stored event files.
 
-## 10. Build and release verification
+## 10. Storage fallback and raw diagnostic inspection
+
+- [ ] With Shizuku connected, trigger a diagnostic event and confirm it is written by the UserService without an all-files fallback toast.
+- [ ] Stop Shizuku while All files access is granted.
+- [ ] Trigger an operation that records a diagnostic event; confirm an APP_STORAGE_FALLBACK_USED event and the requested event are appended to diagnostic-events.ndjson.
+- [ ] Confirm a toast explicitly says all-files access was used instead of Shizuku.
+- [ ] Save a failed capture report with Shizuku unavailable; confirm the report is written by the app-process fallback and the fallback toast appears.
+- [ ] Refresh report history, refresh diagnostics, and export logs while Shizuku is unavailable; confirm the all-files fallback is used and each operation shows its toast.
+- [ ] Open a diagnostic card's raw event line; confirm it displays one JSON object and Copy raw line copies that object.
+- [ ] Open the raw NDJSON file viewer; confirm it displays the active file contents as newline-delimited JSON and Copy full file copies the full contents.
+- [ ] Revoke All files access while Shizuku is unavailable; repeat a diagnostic/report operation and confirm an error toast appears, no false success is shown, and no SAF/MediaStore picker or fallback is attempted.
+- [ ] Confirm screenshot capture still fails without Shizuku even when All files access is granted. Confirm no app-process screenshot, PNG, or XMP fallback occurs.
+- [ ] Restore Shizuku and confirm pending in-memory connection diagnostics are flushed after reconnection.
+- [ ] Append diagnostic events until diagnostic-events.ndjson exceeds 5 MiB; confirm no size-triggered rotation or refusal occurs and the same active file continues growing.
+- [ ] Confirm historical diagnostic-events-*.ndjson archives from earlier versions remain readable.
+
+## 11. Build and release verification
 
 - [ ] Run the requested GitHub Actions build against the intended main commit.
 - [ ] Confirm the Build APK job succeeded.
