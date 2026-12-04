@@ -4,7 +4,7 @@
 
 Diagnostic event logging is enabled by default. The Diagnostics screen has a switch to pause or resume it. Pausing does not delete existing NDJSON history and does not disable screenshot capture or capture-report saving.
 
-The setting is stored as a shared marker file, `.diagnostics-paused`, beside `diagnostic-events.ndjson`. Both the Shizuku UserService and the app-process all-files fallback check this marker before appending an event. When the user pauses logging, the app records `DIAGNOSTIC_LOGGING_PAUSED` as the final event and then creates the marker. While the marker exists, ordinary diagnostic appends are ignored. When the user resumes logging, the marker is removed and `DIAGNOSTIC_LOGGING_RESUMED` is recorded before normal logging continues.
+The setting is stored as a shared marker file, `.diagnostics-paused`, beside `diagnostic-events.ndjson`. Both the Shizuku UserService and the app-process all-files fallback check this marker before appending an event. When the user pauses logging, the app creates the marker first and then records `DIAGNOSTIC_LOGGING_PAUSED` as the final event; the store allows that one transition event while otherwise suppressing appends. While the marker exists, ordinary diagnostic appends are ignored. When the user resumes logging, the marker is removed and `DIAGNOSTIC_LOGGING_RESUMED` is recorded before normal logging continues.
 
 Changing the setting requires access through the Shizuku UserService or the existing all-files-access fallback. If neither is available, the app reports the failure and keeps the previous switch state.
 
