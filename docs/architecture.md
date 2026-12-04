@@ -109,6 +109,6 @@ The in-app capture button is enabled only when the manager reports CONNECTED. Th
 
 - Screenshot report format: screenshot-capture-report, schema version 7.
 - Diagnostic event format: screenshot-diagnostic-event, schema version 6, one JSON object per line.
-- The diagnostics UI receives a separate JSON response envelope and interprets it with DiagnosticEventReader. Each event retains its original raw line for inspection, and a separate AIDL method reads the exact active NDJSON file. The stored NDJSON records are not reformatted or rewritten for display.
+- The diagnostics UI receives a separate JSON response envelope and interprets it with DiagnosticEventReader. Each event retains its original raw line for inspection, and separate AIDL methods read the exact active NDJSON file size and transfer its bytes in bounded chunks. The stored NDJSON records are not reformatted or rewritten for display.
 - The active diagnostic NDJSON file has no size cap or automatic rotation. Successful appends remain in the active file.
 - See [report-format-v7.md](report-format-v7.md) and [diagnostics.md](diagnostics.md).
