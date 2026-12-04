@@ -391,10 +391,9 @@ public class FloatingOverlayService extends Service {
                         ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                         : WindowManager.LayoutParams.TYPE_PHONE;
 
-        // Keep split touch enabled: the overlay can receive its own touch stream
-        // while the underlying app continues an existing gesture.
+        // Match the original working split-touch setup from commit 52496e0:
+        // keep the overlay non-focusable while allowing a second pointer to reach it.
         final int overlayWindowFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                 | WindowManager.LayoutParams.FLAG_SPLIT_TOUCH;
 
         buttonParams = new WindowManager.LayoutParams(
