@@ -36,7 +36,7 @@ This folder is the maintained engineering reference for the Android application.
 11. All files access is optional and is used only by the app-process fallback for report/history/diagnostic/export storage when the UserService operation is unavailable or fails; it never enables screenshot capture or screenshot-file writing.
 12. If neither Shizuku nor MANAGE_EXTERNAL_STORAGE is available, the app must show a toast and must not claim that a diagnostic/report write succeeded.
 13. Diagnostic NDJSON appends are not size-capped or automatically rotated; successful appends remain in the active file.
-12. App version remains 5 unless a release/version change is explicitly requested.
+14. App version remains 5 unless a release/version change is explicitly requested.
 
 ## Documentation maintenance
 
