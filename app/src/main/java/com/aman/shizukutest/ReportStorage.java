@@ -28,6 +28,9 @@ public final class ReportStorage {
                 && Environment.isExternalStorageManager();
     }
 
+    // This app-process store is a fallback only. Normal report persistence,
+    // listing, diagnostics, and exports are handled by the Shizuku UserService.
+    // All-files access is required only when one of these fallback paths is used.
     private static CaptureReportStore directStore() throws Exception {
         if (!hasDirectStorageAccess()) {
             throw new IOException(
