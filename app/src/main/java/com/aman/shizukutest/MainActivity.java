@@ -848,9 +848,23 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
     }
     @Override public String onSaveCategory(String id, String name, String path) {
         try {
-            if (id == null || id.isEmpty()) CaptureCategoryStore.add(this, name, path);
-            else CaptureCategoryStore.rename(this, id, name, path);
+            boolean created = id == null || id.isEmpty();
+            if (created) {
+                CaptureCategoryStore.add(this, name, path);
+            } else {
+                CaptureCategoryStore.rename(this, id, name, path);
+            }
+            CaptureCategoryStore.Category saved = created
+                    ? CaptureCategoryStore.getAll(this).get(CaptureCategoryStore.getAll(this).size() - 1)
+                    : CaptureCategoryStore.getById(this, id);
             refreshCategories();
+            if (saved != null) {
+                logDiagnosticEvent(null, created ? "APP_CATEGORY_CREATED" : "APP_CATEGORY_UPDATED",
+                        "categoryId=" + saved.id + "; categoryName=" + saved.name
+                                + "; categoryPath=" + saved.path);
+                Toast.makeText(this, created ? "Category created." : "Category updated.",
+                        Toast.LENGTH_SHORT).show();
+            }
             return null;
         } catch (Exception e) {
             return safeErrorMessage(e);
@@ -858,8 +872,19 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
     }
     @Override public String onDeleteCategory(String id) {
         try {
+            CaptureCategoryStore.Category deleted = CaptureCategoryStore.getById(this, id);
+            boolean wasActive = id != null && id.equals(CaptureCategoryStore.getActiveId(this));
             CaptureCategoryStore.delete(this, id);
             refreshCategories();
+            if (deleted != null) {
+                logDiagnosticEvent(null, "APP_CATEGORY_DELETED",
+                        "categoryId=" + deleted.id + "; categoryName=" + deleted.name
+                                + "; categoryPath=" + deleted.path
+                                + "; directoryContentsChanged=false");
+                Toast.makeText(this, wasActive
+                        ? "Category deleted. Using Default."
+                        : "Category deleted.", Toast.LENGTH_SHORT).show();
+            }
             return null;
         } catch (Exception e) {
             return safeErrorMessage(e);
