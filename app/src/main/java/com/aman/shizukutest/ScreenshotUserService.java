@@ -121,11 +121,32 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
 
     @Override
+    public boolean isDiagnosticLoggingEnabled() throws RemoteException {
+        try {
+            return getReportStore().isDiagnosticLoggingEnabled();
+        } catch (Exception e) {
+            throw new RemoteException("Could not read diagnostic logging setting: "
+                    + safeErrorMessage(e));
+        }
+    }
+
+    @Override
+    public boolean setDiagnosticLoggingEnabled(boolean enabled) throws RemoteException {
+        try {
+            return getReportStore().setDiagnosticLoggingEnabled(enabled);
+        } catch (Exception e) {
+            throw new RemoteException("Could not update diagnostic logging setting: "
+                    + safeErrorMessage(e));
+        }
+    }
+
+    @Override
     public String recordDiagnosticEvent(
             String captureId, String event, String details) throws RemoteException {
         try {
-            getReportStore().appendEvent(
-                    captureId, event, details);
+            CaptureReportStore store = getReportStore();
+            if (!store.isDiagnosticLoggingEnabled()) return "EVENT_LOG_SUCCESS_DISABLED";
+            store.appendEvent(captureId, event, details);
             return "EVENT_LOG_SUCCESS";
         } catch (Exception e) {
             android.util.Log.w("ScreenshotTest", "Could not persist diagnostic event: " + event, e);
