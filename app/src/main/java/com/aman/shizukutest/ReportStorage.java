@@ -14,12 +14,20 @@ import java.util.UUID;
 
 public final class ReportStorage {
 
-    private static boolean listFallbackEventRecorded;
-    private static boolean diagnosticFallbackEventRecorded;
     private static volatile boolean lastOperationUsedDirectFallback;
 
     public static boolean wasLastOperationDirectFallback() {
         return lastOperationUsedDirectFallback;
+    }
+
+    private static void appendFallbackMarker(
+            CaptureReportStore store, String operation, String shizukuFailure)
+            throws Exception {
+        JSONObject details = new JSONObject();
+        details.put("operation", operation);
+        details.put("storageBackend", "APP_MANAGE_EXTERNAL_STORAGE");
+        details.put("shizukuFailure", shizukuFailure == null ? "Unknown" : shizukuFailure);
+        store.appendEvent(null, "APP_STORAGE_FALLBACK_USED", details.toString());
     }
 
     public static final String ROOT =
@@ -103,6 +111,7 @@ public final class ReportStorage {
         }
         CaptureReportStore store = directStore();
         lastOperationUsedDirectFallback = true;
+        appendFallbackMarker(store, "listDiagnosticEventsJson", shizukuFailure);
         store.appendEvent(null, "APP_DIAGNOSTIC_READ_FALLBACK",
                 "storageBackend=APP_MANAGE_EXTERNAL_STORAGE; shizukuFailure=" + shizukuFailure);
         return store.buildRecentDiagnosticEventsJson(150);
@@ -125,6 +134,7 @@ public final class ReportStorage {
         }
         CaptureReportStore store = directStore();
         lastOperationUsedDirectFallback = true;
+        appendFallbackMarker(store, "readDiagnosticEventsRaw", shizukuFailure);
         store.appendEvent(null, "APP_DIAGNOSTIC_RAW_READ_FALLBACK",
                 "storageBackend=APP_MANAGE_EXTERNAL_STORAGE; shizukuFailure=" + shizukuFailure);
         return store.readDiagnosticEventsRaw();
@@ -191,6 +201,9 @@ public final class ReportStorage {
 
         CaptureReportStore store = directStore();
         lastOperationUsedDirectFallback = true;
+
+        try { appendFallbackMarker(store, "saveCaptureReport", shizukuFailure); }
+        catch (Exception ignored) { /* Preserve the report write attempt. */ }
 
         JSONObject existing = store.getReport(captureId);
 
@@ -267,13 +280,11 @@ public final class ReportStorage {
         CaptureReportStore store = directStore();
         lastOperationUsedDirectFallback = true;
 
-        if (!listFallbackEventRecorded) {
-            try {
-                store.appendEvent(null, "REPORT_LIST_STORAGE_FALLBACK", shizukuFailure);
-                listFallbackEventRecorded = true;
-            } catch (Exception ignored) {
-                // Listing remains available even if diagnostics cannot be appended.
-            }
+        try {
+            appendFallbackMarker(store, "listCaptureReports", shizukuFailure);
+            store.appendEvent(null, "REPORT_LIST_STORAGE_FALLBACK", shizukuFailure);
+        } catch (Exception ignored) {
+            // Listing remains available even if diagnostics cannot be appended.
         }
 
         JSONArray array = new JSONArray();
@@ -304,13 +315,11 @@ public final class ReportStorage {
 
         CaptureReportStore store = directStore();
         lastOperationUsedDirectFallback = true;
-        if (!diagnosticFallbackEventRecorded) {
-            try {
-                store.appendEvent(null, "DIAGNOSTIC_LIST_STORAGE_FALLBACK", remoteFailure);
-                diagnosticFallbackEventRecorded = true;
-            } catch (Exception ignored) {
-                // The diagnostic viewer can still display the readable history.
-            }
+        try {
+            appendFallbackMarker(store, "listDiagnosticEvents", remoteFailure);
+            store.appendEvent(null, "DIAGNOSTIC_LIST_STORAGE_FALLBACK", remoteFailure);
+        } catch (Exception ignored) {
+            // The diagnostic viewer can still display the readable history.
         }
         return store.buildRecentDiagnosticEventsLog(150);
     }
@@ -350,6 +359,7 @@ public final class ReportStorage {
         lastOperationUsedDirectFallback = true;
 
         try {
+            appendFallbackMarker(store, allLogs ? "exportAllLogs" : "exportAllReports", shizukuFailure);
             store.appendEvent(null, "REPORT_EXPORT_STORAGE_FALLBACK",
                     operation + ": " + shizukuFailure);
         } catch (Exception ignored) {
