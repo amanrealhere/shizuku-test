@@ -75,11 +75,11 @@ The manager:
 4. starts one binding attempt at a time through Shizuku.bindUserService();
 5. handles ServiceConnection.onServiceConnected(), onServiceDisconnected(), onBindingDied(), and onNullBinding();
 6. converts the returned Binder with IScreenshotUserService.Stub.asInterface();
-6. stores the live interface in a process-wide singleton;
-7. publishes state changes to listeners;
-8. records connection diagnostics and shows connection toasts;
-9. retries after a lost/invalidated UserService connection;
-10. keeps diagnostic events in a bounded in-memory queue while the UserService is unavailable, then flushes them after reconnection.
+7. stores the live interface in a process-wide singleton;
+8. publishes state changes to listeners;
+9. records connection diagnostics and shows connection toasts;
+10. retries after a lost/invalidated UserService connection;
+11. keeps diagnostic events in a bounded in-memory queue while the UserService is unavailable, then flushes them after reconnection.
 
 The Activity and overlay register/unregister listeners only. They do not own the remote binding and must not unbind it when their own lifecycle ends.
 
