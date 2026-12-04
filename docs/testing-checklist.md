@@ -102,7 +102,20 @@ The expected behavior is process-lifetime reuse, not an immortal connection. And
 - [ ] Confirm Export All Logs still contains the stored NDJSON history.
 - [ ] Confirm merely viewing diagnostics does not rewrite the stored event files.
 
-## 10. Storage fallback and raw diagnostic inspection
+## 10. User-controlled diagnostic logging
+
+- [ ] Confirm diagnostic logging is enabled by default on a fresh install.
+- [ ] Pause diagnostic logging from the Diagnostics screen.
+- [ ] Confirm DIAGNOSTIC_LOGGING_PAUSED is the final new line in diagnostic-events.ndjson.
+- [ ] Trigger main-screen, overlay, connection, and capture operations while paused; confirm no additional diagnostic event lines are appended.
+- [ ] Confirm screenshot capture and capture-report saving continue to work while diagnostic logging is paused.
+- [ ] Force-stop and reopen the app; confirm the paused state remains.
+- [ ] Resume diagnostic logging; confirm DIAGNOSTIC_LOGGING_RESUMED is the first new event and normal events resume afterward.
+- [ ] Confirm existing diagnostic history is preserved when pausing and resuming.
+- [ ] Repeat the pause/resume operation with Shizuku unavailable and All files access granted.
+- [ ] With both Shizuku and All files access unavailable, confirm the switch reverts and an error is shown rather than claiming that logging was paused.
+
+## 11. Storage fallback and raw diagnostic inspection
 
 - [ ] With Shizuku connected, trigger a diagnostic event and confirm it is written by the UserService without an all-files fallback toast.
 - [ ] Stop Shizuku while All files access is granted.
