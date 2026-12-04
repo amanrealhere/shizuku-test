@@ -84,6 +84,7 @@ public final class ReportStorage {
 
         CaptureReportStore store = directStore();
         LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
+        if (!store.isDiagnosticLoggingEnabled()) return "EVENT_LOG_SUCCESS_DISABLED";
         JSONObject fallback = new JSONObject();
         fallback.put("operation", "recordDiagnosticEvent");
         fallback.put("requestedEvent", event == null ? "UNKNOWN_EVENT" : event);
