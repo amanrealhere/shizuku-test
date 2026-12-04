@@ -35,7 +35,6 @@ import rikka.shizuku.Shizuku;
 public class MainActivity extends AppCompatActivity implements MainScreenActions {
 
     private static final int SHIZUKU_REQUEST_CODE = 100;
-    private static final int CATEGORY_FOLDER_REQUEST = 721;
     private static final String PREF_DIAGNOSTIC_LOGGING_ENABLED = "diagnostic_logging_enabled";
     private String activeCaptureCategoryId = "";
     private String activeCaptureCategoryName = "";
@@ -839,7 +838,13 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
     @Override public void onSelectCategory(String id) {
         CaptureCategoryStore.setActive(this, id);
         refreshCategories();
-        uiState.setNotice("Save location changed to " + CaptureCategoryStore.getActiveName(this) + ".");
+        String activeName = CaptureCategoryStore.getActiveName(this);
+        String activePath = CaptureCategoryStore.getActivePath(this);
+        uiState.setNotice("Category changed to " + activeName + ".");
+        Toast.makeText(this, "Category: " + activeName, Toast.LENGTH_SHORT).show();
+        logDiagnosticEvent(null, "APP_CATEGORY_SELECTED",
+                "categoryId=" + CaptureCategoryStore.getActiveId(this)
+                        + "; categoryName=" + activeName + "; categoryPath=" + activePath);
     }
     @Override public String onSaveCategory(String id, String name, String path) {
         try {
@@ -859,25 +864,6 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         } catch (Exception e) {
             return safeErrorMessage(e);
         }
-    }
-    @Override public void onBrowseFolder() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        startActivityForResult(intent, CATEGORY_FOLDER_REQUEST);
-    }
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != CATEGORY_FOLDER_REQUEST || resultCode != RESULT_OK
-                || data == null || data.getData() == null) return;
-        String path = CaptureCategoryStore.resolveDocumentsTreePath(data.getData());
-        if (path == null) {
-            Toast.makeText(this,
-                    "That location does not expose a local folder path. Choose a folder under device storage or enter its absolute path.",
-                    Toast.LENGTH_LONG).show();
-            return;
-        }
-        uiState.setFolderPickerResult(path);
     }
     private void refreshCategories() {
         uiState.setCategories(CaptureCategoryStore.getAll(this), CaptureCategoryStore.getActiveId(this));
