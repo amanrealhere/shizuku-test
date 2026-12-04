@@ -64,7 +64,7 @@ The diagnostics screen has three different representations:
 - raw event line: the JSON object represented by one card, retained by DiagnosticEventReader and shown without pretty-printing the on-disk line;
 - raw file: the exact UTF-8 contents of the active diagnostic-events.ndjson file, read without parsing or re-serialization.
 
-The raw-file operation is exposed through IScreenshotUserService.readDiagnosticEventsRaw() and ReportStorage.readDiagnosticEventsRaw(). The latter tries Shizuku first, then the all-files fallback. The UI can copy the entire raw file. Each card's raw-line action copies that individual event object.
+The raw-file operation is exposed through IScreenshotUserService.getDiagnosticEventsRawSize() and readDiagnosticEventsRawChunk(offset, maxBytes), then assembled by ReportStorage.readDiagnosticEventsRaw(). It uses bounded 48 KiB Binder chunks to avoid sending an unbounded String in one Binder transaction. The app-process direct fallback reads the file locally. The UI can copy the entire raw file. Each card's raw-line action copies that individual event object.
 
 The raw file viewer may contain a large amount of text because the file is intentionally unbounded. Loading and rendering a very large file consumes memory; this is a UI/device resource constraint, not a storage size cap. Export All Logs remains the preferred way to preserve or transfer a long history.
 
