@@ -686,6 +686,8 @@ private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenAc
                 text = {
                     if (state.diagnosticsRawFileLoading) {
                         Text("Reading the raw file…")
+                    } else if (state.diagnosticsRawFileError.isNotBlank()) {
+                        Text(state.diagnosticsRawFileError, color = MaterialTheme.colorScheme.error)
                     } else if (state.diagnosticsRawFile.isEmpty()) {
                         Text("The diagnostic file is empty or has not been created yet.")
                     } else {
