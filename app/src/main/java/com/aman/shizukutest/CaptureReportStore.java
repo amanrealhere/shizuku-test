@@ -12,6 +12,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.io.IOException;
+import java.io.RandomAccessFile;
 
 import java.nio.charset.StandardCharsets;
 
@@ -839,6 +840,33 @@ public final class CaptureReportStore {
             }
         }
         return raw.toString();
+    }
+
+    /** File length is read separately so Binder transfers can be chunked. */
+    public synchronized long getDiagnosticEventsRawSize() {
+        return diagnosticEventsFile.isFile() ? diagnosticEventsFile.length() : 0L;
+    }
+
+    /**
+     * Reads a bounded byte range from the active NDJSON file. Callers should
+     * use chunks well below Binder's transaction limit and decode only after
+     * assembling the complete UTF-8 byte sequence.
+     */
+    public synchronized byte[] readDiagnosticEventsRawChunk(long offset, int maxBytes)
+            throws IOException {
+        if (offset < 0L || maxBytes < 1 || maxBytes > 48 * 1024) {
+            throw new IllegalArgumentException("Invalid raw diagnostic chunk range");
+        }
+        if (!diagnosticEventsFile.isFile() || offset >= diagnosticEventsFile.length()) {
+            return new byte[0];
+        }
+        int count = (int) Math.min((long) maxBytes, diagnosticEventsFile.length() - offset);
+        byte[] data = new byte[count];
+        try (RandomAccessFile input = new RandomAccessFile(diagnosticEventsFile, "r")) {
+            input.seek(offset);
+            input.readFully(data);
+        }
+        return data;
     }
 
     private static String inferEventSeverity(String event) {
