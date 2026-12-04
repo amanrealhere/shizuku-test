@@ -171,6 +171,11 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
                 android.util.Log.w("ScreenshotTest",
                         "Diagnostic event persistence failed: " + event, e);
+                if (userServiceManager != null) {
+                    userServiceManager.recordDiagnosticEvent(captureId, event,
+                            (details == null ? "" : details + "; ")
+                                    + "appDiagnosticWriteFailure=" + safeErrorMessage(e));
+                }
                 mainHandler.post(() -> {
                     if (fallbackUsed) Toast.makeText(MainActivity.this,
                             "Attempted diagnostic storage with all-files access after Shizuku failed.",
