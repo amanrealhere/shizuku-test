@@ -630,6 +630,7 @@ private fun CategoryRow(name: String, path: String, active: Boolean, onUse: () -
 
 @Composable
 private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenActions) {
+    var showRawFile by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SystemStatusPanel(state, actions)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -666,8 +667,10 @@ private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenAc
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = actions::onLoadRawDiagnostics,
-                enabled = !state.diagnosticsRawFileLoading) {
+            TextButton(onClick = {
+                showRawFile = true
+                actions.onLoadRawDiagnostics()
+            }, enabled = !state.diagnosticsRawFileLoading) {
                 Text(if (state.diagnosticsRawFileLoading) "Loading raw file…" else "View raw NDJSON file")
             }
             if (state.diagnosticsRawJson.isNotBlank()) {
@@ -676,27 +679,33 @@ private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenAc
                 }
             }
         }
-        if (state.diagnosticsRawFile.isNotEmpty()) {
-            var showRawFile by rememberSaveable { mutableStateOf(true) }
-            if (showRawFile) {
-                AlertDialog(
-                    onDismissRequest = { showRawFile = false },
-                    title = { Text("Raw diagnostic-events.ndjson") },
-                    text = {
+        if (showRawFile) {
+            AlertDialog(
+                onDismissRequest = { showRawFile = false },
+                title = { Text("Raw diagnostic-events.ndjson") },
+                text = {
+                    if (state.diagnosticsRawFileLoading) {
+                        Text("Reading the raw file…")
+                    } else if (state.diagnosticsRawFile.isEmpty()) {
+                        Text("The diagnostic file is empty or has not been created yet.")
+                    } else {
                         SelectionContainer {
                             Text(state.diagnosticsRawFile,
                                 Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
                                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
                         }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = {
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !state.diagnosticsRawFileLoading && state.diagnosticsRawFile.isNotEmpty(),
+                        onClick = {
                             actions.onCopyText("Raw diagnostic-events.ndjson", state.diagnosticsRawFile)
-                        }) { Text("Copy full file") }
-                    },
-                    dismissButton = { TextButton(onClick = { showRawFile = false }) { Text("Close") } }
-                )
-            }
+                        }
+                    ) { Text("Copy full file") }
+                },
+                dismissButton = { TextButton(onClick = { showRawFile = false }) { Text("Close") } }
+            )
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
         Row(verticalAlignment = Alignment.CenterVertically) {
