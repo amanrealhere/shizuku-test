@@ -881,23 +881,26 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         }).start();
     }
 
-    /** Fetches the exact NDJSON bytes for the raw-file viewer. */
-    public void loadRawDiagnosticFile(java.util.function.Consumer<String> callback) {
+    @Override public void onLoadRawDiagnostics() {
+        uiState.setRawDiagnosticFile(uiState.getState().getDiagnosticsRawFile(), true);
         final IScreenshotUserService service = userServiceManager.getService();
         new Thread(() -> {
             try {
                 String raw = ReportStorage.readDiagnosticEventsRaw(service);
                 boolean fallback = ReportStorage.wasLastOperationDirectFallback();
                 mainHandler.post(() -> {
-                    callback.accept(raw);
+                    uiState.setRawDiagnosticFile(raw, false);
                     if (fallback) Toast.makeText(MainActivity.this,
                             "Shizuku unavailable. Read the raw NDJSON file using all-files access.",
                             Toast.LENGTH_LONG).show();
                 });
             } catch (Exception e) {
-                mainHandler.post(() -> Toast.makeText(MainActivity.this,
-                        "Cannot read raw diagnostic file: " + safeErrorMessage(e),
-                        Toast.LENGTH_LONG).show());
+                mainHandler.post(() -> {
+                    uiState.setRawDiagnosticFile("", false);
+                    Toast.makeText(MainActivity.this,
+                            "Cannot read raw diagnostic file: " + safeErrorMessage(e),
+                            Toast.LENGTH_LONG).show();
+                });
             }
         }).start();
     }
