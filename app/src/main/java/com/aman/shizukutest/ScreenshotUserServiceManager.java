@@ -37,7 +37,6 @@ public final class ScreenshotUserServiceManager {
     private static final String TAG = "ScreenshotUserService";
     private static final long RECONNECT_DELAY_MS = 750L;
     private static final long BIND_TIMEOUT_MS = 15_000L;
-    private static final int MAX_PENDING_DIAGNOSTICS = 256;
     private static volatile ScreenshotUserServiceManager instance;
 
     public interface Listener {
@@ -545,9 +544,6 @@ public final class ScreenshotUserServiceManager {
         IScreenshotUserService current = getService();
         if (current == null) {
             synchronized (pendingDiagnostics) {
-                if (pendingDiagnostics.size() >= MAX_PENDING_DIAGNOSTICS) {
-                    pendingDiagnostics.remove(0);
-                }
                 pendingDiagnostics.add(new PendingDiagnostic(event, details));
             }
             return;
@@ -559,7 +555,6 @@ public final class ScreenshotUserServiceManager {
         IScreenshotUserService current = getService();
         if (current == null) {
             synchronized (pendingDiagnostics) {
-                if (pendingDiagnostics.size() >= MAX_PENDING_DIAGNOSTICS) pendingDiagnostics.remove(0);
                 pendingDiagnostics.add(new PendingDiagnostic(event,
                         (captureId == null ? "" : "captureId=" + captureId + "; ") + details));
             }
@@ -579,16 +574,39 @@ public final class ScreenshotUserServiceManager {
         }
     }
 
+    /**
+     * Persist through the UserService first. ReportStorage owns the only
+     * app-process fallback and gates it on MANAGE_EXTERNAL_STORAGE.
+     */
     private void recordConnectionEvent(IScreenshotUserService remote, String captureId,
                                        String event, String details) {
         diagnosticExecutor.execute(() -> {
             try {
-                String result = remote.recordDiagnosticEvent(captureId, event, details);
-                if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
+                String result = ReportStorage.recordDiagnosticEvent(
+                        remote, captureId, event, details);
+                if (result != null && result.startsWith("EVENT_LOG_SUCCESS_FALLBACK")) {
+                    mainHandler.post(() -> Toast.makeText(appContext,
+                            "Shizuku storage unavailable. Used all-files access for diagnostics.",
+                            Toast.LENGTH_LONG).show());
+                } else if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
                     Log.w(TAG, "Could not persist " + event + ": " + result);
+                    mainHandler.post(() -> Toast.makeText(appContext,
+                            "Could not persist diagnostic event. Check Shizuku and all-files access.",
+                            Toast.LENGTH_LONG).show());
                 }
             } catch (Exception e) {
                 Log.w(TAG, "Could not persist " + event, e);
+                // Keep the event in memory so a later UserService connection can
+                // still persist it. It cannot be written to disk without either
+                // Shizuku or all-files access.
+                synchronized (pendingDiagnostics) {
+                    pendingDiagnostics.add(new PendingDiagnostic(event,
+                            (captureId == null ? "" : "captureId=" + captureId + "; ")
+                                    + details));
+                }
+                mainHandler.post(() -> Toast.makeText(appContext,
+                        "Diagnostic could not be saved: Shizuku and all-files access are unavailable.",
+                        Toast.LENGTH_LONG).show());
             }
         });
     }
