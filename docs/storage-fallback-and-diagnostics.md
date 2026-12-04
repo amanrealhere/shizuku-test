@@ -115,7 +115,7 @@ The Diagnostics destination presents:
 
 A raw event line is the individual event JSON object represented by a card. The reader currently retains the event object and renders its compact JSON serialization for inspection. The raw-file viewer is different: it returns the exact active file contents without parsing, pretty-printing, or re-serializing them.
 
-The raw-file AIDL method is read-only. It does not change the on-disk file. A large NDJSON file can consume substantial memory when loaded into a String and rendered in Compose. This is a presentation/runtime resource consideration, not a file-size cap. For very large histories, Export All Logs is the better way to inspect the data externally.
+The raw-file AIDL interface is read-only and transfers the file in bounded 48 KiB chunks to stay below Binder transaction limits. It does not change the on-disk file. A large NDJSON file can consume substantial memory when loaded into a String and rendered in Compose. This is a presentation/runtime resource consideration, not a file-size cap. For very large histories, Export All Logs is the better way to inspect the data externally.
 
 ## 9. Connection lifecycle diagnostics
 
