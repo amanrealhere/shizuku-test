@@ -36,6 +36,7 @@ import rikka.shizuku.Shizuku;
 public final class ScreenshotUserServiceManager {
     private static final String TAG = "ScreenshotUserService";
     private static final long RECONNECT_DELAY_MS = 750L;
+    private static final long BIND_TIMEOUT_MS = 15_000L;
     private static final int MAX_PENDING_DIAGNOSTICS = 256;
     private static volatile ScreenshotUserServiceManager instance;
 
@@ -114,6 +115,8 @@ public final class ScreenshotUserServiceManager {
     private long lastBindStartedAtMillis;
     private long lastConnectedNanos;
     private long connectionGeneration;
+    private long bindAttemptGeneration;
+    private Runnable bindTimeoutRunnable;
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
@@ -131,6 +134,7 @@ public final class ScreenshotUserServiceManager {
                 service = connected;
                 binding = false;
                 connectionLost = false;
+                cancelBindTimeoutLocked();
                 lastConnectedNanos = SystemClock.elapsedRealtimeNanos();
                 connectionGeneration++;
                 generation = connectionGeneration;
@@ -156,6 +160,7 @@ public final class ScreenshotUserServiceManager {
                 service = null;
                 binding = false;
                 connectionLost = true;
+                cancelBindTimeoutLocked();
             }
             publishState("RECONNECTING", "Screenshot service disconnected. Reconnecting…",
                     "The UserService Binder connection was lost.", true, true, false, false);
@@ -187,6 +192,7 @@ public final class ScreenshotUserServiceManager {
             service = null;
             binding = false;
             connectionLost = true;
+            cancelBindTimeoutLocked();
         }
         publishState("SHIZUKU_UNAVAILABLE",
                 "Shizuku stopped or restarted. Waiting for it to become available.",
@@ -278,6 +284,7 @@ public final class ScreenshotUserServiceManager {
                 service = null;
                 binding = false;
                 connectionLost = true;
+                cancelBindTimeoutLocked();
                 changed = true;
             }
         }
@@ -342,6 +349,9 @@ public final class ScreenshotUserServiceManager {
         }
 
         if (!shizukuReady) {
+            if (!"SHIZUKU_UNAVAILABLE".equals(snapshot.getState())) {
+                Toast.makeText(appContext, "Shizuku is not running", Toast.LENGTH_LONG).show();
+            }
             publishState("SHIZUKU_UNAVAILABLE", "Shizuku is not running. Start Shizuku to enable screenshots.",
                     "Shizuku's server Binder is unavailable.", false, false, false, false);
             queueDiagnosticEvent("USER_SERVICE_BIND_BLOCKED",
@@ -364,6 +374,10 @@ public final class ScreenshotUserServiceManager {
         }
 
         if (!permissionGranted) {
+            if (!"PERMISSION_REQUIRED".equals(snapshot.getState())) {
+                Toast.makeText(appContext, "Authorize Screenshot in Shizuku",
+                        Toast.LENGTH_LONG).show();
+            }
             publishState("PERMISSION_REQUIRED", "Authorize Screenshot in Shizuku to enable capture.",
                     "Shizuku permission has not been granted to this app.",
                     true, false, false, false);
@@ -388,8 +402,12 @@ public final class ScreenshotUserServiceManager {
                 connectionLost = false;
             }
             binding = true;
+            bindAttemptGeneration++;
             lastBindStartedNanos = SystemClock.elapsedRealtimeNanos();
             lastBindStartedAtMillis = System.currentTimeMillis();
+            final long attempt = bindAttemptGeneration;
+            bindTimeoutRunnable = () -> handleBindTimeout(attempt);
+            mainHandler.postDelayed(bindTimeoutRunnable, BIND_TIMEOUT_MS);
         }
 
         publishState("CONNECTING", "Connecting to Shizuku screenshot service…", "",
@@ -408,13 +426,15 @@ public final class ScreenshotUserServiceManager {
             synchronized (this) {
                 binding = false;
                 connectionLost = true;
+                cancelBindTimeoutLocked();
             }
             String error = e.getClass().getSimpleName() + ": " + safeMessage(e);
             publishState("FAILED", "Screenshot service connection failed.", error,
                     true, true, false, false);
             queueDiagnosticEvent("USER_SERVICE_BIND_FAILED",
                     "errorType=" + e.getClass().getSimpleName()
-                            + "; errorMessage=" + safeMessage(e));
+                            + "; errorMessage=" + safeMessage(e)
+                            + "; errorStackTrace=" + Log.getStackTraceString(e));
             Toast.makeText(appContext, "Screenshot service connection failed: "
                     + safeMessage(e), Toast.LENGTH_LONG).show();
             Log.e(TAG, "UserService bind failed.", e);
@@ -426,11 +446,37 @@ public final class ScreenshotUserServiceManager {
         queueDiagnosticEvent(captureId, event, details);
     }
 
+    private void handleBindTimeout(long attempt) {
+        synchronized (this) {
+            if (!binding || attempt != bindAttemptGeneration) return;
+            binding = false;
+            connectionLost = true;
+            bindTimeoutRunnable = null;
+        }
+        String error = "No UserService onServiceConnected callback arrived within "
+                + BIND_TIMEOUT_MS + " ms.";
+        publishState("FAILED", "Screenshot service connection timed out.", error,
+                true, true, false, false);
+        queueDiagnosticEvent("USER_SERVICE_BIND_TIMEOUT",
+                "timeoutMillis=" + BIND_TIMEOUT_MS + "; connectionGeneration=" + connectionGeneration);
+        Toast.makeText(appContext, "Screenshot service connection timed out. Tap retry.",
+                Toast.LENGTH_LONG).show();
+        Log.e(TAG, error);
+    }
+
+    private void cancelBindTimeoutLocked() {
+        if (bindTimeoutRunnable != null) {
+            mainHandler.removeCallbacks(bindTimeoutRunnable);
+            bindTimeoutRunnable = null;
+        }
+    }
+
     private void handleDeadConnection(String callback, ComponentName name, String reason) {
         synchronized (this) {
             service = null;
             binding = false;
             connectionLost = true;
+            cancelBindTimeoutLocked();
         }
         publishState("RECONNECTING", "Screenshot service connection was invalidated. Reconnecting…",
                 reason, true, true, false, false);

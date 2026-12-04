@@ -295,6 +295,8 @@ private fun LatestReportRow(report: JSONObject, onClick: () -> Unit) {
 @Composable
 private fun SetupNotice(state: MainScreenState, actions: MainScreenActions) {
     val message = when {
+        state.userServiceConnectionState == "CHECKING" -> "Checking Shizuku availability…"
+        state.userServiceConnectionState == "CONNECTING" -> state.userServiceConnectionMessage
         !state.shizukuAvailable -> "Start Shizuku. The screenshot service cannot connect until Shizuku is running."
         !state.shizukuPermissionGranted -> "Authorize Screenshot in Shizuku so the screenshot service can start."
         !state.userServiceConnected -> state.userServiceConnectionMessage
@@ -722,8 +724,10 @@ private fun DiagnosticEventCard(event: DiagnosticEventUiModel) {
 private fun SystemStatusPanel(state: MainScreenState, actions: MainScreenActions) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("System status", style = MaterialTheme.typography.titleMedium)
-        StatusRow("Shizuku service", state.shizukuAvailable, if (state.shizukuAvailable) "Running" else "Not running")
-        StatusRow("App authorization", state.shizukuPermissionGranted, if (state.shizukuPermissionGranted) "Granted" else "Required")
+        StatusRow("Shizuku service", state.shizukuAvailable,
+            if (state.userServiceConnectionState == "CHECKING") "Checking…" else if (state.shizukuAvailable) "Running" else "Not running")
+        StatusRow("App authorization", state.shizukuPermissionGranted,
+            if (state.userServiceConnectionState == "CHECKING") "Checking…" else if (state.shizukuPermissionGranted) "Granted" else "Required")
         StatusRow("Floating control", state.overlayPermissionGranted, if (state.overlayPermissionGranted) "Allowed" else "Permission needed")
         StatusRow("Report fallback", state.directStorageAccess || state.shizukuPermissionGranted, if (state.directStorageAccess) "Available" else if (state.shizukuPermissionGranted) "Not needed" else "Not available")
         StatusRow("Capture connection", state.userServiceConnected, state.userServiceConnectionMessage)

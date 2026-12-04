@@ -41,7 +41,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
     private String activeCaptureCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;
     private final MainScreenStateHolder uiState = new MainScreenStateHolder();
 
-    private boolean screenshotPending;
+
     private boolean overlayPermissionRequested;
 
     private volatile long screenshotStartNanos;
@@ -416,7 +416,6 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         activeCaptureCategoryPath = selectedCategory == null
                 ? CaptureCategoryStore.DEFAULT_DIRECTORY : selectedCategory.path;
 
-        screenshotPending = true;
         logDiagnosticEvent(activeCaptureId, "APP_CAPTURE_SCHEDULED",
                 "source=Main Activity; compressionLevel=" + activeCompressionLevel
                         + "; categoryId=" + activeCaptureCategoryId
@@ -425,12 +424,12 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
         IScreenshotUserService connectedService = userServiceManager.getService();
         if (connectedService == null) {
-            showFailureTimingReport("Screenshot UserService is not connected. "
-                    + userServiceManager.getSnapshot().getMessage());
+            String reason = userServiceManager.getSnapshot().getMessage();
+            userServiceManager.recordDiagnosticEvent(activeCaptureId, "APP_CAPTURE_BLOCKED",
+                    "reason=USER_SERVICE_NOT_CONNECTED; message=" + reason);
+            showFailureTimingReport("Screenshot UserService is not connected. " + reason);
             return;
         }
-
-        screenshotPending = false;
         setCaptureMessage("Screenshot: capturing...", true);
         runScreenshot();
     }
