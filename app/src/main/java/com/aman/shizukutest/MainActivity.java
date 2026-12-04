@@ -862,6 +862,8 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 });
             } catch (Exception e) {
                 boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+                logDiagnosticEvent(null, "APP_REPORT_LIST_FAILED",
+                        android.util.Log.getStackTraceString(e));
                 mainHandler.post(() -> {
                     if (fallbackUsed) Toast.makeText(MainActivity.this,
                             "Attempted report reading with all-files access after Shizuku failed.",
@@ -893,6 +895,8 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 });
             } catch (Exception e) {
                 boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+                logDiagnosticEvent(null, "APP_DIAGNOSTIC_READ_FAILED",
+                        android.util.Log.getStackTraceString(e));
                 mainHandler.post(() -> {
                     if (fallbackUsed) Toast.makeText(MainActivity.this,
                             "Attempted diagnostic reading with all-files access after Shizuku failed.",
@@ -923,6 +927,8 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 });
             } catch (Exception e) {
                 boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+                logDiagnosticEvent(null, "APP_DIAGNOSTIC_RAW_READ_FAILED",
+                        android.util.Log.getStackTraceString(e));
                 mainHandler.post(() -> {
                     if (fallbackUsed) Toast.makeText(MainActivity.this,
                             "Attempted raw-file reading with all-files access after Shizuku failed.",
@@ -1028,6 +1034,9 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
             } catch (Exception e) {
                 boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+                logDiagnosticEvent(null,
+                        allLogs ? "APP_LOG_EXPORT_FAILED" : "APP_REPORT_EXPORT_FAILED",
+                        android.util.Log.getStackTraceString(e));
                 mainHandler.post(() -> {
                     if (fallbackUsed) Toast.makeText(MainActivity.this,
                             "Attempted export using all-files access after Shizuku failed.",
