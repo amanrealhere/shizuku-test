@@ -1,5 +1,7 @@
 package com.aman.shizukutest;
 
+import com.aman.shizukutest.IScreenshotAppBridge;
+
 interface IScreenshotUserService {
     void destroy() = 16777114;
 
