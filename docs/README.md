@@ -20,6 +20,8 @@ This folder is the maintained engineering reference for the Android application.
 
 ## Data, diagnostics, and development
 
+- [Data and privacy boundaries](data-and-privacy-boundaries.md) — screenshot metadata, report/log contents, local storage, exports, and repository security considerations.
+
 - [Capture report lifecycle and recovery](report-lifecycle-and-recovery.md) — pending capture journal, AtomicFile writes, interrupted recovery, History reads, and exports.
 - [Build, signing, and release workflow](release-and-ci.md) — Actions dispatch inputs, native build, signing, publishing, log attachment, and security findings.
 - [Main-branch implementation audit](implementation-audit-main.md) — documentation-to-source verification and findings for the audited main commit.
