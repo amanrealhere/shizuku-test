@@ -555,7 +555,7 @@ public synchronized String capture(
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
-            if (c == '/' || c == '\\\\'
+            if (c == '/' || c == '\\'
                     || c == ':' || c == '*'
                     || c == '?' || c == '"'
                     || c == '<' || c == '>'
