@@ -226,14 +226,27 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     }
 
     @Override
-    public String readDiagnosticEventsRaw() throws RemoteException {
+    public long getDiagnosticEventsRawSize() throws RemoteException {
         try {
-            return getReportStore().readDiagnosticEventsRaw();
+            return getReportStore().getDiagnosticEventsRawSize();
         } catch (Exception e) {
-            appendDiagnosticEventQuietly(null, "DIAGNOSTIC_RAW_READ_FAILED",
+            appendDiagnosticEventQuietly(null, "DIAGNOSTIC_RAW_SIZE_FAILED",
                     e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
-            return "DIAGNOSTIC_RAW_READ_FAILED\n"
-                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
+            return -1L;
+        }
+    }
+
+    @Override
+    public byte[] readDiagnosticEventsRawChunk(long offset, int maxBytes)
+            throws RemoteException {
+        try {
+            return getReportStore().readDiagnosticEventsRawChunk(offset, maxBytes);
+        } catch (Exception e) {
+            appendDiagnosticEventQuietly(null, "DIAGNOSTIC_RAW_CHUNK_FAILED",
+                    "offset=" + offset + "; maxBytes=" + maxBytes + "; "
+                            + e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
+            throw new RemoteException("Could not read raw diagnostic chunk: "
+                    + safeErrorMessage(e));
         }
     }
 
