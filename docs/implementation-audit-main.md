@@ -126,5 +126,7 @@ Use the manual verification checklist on a real device for those claims.
 3. **Resource limit — raw diagnostic viewer.** The file is intentionally unbounded, but the UI reads it into one String. Very large histories can create memory and rendering pressure. Export All Logs is preferable for large histories.
 4. **Runtime coverage — manual checklist.** The checklist is not automated evidence. Device tests remain necessary for Android/Shizuku/native behavior.
 5. **Maintainability — duplicated user-facing storage fallback feedback.** MainActivity and ScreenshotUserServiceManager each surface fallback outcomes; changes to the fallback contract should be checked in both call paths.
+6. **Repository hygiene — crash log in public tree.** The recursive tree includes `logs/crash-log-3dec26.txt` (about 83 KB). Its contents were not inspected in this audit; review it for device identifiers, package names, paths, stack traces, tokens, or personal data before keeping it public.
+7. **Automated test coverage — no test source set in the inspected tree.** The recursive tree did not show an `app/src/test` or `app/src/androidTest` test suite. The current documented verification is primarily a manual device checklist.
 
 No application behavior was changed as part of this documentation audit. The signing workflow was documented, not modified.
