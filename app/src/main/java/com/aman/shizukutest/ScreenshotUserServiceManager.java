@@ -37,6 +37,7 @@ public final class ScreenshotUserServiceManager {
     private static final String TAG = "ScreenshotUserService";
     private static final long RECONNECT_DELAY_MS = 750L;
     private static final long BIND_TIMEOUT_MS = 15_000L;
+    private static final int MAX_PENDING_DIAGNOSTICS = 256;
     private static volatile ScreenshotUserServiceManager instance;
 
     public interface Listener {
@@ -558,6 +559,12 @@ public final class ScreenshotUserServiceManager {
         recordConnectionEvent(current, captureId, event, details);
     }
 
+    public void clearPendingDiagnostics() {
+        synchronized (pendingDiagnostics) {
+            pendingDiagnostics.clear();
+        }
+    }
+
     private void flushPendingDiagnostics(IScreenshotUserService remote) {
         List<PendingDiagnostic> queued;
         synchronized (pendingDiagnostics) {
@@ -596,6 +603,9 @@ public final class ScreenshotUserServiceManager {
                 // still persist it. It cannot be written to disk without either
                 // Shizuku or all-files access.
                 synchronized (pendingDiagnostics) {
+                    if (pendingDiagnostics.size() >= MAX_PENDING_DIAGNOSTICS) {
+                        pendingDiagnostics.remove(0);
+                    }
                     pendingDiagnostics.add(new PendingDiagnostic(event,
                             (captureId == null ? "" : "captureId=" + captureId + "; ")
                                     + details));
