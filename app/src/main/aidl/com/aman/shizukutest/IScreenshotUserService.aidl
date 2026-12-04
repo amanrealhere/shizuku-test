@@ -36,7 +36,9 @@ interface IScreenshotUserService {
 
     String listDiagnosticEventsJson() = 12;
 
-    String readDiagnosticEventsRaw() = 13;
+    long getDiagnosticEventsRawSize() = 13;
+
+    byte[] readDiagnosticEventsRawChunk(long offset, int maxBytes) = 14;
 
     String exportAllReports() = 6;
 
