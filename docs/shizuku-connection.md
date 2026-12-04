@@ -70,10 +70,11 @@ ScreenshotUserServiceManager is the only class that calls Shizuku's UserService 
 
 The manager:
 1. creates the stable UserService arguments (including tag, process suffix, and UserService version) and one ServiceConnection;
-2. subscribes to Shizuku binder-received and binder-dead callbacks;
-3. checks that Shizuku is running and app authorization is granted;
-4. starts one binding attempt at a time;
-5. converts the returned Binder into IScreenshotUserService;
+2. subscribes through Shizuku.addBinderReceivedListenerSticky() and Shizuku.addBinderDeadListener();
+3. checks Shizuku.pingBinder() and Shizuku.checkSelfPermission() before binding;
+4. starts one binding attempt at a time through Shizuku.bindUserService();
+5. handles ServiceConnection.onServiceConnected(), onServiceDisconnected(), onBindingDied(), and onNullBinding();
+6. converts the returned Binder with IScreenshotUserService.Stub.asInterface();
 6. stores the live interface in a process-wide singleton;
 7. publishes state changes to listeners;
 8. records connection diagnostics and shows connection toasts;

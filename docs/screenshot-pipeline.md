@@ -62,19 +62,19 @@ The process writes binary data to stdout. Standard error is redirected to a temp
 
 ### Relevant screencap options
 
-The current AOSP command-line usage is approximately:
+The current AOSP parser accepts these relevant options:
 
-~~~text
-screencap [-a] [-h] [-p] [-j] [-d display-id] [FILENAME]
-~~~
+| Option | Meaning |
+|---|---|
+| -h / --help | Print help |
+| -a | Capture all active displays; when writing files, add an index suffix |
+| -d display-id | Select one display |
+| -p / --png | Encode PNG output |
+| -j / --jpeg | Encode JPEG output |
+| --hint-for-seamless | Use SurfaceFlinger's seamless-transition hint path |
+| FILENAME | Optional output file; if omitted, write to stdout |
 
-- -h prints help.
-- -a captures all active displays and adds an index suffix to each filename.
-- -d display-id selects one display.
-- -p requests PNG output.
-- -j requests JPEG output.
-- --hint-for-seamless is an additional long option on current AOSP.
-- With no filename, screencap writes its result to stdout.
+The AOSP usage string lists the common short options as screencap [-a] [-h] [-p] [-d display-id] [FILENAME]; the option parser also accepts -j and --jpeg. With no filename, screencap writes its result to stdout.
 
 The app intentionally invokes screencap with no flags and no filename. This selects the default display and writes raw header + pixels to stdout. It does not use -p because the app needs the raw RGBA buffer so it can apply its own libpng compression setting and then write XMP metadata. It does not use -j because JPEG would discard the exact RGBA/alpha pipeline.
 
