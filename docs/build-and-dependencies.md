@@ -41,7 +41,11 @@ The release build command is:
 gradle --stacktrace --console=plain --build-cache --parallel --max-workers="$(nproc)" assembleRelease
 ~~~
 
-The workflow then signs and verifies the APK, uploads the APK as a build artifact, and publishes the GitHub Release in the following job. A successful Gradle build alone is not proof that the release was published; both job conclusions and the release itself must be checked.
+The workflow then signs and verifies the APK, uploads the APK and checksum as a build artifact, publishes the GitHub Release in the following job, and dispatches a separate helper workflow to attach the Build APK job log. A successful Gradle build alone is not proof that the release was published; both job conclusions and the release itself must be checked.
+
+## Android Gradle plugins and app dependencies
+
+The root build declares Android Gradle Plugin 8.13.2 and Kotlin Android/Compose plugins 2.3.21. The app module uses AppCompat 1.7.1, Shizuku API/provider 13.1.5, Compose BOM 2026.02.00, Lifecycle Runtime 2.9.4, and SavedState 1.5.0. The project uses Gradle 8.13 in the workflow; it invokes the installed Gradle command rather than a checked-in Gradle wrapper.
 
 ## Native dependency versions
 
@@ -91,6 +95,10 @@ The native dependency cache key includes:
 - hash of app/src/main/cpp/CMakeLists.txt.
 
 If a native dependency version or CMake configuration changes, update the cache key inputs so a stale dependency bundle is not reused.
+
+## Signing security warning
+
+The current workflow downloads an unencrypted PKCS#8 private signing key from the public repository `amanrealhere/web`. The repository is public, so the private key is publicly retrievable and must be treated as compromised. Matching the key to its certificate verifies pair consistency; it does not make the key secret. Do not treat signatures made with this key as proof that only the project owner produced the APK. See [Build, signing, and release workflow](release-and-ci.md) for the finding and a safe remediation plan. This documentation update does not change the workflow.
 
 ## Build and release safety
 
