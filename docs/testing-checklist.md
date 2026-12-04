@@ -131,7 +131,43 @@ The expected behavior is process-lifetime reuse, not an immortal connection. And
 - [ ] Append diagnostic events until diagnostic-events.ndjson exceeds 5 MiB; confirm no size-triggered rotation or refusal occurs and the same active file continues growing.
 - [ ] Confirm historical diagnostic-events-*.ndjson archives from earlier versions remain readable.
 
-## 12. Build and release verification
+## 12. Save locations and categories
+
+- [ ] Confirm Default resolves to /storage/emulated/0/Pictures/Screenshot Test.
+- [ ] Create a category with a unique name and a local absolute path.
+- [ ] Confirm names longer than 48 characters and duplicate names are rejected.
+- [ ] Confirm more than 30 user-created categories cannot be added.
+- [ ] Select the category and capture; confirm the screenshot is written to that folder.
+- [ ] Confirm the capture report and diagnostic NDJSON remain under the shared default root, not inside the selected category.
+- [ ] Browse to a local folder through the document-tree picker and confirm it resolves to a filesystem path.
+- [ ] Choose an unsupported provider location and confirm the app rejects it rather than treating the URI as a writable screenshot destination.
+- [ ] Delete a category and confirm existing screenshot files are not moved or deleted.
+- [ ] Change the active category after starting a timer; confirm that timer still uses the category snapshot taken when it was started.
+
+## 13. Overlay gestures and timer lifecycle
+
+- [ ] Drag the floating button and confirm it clamps to display bounds and snaps to the nearest horizontal edge.
+- [ ] Confirm its position is restored after service recreation when the preference remains enabled.
+- [ ] Single-tap the button and confirm it captures.
+- [ ] Double-tap within the 250 ms recognition window and confirm it opens/closes the assistant menu rather than starting a screenshot.
+- [ ] Start a timer using a preset and a custom duration; confirm custom values outside 1–999 are rejected.
+- [ ] Close the assistant menu while a timer is running; confirm the timer continues.
+- [ ] Cancel the timer and confirm its persisted timer fields are cleared.
+- [ ] Recreate the overlay service in the same boot and confirm a valid timer is restored.
+- [ ] Change wall-clock time or simulate a reboot and confirm stale timer state is discarded when the wall-clock/elapsed-time consistency check fails.
+- [ ] Let a timer expire during another capture and confirm the timer capture is queued until the current capture finishes.
+- [ ] Force-stop the app with a timer pending and confirm no guarantee of a queued capture after process death is assumed.
+
+## 14. Android permission combinations
+
+- [ ] Deny overlay permission and confirm the overlay service does not add a floating window.
+- [ ] Grant overlay permission and confirm the overlay can be enabled.
+- [ ] Deny notification permission on Android 13+ and confirm the service behavior/notification visibility matches the platform version.
+- [ ] Grant Shizuku authorization while All files access is denied; confirm normal screenshot capture and UserService storage still work.
+- [ ] Stop Shizuku while All files access is granted; confirm report/diagnostic fallback works but screenshot capture does not.
+- [ ] Review the package-label callback for a package visibility failure and confirm package ID fallback is reported.
+
+## 15. Build and release verification
 
 - [ ] Run the requested GitHub Actions build against the intended main commit.
 - [ ] Confirm the Build APK job succeeded.
