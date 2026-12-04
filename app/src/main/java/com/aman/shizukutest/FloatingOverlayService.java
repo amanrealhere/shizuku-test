@@ -59,9 +59,9 @@ public class FloatingOverlayService extends Service {
             "floating_screenshot_service";
 
     private static final int NOTIFICATION_ID = 4101;
-    private static final int BUTTON_SIZE_DP = 48;
+    private static final int BUTTON_SIZE_DP = 56;
     private static final int SNAP_DURATION_MS = 180;
-    private static final long DOUBLE_TAP_WINDOW_MS = 150L;
+    private static final long DOUBLE_TAP_WINDOW_MS = 200L;
     private static final String KEY_TIMER_END = "assistant_timer_end_elapsed";
     private static final String KEY_TIMER_START = "assistant_timer_start_elapsed";
     private static final String KEY_TIMER_DURATION = "assistant_timer_duration_seconds";
@@ -365,11 +365,11 @@ public class FloatingOverlayService extends Service {
 
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.OVAL);
-        background.setColor(Color.rgb(17, 17, 17));
-        background.setStroke(dp(1), 0x66FFFFFF);
+        background.setColor(Color.rgb(66, 70, 75));
+        background.setStroke(dp(1), 0x55FFFFFF);
 
         RippleDrawable ripple = new RippleDrawable(
-                ColorStateList.valueOf(0x44FFFFFF),
+                ColorStateList.valueOf(0x55FFFFFF),
                 background,
                 null
         );
@@ -378,7 +378,7 @@ public class FloatingOverlayService extends Service {
 
         button.setImageResource(R.drawable.ic_screenshot_camera);
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        button.setPadding(dp(12), dp(12), dp(12), dp(12));
+        button.setPadding(dp(7), dp(7), dp(7), dp(7));
         button.setBackground(ripple);
         button.setElevation(dp(7));
         button.setAlpha(0.97f);
@@ -391,13 +391,17 @@ public class FloatingOverlayService extends Service {
                         ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                         : WindowManager.LayoutParams.TYPE_PHONE;
 
+        // Keep split touch enabled: the overlay can receive its own touch stream
+        // while the underlying app continues an existing gesture.
+        final int overlayWindowFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_SPLIT_TOUCH;
+
         buttonParams = new WindowManager.LayoutParams(
                 dp(BUTTON_SIZE_DP),
                 dp(BUTTON_SIZE_DP),
                 windowType,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        | WindowManager.LayoutParams.FLAG_SPLIT_TOUCH,
+                overlayWindowFlags,
                 PixelFormat.TRANSLUCENT
         );
 
