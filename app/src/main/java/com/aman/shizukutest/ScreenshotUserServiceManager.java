@@ -95,8 +95,9 @@ public final class ScreenshotUserServiceManager {
     private final IScreenshotAppBridge appBridge;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
-    private final ExecutorService diagnosticExecutor = Executors.newSingleThreadExecutor();
+    private ExecutorService diagnosticExecutor = Executors.newSingleThreadExecutor();
     private final List<PendingDiagnostic> pendingDiagnostics = new ArrayList<>();
+    private static final String PREF_DIAGNOSTIC_LOGGING_ENABLED = "diagnostic_logging_enabled";
 
     private final Shizuku.UserServiceArgs userServiceArgs =
             new Shizuku.UserServiceArgs(new ComponentName(
@@ -559,10 +560,12 @@ public final class ScreenshotUserServiceManager {
         recordConnectionEvent(current, captureId, event, details);
     }
 
-    public void clearPendingDiagnostics() {
+    public synchronized void clearPendingDiagnostics() {
         synchronized (pendingDiagnostics) {
             pendingDiagnostics.clear();
         }
+        diagnosticExecutor.shutdownNow();
+        diagnosticExecutor = Executors.newSingleThreadExecutor();
     }
 
     private void flushPendingDiagnostics(IScreenshotUserService remote) {
@@ -580,8 +583,10 @@ public final class ScreenshotUserServiceManager {
      * Persist through the UserService first. ReportStorage owns the only
      * app-process fallback and gates it on MANAGE_EXTERNAL_STORAGE.
      */
-    private void recordConnectionEvent(IScreenshotUserService remote, String captureId,
+    private synchronized void recordConnectionEvent(IScreenshotUserService remote, String captureId,
                                        String event, String details) {
+        if (!appContext.getSharedPreferences(FloatingOverlayService.PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(PREF_DIAGNOSTIC_LOGGING_ENABLED, true)) return;
         diagnosticExecutor.execute(() -> {
             try {
                 String result = ReportStorage.recordDiagnosticEvent(
