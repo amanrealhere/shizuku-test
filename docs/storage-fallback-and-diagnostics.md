@@ -113,15 +113,19 @@ The Diagnostics destination presents:
 - View raw NDJSON file / Copy full file actions;
 - Refresh and Export All Logs controls.
 
-A raw event line is the individual event JSON object represented by a card. The reader currently retains the event object and renders its compact JSON serialization for inspection. The raw-file viewer is different: it returns the exact active file contents without parsing, pretty-printing, or re-serializing them.
+A raw event line is the individual event JSON object represented by a card. The UserService reader adds the original on-disk line to the response as the in-memory `__rawLine` field. DiagnosticEventReader uses that exact line for the card's raw JSON view when it is present; it falls back to serializing the parsed object only if the field is absent. The raw-file viewer is different: it returns the exact active file contents without parsing, pretty-printing, or re-serializing them.
 
 The raw-file AIDL interface is read-only and transfers the file in bounded 48 KiB chunks to stay below Binder transaction limits. It does not change the on-disk file. A large NDJSON file can consume substantial memory when loaded into a String and rendered in Compose. This is a presentation/runtime resource consideration, not a file-size cap. For very large histories, Export All Logs is the better way to inspect the data externally.
+
+Folder selection is a separate concern: the Save locations UI uses `ACTION_OPEN_DOCUMENT_TREE` to resolve a local external-storage path. It does not use the selected document URI as a SAF writer and does not change the no-SAF-fallback rule in this storage policy. See [Save locations and filesystem layout](save-locations-and-storage-layout.md).
 
 ## 9. Connection lifecycle diagnostics
 
 ScreenshotUserServiceManager owns connection diagnostics. While connected, it records through the UserService. When disconnected, it attempts ReportStorage's all-files fallback. If that fails because all-files access is unavailable, it keeps the event in an in-memory pending queue and retries after reconnection.
 
 The pending queue is not a replacement for disk persistence and cannot survive app-process death. It exists only to preserve connection details during a temporary outage when no durable writer is available. It must not cause screenshot capture to continue without Shizuku.
+
+See [Capture report lifecycle and recovery](report-lifecycle-and-recovery.md) for the pending capture journal, AtomicFile report writes, interrupted-capture recovery, and report exports.
 
 ## 10. Developer rules
 
