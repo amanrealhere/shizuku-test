@@ -645,13 +645,23 @@ private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenAc
         if (!state.directStorageAccess && !state.shizukuPermissionGranted && android.os.Build.VERSION.SDK_INT >= 30) {
             TextButton(onClick = actions::onRequestStorageAccess) { Text("Allow optional report fallback access") }
         }
-        if (state.diagnosticsText.isBlank()) {
-            Text("No diagnostic events loaded yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (state.diagnosticsError.isNotBlank()) {
+            Text(state.diagnosticsError, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error)
+        }
+        if (state.diagnosticEvents.isEmpty()) {
+            Text(if (state.diagnosticsLoading) "Loading diagnostic events…"
+                else "No diagnostic events recorded.", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(8.dp)) {
-                Text(state.diagnosticsText, Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurface)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.diagnosticEvents.forEach { event -> DiagnosticEventCard(event) }
             }
-            TextButton(onClick = { actions.onCopyText("Diagnostic events", state.diagnosticsText) }) { Text("Copy events") }
+        }
+        if (state.diagnosticsRawJson.isNotBlank()) {
+            TextButton(onClick = { actions.onCopyText("Diagnostic events JSON", state.diagnosticsRawJson) }) {
+                Text("Copy stored event data")
+            }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -662,6 +672,49 @@ private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenAc
             Button(onClick = actions::onRunNativeTests) { Text("Run") }
         }
         TextButton(onClick = actions::onExportLogs) { Text("Export logs") }
+    }
+}
+
+@Composable
+private fun DiagnosticEventCard(event: DiagnosticEventUiModel) {
+    val severityColor = when (event.severity) {
+        "ERROR" -> MaterialTheme.colorScheme.error
+        "WARNING" -> Color(0xFFE0A12B)
+        else -> MaterialTheme.colorScheme.primary
+    }
+    Surface(
+        Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(10.dp)
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(event.severity, style = MaterialTheme.typography.labelSmall,
+                    color = severityColor, fontWeight = FontWeight.Bold)
+                Text(" · " + event.category, style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    if (event.timestampMillis > 0L)
+                        DateFormat.format("MMM d · h:mm:ss a", event.timestampMillis).toString()
+                    else "Time unavailable",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(event.title, style = MaterialTheme.typography.titleSmall)
+            Text(event.description, style = MaterialTheme.typography.bodySmall)
+            Text(event.event, style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            event.details.take(8).forEach { (key, value) ->
+                DetailLine(key.replace('_', ' '), value)
+            }
+            if (event.details.size > 8) {
+                Text("${event.details.size - 8} additional detail fields are available in the copied event data.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 

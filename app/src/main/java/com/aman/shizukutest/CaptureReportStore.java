@@ -911,6 +911,61 @@ public final class CaptureReportStore {
         return archive.toString(2);
     }
 
+    /**
+     * Returns recent stored diagnostic events as a JSON envelope for the UI.
+     * The on-disk NDJSON event records are read-only here and are not rewritten.
+     */
+    public synchronized String buildRecentDiagnosticEventsJson(int requestedLimit)
+            throws IOException {
+        int limit = Math.max(1, Math.min(requestedLimit, 500));
+        List<JSONObject> recent = new ArrayList<>();
+        JSONArray malformedLines = new JSONArray();
+        int scanned = 0;
+        int malformedCount = 0;
+
+        for (File source : getDiagnosticEventFiles()) {
+            if (!source.isFile()) continue;
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    new FileInputStream(source), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    try {
+                        JSONObject event = new JSONObject(line);
+                        if (!isCurrentDiagnosticEvent(event)) continue;
+                        scanned++;
+                        recent.add(event);
+                        if (recent.size() > limit) recent.remove(0);
+                    } catch (Exception malformed) {
+                        malformedCount++;
+                        if (malformedLines.length() < 20) {
+                            malformedLines.put(line.substring(0, Math.min(line.length(), 2048)));
+                        }
+                    }
+                }
+            }
+        }
+
+        JSONArray events = new JSONArray();
+        for (JSONObject event : recent) events.put(event);
+
+        JSONObject result = new JSONObject();
+        try {
+            result.put("format", "screenshot-diagnostic-events");
+            result.put("schemaVersion", 1);
+            result.put("eventSchemaVersion", DIAGNOSTIC_EVENT_SCHEMA_VERSION);
+            result.put("requestedLimit", limit);
+            result.put("scannedCurrentEvents", scanned);
+            result.put("returnedEvents", events.length());
+            result.put("malformedLineCount", malformedCount);
+            result.put("events", events);
+            result.put("malformedLines", malformedLines);
+            result.put("historyExport", "Export All Logs");
+        } catch (org.json.JSONException e) {
+            throw new IOException("Could not build diagnostic event response", e);
+        }
+        return result.toString();
+    }
+
     public synchronized String buildRecentDiagnosticEventsLog(int requestedLimit)
             throws IOException {
         int limit = Math.max(1, Math.min(requestedLimit, 500));

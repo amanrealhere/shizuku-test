@@ -208,6 +208,24 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     }
 
     @Override
+    public String listDiagnosticEventsJson() throws RemoteException {
+        try {
+            return getReportStore().buildRecentDiagnosticEventsJson(150);
+        } catch (Exception e) {
+            appendDiagnosticEventQuietly(null, "DIAGNOSTIC_LIST_JSON_FAILED",
+                    e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
+            org.json.JSONObject error = new org.json.JSONObject();
+            try {
+                error.put("format", "screenshot-diagnostic-events");
+                error.put("schemaVersion", 1);
+                error.put("events", new org.json.JSONArray());
+                error.put("error", safeErrorMessage(e));
+            } catch (org.json.JSONException ignored) { }
+            return error.toString();
+        }
+    }
+
+    @Override
     public String listDiagnosticEvents() throws RemoteException {
         try {
             CaptureReportStore store =

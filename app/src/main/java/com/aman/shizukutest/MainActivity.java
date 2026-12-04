@@ -830,15 +830,27 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         }).start();
     }
     @Override public void onRefreshDiagnostics() {
-        uiState.setDiagnostics(uiState.getState().getDiagnosticsText(), true);
+        MainScreenState current = uiState.getState();
+        uiState.setDiagnostics(current.getDiagnosticEvents(),
+                current.getDiagnosticsRawJson(), current.getDiagnosticsError(), true);
         final IScreenshotUserService service = userServiceManager.getService();
+        if (service == null) {
+            ScreenshotUserServiceManager.ConnectionSnapshot snapshot = userServiceManager.getSnapshot();
+            uiState.setDiagnostics(current.getDiagnosticEvents(), current.getDiagnosticsRawJson(),
+                    "Diagnostic events are unavailable because the screenshot service is not connected. "
+                            + snapshot.getMessage() + " " + snapshot.getError(), false);
+            return;
+        }
         new Thread(() -> {
             try {
-                String result = ReportStorage.listDiagnosticEvents(service);
-                mainHandler.post(() -> uiState.setDiagnostics(result, false));
+                String raw = service.listDiagnosticEventsJson();
+                DiagnosticEventReadResult parsed = DiagnosticEventReader.parse(raw);
+                mainHandler.post(() -> uiState.setDiagnostics(parsed.getEvents(), raw,
+                        parsed.getError(), false));
             } catch (Exception e) {
-                mainHandler.post(() -> uiState.setDiagnostics("Could not load diagnostics: "
-                        + safeErrorMessage(e), false));
+                mainHandler.post(() -> uiState.setDiagnostics(
+                        current.getDiagnosticEvents(), current.getDiagnosticsRawJson(),
+                        "Could not load diagnostics: " + safeErrorMessage(e), false));
             }
         }).start();
     }

@@ -32,6 +32,8 @@ interface IScreenshotUserService {
 
     String listDiagnosticEvents() = 10;
 
+    String listDiagnosticEventsJson() = 12;
+
     String exportAllReports() = 6;
 
     String exportAllLogs() = 7;

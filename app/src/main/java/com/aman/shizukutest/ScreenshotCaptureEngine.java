@@ -2,6 +2,7 @@ package com.aman.shizukutest;
 
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.util.Log;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;

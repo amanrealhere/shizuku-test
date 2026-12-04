@@ -22,7 +22,9 @@ data class MainScreenState(
     val activeCategoryId: String = "",
     val reports: List<JSONObject> = emptyList(),
     val reportsLoading: Boolean = false,
-    val diagnosticsText: String = "",
+    val diagnosticEvents: List<DiagnosticEventUiModel> = emptyList(),
+    val diagnosticsRawJson: String = "",
+    val diagnosticsError: String = "",
     val diagnosticsLoading: Boolean = false,
     val folderPickerResult: String? = null,
     val notice: String = ""
@@ -71,8 +73,14 @@ class MainScreenStateHolder {
         state = state.copy(reports = reports, reportsLoading = loading)
     }
 
-    fun setDiagnostics(text: String, loading: Boolean = false) {
-        state = state.copy(diagnosticsText = text, diagnosticsLoading = loading)
+    fun setDiagnostics(events: List<DiagnosticEventUiModel>, rawJson: String,
+                        error: String = "", loading: Boolean = false) {
+        state = state.copy(
+            diagnosticEvents = events,
+            diagnosticsRawJson = rawJson,
+            diagnosticsError = error,
+            diagnosticsLoading = loading
+        )
     }
 
     fun setFolderPickerResult(path: String?) {
