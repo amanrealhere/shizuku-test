@@ -101,29 +101,41 @@ The UI's **Raw report JSON** section and **Copy JSON** action use the original r
 
 ## Shared UserService connection
 
-The app owns one process-wide `ScreenshotUserServiceManager` and one Shizuku UserService binding:
+The app owns one process-wide ScreenshotUserServiceManager and one Shizuku UserService binding:
 
-- `MainActivity` starts the connection attempt as early as possible in `onCreate`, as soon as the app opens.
-- `FloatingOverlayService` and assistant-timer captures use the same manager and the same AIDL binder as the app's screenshot button.
-- The single binding uses the stable `ScreenshotUserService` tag and `screenshot` process suffix. The former separate Activity and floating-overlay UserService tags/processes are no longer used by current code.
-- A screenshot reuses the already-connected binder. It does not bind or unbind for each capture.
-- If Shizuku or the UserService connection is lost, the manager marks the connection unavailable. A new bind is attempted only when Shizuku becomes available again or a capture path needs the service.
-- Destroying or recreating the Activity or overlay component removes only that component's listener; it does not unbind or destroy the shared UserService. The non-daemon UserService lifetime follows the app process.
-- Every actual bind attempt shows a toast, and a successful connection shows a second toast.
+- MainActivity starts the connection attempt as early as possible in onCreate, as soon as the app opens.
+- FloatingOverlayService and assistant-timer captures use the same manager and the same AIDL binder as the app's screenshot button.
+- The stable UserService arguments use tag ScreenshotUserService, process suffix screenshot, UserService version 2, and daemon(false). The UserService version is separate from the Android app version (which remains 5); increment it when a service implementation change must make Shizuku recreate the remote process.
+- The non-daemon UserService lifetime follows the app process. The overlay's foreground service can keep that process active after the Activity task is removed from Recents, but Android can still terminate the process and Shizuku can stop/restart independently.
+- Destroying or recreating the Activity or overlay component removes only that component's listener; it does not unbind or destroy the shared UserService.
+- The manager publishes connection snapshots to listeners. The home screen updates from these events instead of continuously polling Shizuku.
+- The in-app capture button is disabled until the manager reports CONNECTED. The floating overlay remains available while disconnected; a screenshot attempt then displays an error toast, records a failed report/diagnostic event, and lets the manager reconnect separately.
+- Bind attempts, successful connections, failures, timeouts, connection loss, and binder death update diagnostic events. Actual bind attempts and successful connections show toasts.
+- The manager queues connection diagnostics in memory while the UserService is unavailable and flushes them after reconnection.
+
+The UserService process is separate from the app process and runs with the identity provided by Shizuku (normally shell UID 2000 for the ADB backend). See [shizuku-connection.md](shizuku-connection.md).
 
 ## Single screenshot pipeline
 
-Every capture source calls the same AIDL operation: `IScreenshotUserService.captureScreenshot()`. The implementation lives in `ScreenshotUserService.java` and owns the complete screenshot pipeline:
+Every capture source calls the same AIDL operation: IScreenshotUserService.captureScreenshot(). ScreenshotUserService.java is the Binder-facing entry point and delegates the actual operation to ScreenshotCaptureEngine.java.
 
-1. Resolve the foreground package and activity.
-2. Run Android `screencap` and read the raw RGBA frame.
-3. Encode the frame as PNG using the selected compression level.
-4. Write and verify the XMP metadata through the Exiv2 native bridge, including the foreground package ID.
-5. Finalize the screenshot filename and return the final path and metadata status.
+ScreenshotCaptureEngine owns the complete screenshot pipeline:
 
-The app button, floating overlay button, and assistant timer do not call separate capture or metadata operations. They submit capture details to the same service method and use its final result to save the capture report. The old standalone `takeScreenshot()` and `renameScreenshot()` Binder operations have been removed. Finalization is internal to `captureScreenshot()`, so a caller cannot accidentally omit XMP metadata or forget the final filename step.
+1. Resolve the foreground package and activity from dumpsys activity activities, with mCurrentFocus as a fallback.
+2. Resolve the friendly app label by calling IScreenshotAppBridge in the app process; the app process uses PackageManager and the declared QUERY_ALL_PACKAGES permission.
+3. Run Android screencap without -p and read the raw header plus RGBA pixel payload.
+4. Validate the 16-byte header and RGBA_8888 pixel format.
+5. Encode the direct RGBA buffer as PNG through libpng using the selected compression level.
+6. Write and verify XMP metadata through Exiv2.
+7. Finalize the screenshot filename using the sanitized friendly app label and return the final path/status.
 
-The UserService runs under Shizuku's shell identity and does not have the app process's `PackageManager`. Therefore the filename suffix and XMP application-name value use the foreground package ID; the XMP package-ID field also receives that exact package ID. The raw pre-finalization path is retained in the returned result for diagnostics, while `CAPTURE_PATH` always identifies the final screenshot path when finalization succeeds.
+The XMP fields include AppName (friendly app label), PackageName (package ID), ActivityName (fully qualified activity class), CaptureDateTime, and PackageActivity (package ID plus slash plus full activity class). The current repository uses flat properties under the CustomMetadata XMP namespace; it does not define a literal nested Fields struct.
+
+The app button, floating overlay button, and assistant timer do not call separate capture or metadata operations. They submit capture details to the same service method and use its final result to save the capture report. The old standalone takeScreenshot() and renameScreenshot() Binder operations have been removed. Finalization is internal to captureScreenshot(), so a caller cannot accidentally omit XMP metadata or forget the final filename step.
+
+The friendly app label is written to XMP AppName and used as the filename suffix. If PackageManager lookup fails, the package ID is used as a fallback and a diagnostic event records the lookup problem. The raw pre-finalization path is retained in the returned result for diagnostics, while CAPTURE_PATH identifies the final screenshot path when finalization succeeds.
+
+See [screenshot-pipeline.md](screenshot-pipeline.md) and [native-image-processing.md](native-image-processing.md) for the detailed command, header, libpng, Exiv2, and filename behavior.
 
 ## Diagnostic events
 
@@ -139,7 +151,7 @@ New NDJSON events use:
 - `deviceManufacturer`, `deviceModel`
 - Optional structured `details`
 
-The event classifier assigns explicit categories for service connections, captures, automation (overlay and timer), diagnostics, report storage, recovery, and general system activity. Severity distinguishes errors from warnings and informational events. The recent diagnostic view displays the app/build and Android/device context recorded with each event.
+The event classifier assigns explicit categories for service connections, captures, automation (overlay and timer), diagnostics, report storage, recovery, and general system activity. Severity distinguishes errors from warnings and informational events. The recent diagnostic view displays the app/build and Android/device context recorded with each event. DiagnosticEventReader.kt converts the JSON response into readable event cards with severity, category, time, explanation, and structured details; it does not rewrite the stored NDJSON. The AIDL listDiagnosticEventsJson() method provides a read-only JSON envelope for the UI, while the original event records and all-logs export remain unchanged.
 
 The shared UserService manager records `USER_SERVICE_INITIALIZED`, `USER_SERVICE_BIND_BLOCKED`, `USER_SERVICE_BIND_REQUESTED`, `USER_SERVICE_BIND_FAILED`, `USER_SERVICE_BIND_SUCCEEDED`, `USER_SERVICE_CONNECTION_LOST`, `USER_SERVICE_BINDING_INVALIDATED`, and `SHIZUKU_BINDER_DIED` events. Connection events include the stable service tag, process suffix, connection generation, and bind duration where available. Capture events continue to include the capture ID and operation-specific timings or structured details.
 
