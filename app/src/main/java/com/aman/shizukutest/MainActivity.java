@@ -474,7 +474,8 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                                         0L,
                                         activeCaptureCategoryId,
                                         activeCaptureCategoryName,
-                                        activeCaptureCategoryPath);
+                                        activeCaptureCategoryPath,
+                                        userServiceManager.getAppBridge());
 
                 screenshotReturnNanos =
                         SystemClock.elapsedRealtimeNanos();

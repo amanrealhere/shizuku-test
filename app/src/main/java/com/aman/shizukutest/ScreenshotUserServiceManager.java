@@ -3,6 +3,9 @@ package com.aman.shizukutest;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.os.RemoteException;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -88,6 +91,7 @@ public final class ScreenshotUserServiceManager {
     }
 
     private final Context appContext;
+    private final IScreenshotAppBridge appBridge;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
     private final ExecutorService diagnosticExecutor = Executors.newSingleThreadExecutor();
@@ -194,6 +198,22 @@ public final class ScreenshotUserServiceManager {
 
     private ScreenshotUserServiceManager(Context context) {
         appContext = context.getApplicationContext();
+        appBridge = new IScreenshotAppBridge.Stub() {
+            @Override
+            public String getApplicationLabel(String packageName) throws RemoteException {
+                if (packageName == null || packageName.trim().isEmpty()) return "";
+                try {
+                    PackageManager packageManager = appContext.getPackageManager();
+                    ApplicationInfo info = packageManager.getApplicationInfo(packageName, 0);
+                    CharSequence label = packageManager.getApplicationLabel(info);
+                    return label == null || label.toString().trim().isEmpty()
+                            ? packageName : label.toString();
+                } catch (PackageManager.NameNotFoundException | SecurityException e) {
+                    Log.w(TAG, "Could not resolve foreground app label for " + packageName, e);
+                    return packageName;
+                }
+            }
+        };
         // Sticky delivery also covers the case where Shizuku was already
         // running before this process created the manager.
         Shizuku.addBinderReceivedListenerSticky(binderReceivedListener);
@@ -231,6 +251,11 @@ public final class ScreenshotUserServiceManager {
 
     public ConnectionSnapshot getSnapshot() {
         return snapshot;
+    }
+
+    /** Binder callback executed in the app process, where PackageManager is valid. */
+    public IScreenshotAppBridge getAppBridge() {
+        return appBridge;
     }
 
     public boolean isConnected() {

@@ -1129,7 +1129,8 @@ public class FloatingOverlayService extends Service {
                     timerElapsedMillis,
                     categoryId,
                     categoryName,
-                    categoryPath
+                    categoryPath,
+                    userServiceManager.getAppBridge()
             );
 
             if (result == null) {

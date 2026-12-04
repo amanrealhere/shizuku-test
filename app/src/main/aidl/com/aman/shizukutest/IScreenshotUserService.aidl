@@ -13,7 +13,8 @@ interface IScreenshotUserService {
             long timerElapsedMillis,
             String categoryId,
             String categoryName,
-            String categoryPath) = 3;
+            String categoryPath,
+            IScreenshotAppBridge appBridge) = 3;
 
     String saveCaptureReport(
             String captureId,

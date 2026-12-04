@@ -349,6 +349,8 @@ Java_com_aman_shizukutest_MetadataNative_nativeWriteScreenshotMetadata(
         xmp["Xmp.CustomMetadata.PackageName"] = packageId;
         xmp["Xmp.CustomMetadata.ActivityName"] = activity;
         xmp["Xmp.CustomMetadata.CaptureDateTime"] = captureTime;
+        const std::string packageActivity = packageId + "/" + activity;
+        xmp["Xmp.CustomMetadata.PackageActivity"] = packageActivity;
 
         image->setXmpData(xmp);
         image->writeMetadata();
@@ -369,13 +371,15 @@ Java_com_aman_shizukutest_MetadataNative_nativeWriteScreenshotMetadata(
                 || !xmpValueMatches(
                         stored, "Xmp.CustomMetadata.ActivityName", activity)
                 || !xmpValueMatches(
-                        stored, "Xmp.CustomMetadata.CaptureDateTime", captureTime)) {
+                        stored, "Xmp.CustomMetadata.CaptureDateTime", captureTime)
+                || !xmpValueMatches(
+                        stored, "Xmp.CustomMetadata.PackageActivity", packageActivity)) {
             return env->NewStringUTF(
                     "XMP_METADATA_FAILED: Stored values did not verify");
         }
 
         return env->NewStringUTF(
-                "XMP_METADATA_SUCCESS: All four properties written and verified");
+                "XMP_METADATA_SUCCESS: All five properties written and verified");
     } catch (const std::exception& e) {
         const std::string message =
                 std::string("XMP_METADATA_FAILED: ") + e.what();
