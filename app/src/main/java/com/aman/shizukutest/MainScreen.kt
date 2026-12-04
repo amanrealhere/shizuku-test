@@ -44,7 +44,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +70,7 @@ fun setMainScreenContent(composeView: ComposeView, stateHolder: MainScreenStateH
 private data class MainDestination(val id: String, val label: String, val icon: Int)
 private val mainDestinations = listOf(
     MainDestination("capture", "Capture", R.drawable.ic_nav_capture),
+    MainDestination("categories", "Categories", R.drawable.ic_nav_categories),
     MainDestination("history", "History", R.drawable.ic_nav_history),
     MainDestination("more", "More", R.drawable.ic_nav_system)
 )
@@ -87,7 +87,7 @@ private fun MainScreen(state: MainScreenState, holder: MainScreenStateHolder, ac
             if (!tablet) NavigationBar(containerColor = MaterialTheme.colorScheme.background, tonalElevation = 0.dp) {
                 mainDestinations.forEach { item ->
                     NavigationBarItem(
-                        selected = destination == item.id || (item.id == "more" && destination in listOf("categories", "diagnostics")),
+                        selected = destination == item.id || (item.id == "more" && destination == "diagnostics"),
                         onClick = { destination = item.id },
                         icon = { Icon(painterResource(item.icon), item.label, Modifier.size(22.dp)) },
                         label = { Text(item.label) },
@@ -129,7 +129,6 @@ private fun MainScreen(state: MainScreenState, holder: MainScreenStateHolder, ac
                         actions::onRefreshReports, actions::onExportReports, actions::onExportLogs, actions::onCopyText
                     )
                     "more" -> MoreDestination(
-                        openFolders = { destination = "categories" },
                         openSystem = { destination = "diagnostics" }
                     )
                     "categories" -> CategoriesDestination(state, holder, actions)
@@ -142,29 +141,22 @@ private fun MainScreen(state: MainScreenState, holder: MainScreenStateHolder, ac
 
 @Composable
 private fun MainTopBar(destination: String) {
-    val title = when (destination) { "capture" -> "Screenshot"; "history" -> "History"; "categories" -> "Save locations"
+    val title = when (destination) { "capture" -> "Screenshot"; "history" -> "History"; "categories" -> "Categories"
         "more" -> "More"; else -> "System" }
     Text(title, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
 }
 
 @Composable
-private fun MoreDestination(openFolders: () -> Unit, openSystem: () -> Unit) {
+private fun MoreDestination(openSystem: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
-            "Less-used controls",
+            "Additional controls",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        MoreRow(
-            "Save locations",
-            "Choose the folder used for new screenshots.",
-            R.drawable.ic_nav_folders,
-            openFolders
-        )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
         MoreRow(
             "System",
             "Shizuku status, permissions and diagnostics.",
@@ -242,14 +234,14 @@ private fun CaptureDestination(state: MainScreenState, actions: MainScreenAction
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Save to", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Category", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.fillMaxWidth().clickable(onClick = openCategories).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_nav_folders), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                Icon(painterResource(R.drawable.ic_nav_categories), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
                 Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(activeCategory?.name ?: "Default", style = MaterialTheme.typography.bodyLarge)
                     Text(activeCategory?.path ?: CaptureCategoryStore.DEFAULT_DIRECTORY, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text("Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text("Switch", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -554,14 +546,11 @@ private fun CategoriesDestination(state: MainScreenState, holder: MainScreenStat
     var name by rememberSaveable { mutableStateOf("") }
     var path by rememberSaveable { mutableStateOf(CaptureCategoryStore.DEFAULT_DIRECTORY) }
     var editorError by remember { mutableStateOf("") }
-    LaunchedEffect(state.folderPickerResult) {
-        state.folderPickerResult?.let { path = it; holder.setFolderPickerResult(null) }
-    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Choose where screenshots are saved.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Create categories for different screenshot destinations. Enter an absolute path beginning with /; no folder picker is used.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Save locations", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = { editingId = null; name = ""; path = CaptureCategoryStore.DEFAULT_DIRECTORY; editorError = ""; showEditor = true }, enabled = state.categories.size < CaptureCategoryStore.MAX_CATEGORIES) { Text("Add folder") }
+            Text("Your categories", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { editingId = null; name = ""; path = CaptureCategoryStore.DEFAULT_DIRECTORY; editorError = ""; showEditor = true }, enabled = state.categories.size < CaptureCategoryStore.MAX_CATEGORIES) { Text("Add category") }
         }
         CategoryRow("Default", CaptureCategoryStore.DEFAULT_DIRECTORY, state.activeCategoryId.isEmpty(), { actions.onSelectCategory("") })
         state.categories.forEach { category ->
@@ -569,17 +558,16 @@ private fun CategoriesDestination(state: MainScreenState, holder: MainScreenStat
                 onEdit = { editingId = category.id; name = category.name; path = category.path; editorError = ""; showEditor = true },
                 onDelete = { deleteTarget = category })
         }
-        Text("Changing or deleting a folder entry does not move or delete existing screenshots.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Switching categories affects only future screenshots. Deleting a category never changes its directory or existing files.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (showEditor) {
         AlertDialog(
             onDismissRequest = { showEditor = false },
-            title = { Text(if (editingId == null) "Add folder" else "Edit folder") },
+            title = { Text(if (editingId == null) "Create category" else "Edit category") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(path, { path = it }, label = { Text("Absolute folder path") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                    OutlinedButton(onClick = actions::onBrowseFolder, modifier = Modifier.fillMaxWidth()) { Text("Browse folders") }
+                    OutlinedTextField(path, { path = it }, label = { Text("Absolute directory path") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                     if (editorError.isNotBlank()) Text(editorError, color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -596,7 +584,7 @@ private fun CategoriesDestination(state: MainScreenState, holder: MainScreenStat
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
             title = { Text("Delete " + category.name + "?") },
-            text = { Text("This removes only the saved folder entry. Screenshots already in " + category.path + " remain untouched.") },
+            text = { Text("Only the saved category will be removed. The directory and every file inside it will remain exactly as they are: " + category.path) },
             confirmButton = {
                 Button(onClick = {
                     val error = actions.onDeleteCategory(category.id)
@@ -616,7 +604,7 @@ private fun CategoryRow(name: String, path: String, active: Boolean, onUse: () -
                 Text(name, style = MaterialTheme.typography.bodyLarge)
                 Text(path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text(if (active) "Current" else "Use", style = MaterialTheme.typography.labelLarge, color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (active) "Active" else "Use", style = MaterialTheme.typography.labelLarge, color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (onEdit != null && onDelete != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
