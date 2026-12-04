@@ -7,8 +7,8 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.widget.Toast;
 import android.util.Log;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,29 +19,64 @@ import java.util.concurrent.Executors;
 import rikka.shizuku.Shizuku;
 
 /**
- * Owns the app process's single Shizuku UserService connection.
+ * Process-wide owner of the app's Shizuku UserService connection.
  *
- * MainActivity and FloatingOverlayService share this instance. The connection
- * deliberately outlives either component and is released only when the app
- * process itself exits. Screenshot entry points reuse the same AIDL binder.
+ * The Activity and foreground overlay service observe this manager. Neither
+ * component owns, binds, or unbinds the remote service itself.
+ *
+ * UserServiceArgs.daemon(false) ties the remote UserService lifetime to this
+ * app process. The foreground overlay service can keep that process running
+ * after the Activity task is removed, but Android may still terminate the
+ * process and Shizuku itself can restart. Those cases are handled as
+ * disconnections followed by a new binding attempt.
  */
 public final class ScreenshotUserServiceManager {
-
     private static final String TAG = "ScreenshotUserService";
+    private static final long RECONNECT_DELAY_MS = 750L;
+    private static final int MAX_PENDING_DIAGNOSTICS = 256;
     private static volatile ScreenshotUserServiceManager instance;
 
     public interface Listener {
         void onUserServiceConnected(IScreenshotUserService service);
         void onUserServiceDisconnected();
+        default void onConnectionStateChanged(ConnectionSnapshot snapshot) {}
     }
 
-    private final Context appContext;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final CopyOnWriteArrayList<Listener> listeners =
-            new CopyOnWriteArrayList<>();
-    private final ExecutorService diagnosticExecutor =
-            Executors.newSingleThreadExecutor();
-    private final List<PendingDiagnostic> pendingDiagnostics = new ArrayList<>();
+    public static final class ConnectionSnapshot {
+        private final String state;
+        private final String message;
+        private final String error;
+        private final boolean shizukuAvailable;
+        private final boolean permissionGranted;
+        private final boolean connected;
+        private final boolean binding;
+        private final long generation;
+        private final long changedAtMillis;
+
+        private ConnectionSnapshot(String state, String message, String error,
+                                   boolean shizukuAvailable, boolean permissionGranted,
+                                   boolean connected, boolean binding, long generation) {
+            this.state = state;
+            this.message = message;
+            this.error = error == null ? "" : error;
+            this.shizukuAvailable = shizukuAvailable;
+            this.permissionGranted = permissionGranted;
+            this.connected = connected;
+            this.binding = binding;
+            this.generation = generation;
+            this.changedAtMillis = System.currentTimeMillis();
+        }
+
+        public String getState() { return state; }
+        public String getMessage() { return message; }
+        public String getError() { return error; }
+        public boolean isShizukuAvailable() { return shizukuAvailable; }
+        public boolean isPermissionGranted() { return permissionGranted; }
+        public boolean isConnected() { return connected; }
+        public boolean isBinding() { return binding; }
+        public long getGeneration() { return generation; }
+        public long getChangedAtMillis() { return changedAtMillis; }
+    }
 
     private static final class PendingDiagnostic {
         final String event;
@@ -52,18 +87,23 @@ public final class ScreenshotUserServiceManager {
         }
     }
 
+    private final Context appContext;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
+    private final ExecutorService diagnosticExecutor = Executors.newSingleThreadExecutor();
+    private final List<PendingDiagnostic> pendingDiagnostics = new ArrayList<>();
+
     private final Shizuku.UserServiceArgs userServiceArgs =
-            new Shizuku.UserServiceArgs(
-                    new ComponentName(
-                            "com.aman.shizukutest",
-                            ScreenshotUserService.class.getName()
-                    )
-            )
+            new Shizuku.UserServiceArgs(new ComponentName(
+                    "com.aman.shizukutest", ScreenshotUserService.class.getName()))
                     .daemon(false)
                     .processNameSuffix("screenshot")
                     .tag("ScreenshotUserService");
 
     private volatile IScreenshotUserService service;
+    private volatile ConnectionSnapshot snapshot = new ConnectionSnapshot(
+            "CHECKING", "Checking Shizuku availability…", "",
+            false, false, false, false, 0L);
     private boolean binding;
     private boolean connectionLost;
     private long lastBindStartedNanos;
@@ -71,77 +111,92 @@ public final class ScreenshotUserServiceManager {
     private long lastConnectedNanos;
     private long connectionGeneration;
 
-    private final ServiceConnection serviceConnection =
-            new ServiceConnection() {
-                @Override
-                public void onServiceConnected(ComponentName name, IBinder binder) {
-                    IScreenshotUserService connected =
-                            IScreenshotUserService.Stub.asInterface(binder);
-                    long generation;
-                    synchronized (ScreenshotUserServiceManager.this) {
-                        service = connected;
-                        binding = false;
-                        connectionLost = false;
-                        lastConnectedNanos = SystemClock.elapsedRealtimeNanos();
-                        connectionGeneration++;
-                        generation = connectionGeneration;
-                    }
-                    Toast.makeText(appContext,
-                            "Screenshot service connected",
-                            Toast.LENGTH_SHORT).show();
-                    Log.i(TAG, "UserService connected; generation=" + generation
-                            + "; component=" + name);
-                    flushPendingDiagnostics(connected);
-                    recordConnectionEvent(connected, "USER_SERVICE_BIND_SUCCEEDED",
-                            "serviceTag=ScreenshotUserService; processSuffix=screenshot"
-                                    + "; connectionGeneration=" + generation
-                                    + "; bindDurationMs=" + getLastBindDurationMillis());
-                    notifyConnected(connected);
-                }
+    private final ServiceConnection serviceConnection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            IScreenshotUserService connected = IScreenshotUserService.Stub.asInterface(binder);
+            if (connected == null || connected.asBinder() == null
+                    || !connected.asBinder().isBinderAlive()) {
+                handleDeadConnection("INVALID_SERVICE_BINDER", name,
+                        "Shizuku returned a null or dead UserService binder.");
+                return;
+            }
 
-                @Override
-                public void onServiceDisconnected(ComponentName name) {
-                    synchronized (ScreenshotUserServiceManager.this) {
-                        service = null;
-                        binding = false;
-                        connectionLost = true;
-                    }
-                    Log.w(TAG, "UserService connection lost; component=" + name);
-                    queueDiagnosticEvent("USER_SERVICE_CONNECTION_LOST",
-                            "component=" + name + "; connectionGeneration=" + connectionGeneration);
-                    notifyDisconnected();
-                }
+            long generation;
+            synchronized (ScreenshotUserServiceManager.this) {
+                service = connected;
+                binding = false;
+                connectionLost = false;
+                lastConnectedNanos = SystemClock.elapsedRealtimeNanos();
+                connectionGeneration++;
+                generation = connectionGeneration;
+            }
 
-                @Override
-                public void onBindingDied(ComponentName name) {
-                    handleDeadConnection("onBindingDied", name);
-                }
+            publishState("CONNECTED", "Screenshot service connected.", "",
+                    true, true, true, false);
+            Toast.makeText(appContext, "Screenshot service connected",
+                    Toast.LENGTH_SHORT).show();
+            Log.i(TAG, "UserService connected; generation=" + generation
+                    + "; component=" + name);
+            flushPendingDiagnostics(connected);
+            recordConnectionEvent(connected, "USER_SERVICE_BIND_SUCCEEDED",
+                    "serviceTag=ScreenshotUserService; processSuffix=screenshot"
+                            + "; connectionGeneration=" + generation
+                            + "; bindDurationMs=" + getLastBindDurationMillis());
+            notifyConnected(connected);
+        }
 
-                @Override
-                public void onNullBinding(ComponentName name) {
-                    handleDeadConnection("onNullBinding", name);
-                }
-            };
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            synchronized (ScreenshotUserServiceManager.this) {
+                service = null;
+                binding = false;
+                connectionLost = true;
+            }
+            publishState("RECONNECTING", "Screenshot service disconnected. Reconnecting…",
+                    "The UserService Binder connection was lost.", true, true, false, false);
+            queueDiagnosticEvent("USER_SERVICE_CONNECTION_LOST",
+                    "component=" + name + "; connectionGeneration=" + connectionGeneration);
+            Log.w(TAG, "UserService connection lost; component=" + name);
+            notifyDisconnected();
+            scheduleReconnect();
+        }
+
+        @Override
+        public void onBindingDied(ComponentName name) {
+            handleDeadConnection("onBindingDied", name,
+                    "Android reported that the UserService binding died.");
+        }
+
+        @Override
+        public void onNullBinding(ComponentName name) {
+            handleDeadConnection("onNullBinding", name,
+                    "Shizuku returned a null binding for the UserService.");
+        }
+    };
 
     private final Shizuku.OnBinderReceivedListener binderReceivedListener =
             () -> mainHandler.post(this::ensureConnected);
 
-    private final Shizuku.OnBinderDeadListener binderDeadListener =
-            () -> mainHandler.post(() -> {
-                synchronized (ScreenshotUserServiceManager.this) {
-                    service = null;
-                    binding = false;
-                    connectionLost = true;
-                }
-                Log.w(TAG, "Shizuku binder died; UserService will be rebound when Shizuku returns.");
-                queueDiagnosticEvent("SHIZUKU_BINDER_DIED",
-                        "connectionGeneration=" + connectionGeneration);
-                notifyDisconnected();
-            });
+    private final Shizuku.OnBinderDeadListener binderDeadListener = () -> mainHandler.post(() -> {
+        synchronized (ScreenshotUserServiceManager.this) {
+            service = null;
+            binding = false;
+            connectionLost = true;
+        }
+        publishState("SHIZUKU_UNAVAILABLE",
+                "Shizuku stopped or restarted. Waiting for it to become available.",
+                "The Shizuku server Binder died.", false, false, false, false);
+        queueDiagnosticEvent("SHIZUKU_BINDER_DIED",
+                "connectionGeneration=" + connectionGeneration);
+        notifyDisconnected();
+    });
 
     private ScreenshotUserServiceManager(Context context) {
         appContext = context.getApplicationContext();
-        Shizuku.addBinderReceivedListener(binderReceivedListener);
+        // Sticky delivery also covers the case where Shizuku was already
+        // running before this process created the manager.
+        Shizuku.addBinderReceivedListenerSticky(binderReceivedListener);
         Shizuku.addBinderDeadListener(binderDeadListener);
     }
 
@@ -162,125 +217,163 @@ public final class ScreenshotUserServiceManager {
     public void addListener(Listener listener) {
         if (listener == null) return;
         listeners.addIfAbsent(listener);
-        IScreenshotUserService current = getService();
-        if (current != null) {
-            mainHandler.post(() -> {
-                if (listeners.contains(listener)) {
-                    listener.onUserServiceConnected(current);
-                }
-            });
-        }
+        mainHandler.post(() -> {
+            if (!listeners.contains(listener)) return;
+            listener.onConnectionStateChanged(snapshot);
+            IScreenshotUserService current = getService();
+            if (current != null) listener.onUserServiceConnected(current);
+        });
     }
 
     public void removeListener(Listener listener) {
         if (listener != null) listeners.remove(listener);
     }
 
+    public ConnectionSnapshot getSnapshot() {
+        return snapshot;
+    }
+
+    public boolean isConnected() {
+        return getService() != null;
+    }
+
     public IScreenshotUserService getService() {
         IScreenshotUserService current = service;
-        if (current != null) {
-            try {
-                if (current.asBinder() != null && current.asBinder().isBinderAlive()) {
-                    return current;
-                }
-            } catch (Exception ignored) {
-                // Treat an unusable binder as a lost connection.
+        if (current == null) return null;
+        try {
+            IBinder binder = current.asBinder();
+            if (binder != null && binder.isBinderAlive()) return current;
+        } catch (Exception ignored) {
+            // Convert an unusable binder into a normal disconnected state.
+        }
+
+        boolean changed = false;
+        synchronized (this) {
+            if (service == current) {
+                service = null;
+                binding = false;
+                connectionLost = true;
+                changed = true;
             }
-            synchronized (this) {
-                if (service == current) {
-                    service = null;
-                    binding = false;
-                    connectionLost = true;
-                }
-            }
+        }
+        if (changed) {
+            publishState("RECONNECTING", "Screenshot service connection was lost. Reconnecting…",
+                    "The UserService Binder is no longer alive.", true, true, false, false);
+            queueDiagnosticEvent("USER_SERVICE_BINDER_UNUSABLE",
+                    "connectionGeneration=" + connectionGeneration);
+            notifyDisconnected();
+            scheduleReconnect();
         }
         return null;
     }
 
     public boolean isBinding() {
-        synchronized (this) {
-            return binding;
-        }
+        synchronized (this) { return binding; }
     }
 
     public long getLastBindStartedNanos() {
-        synchronized (this) {
-            return lastBindStartedNanos;
-        }
+        synchronized (this) { return lastBindStartedNanos; }
     }
 
     public long getLastConnectedNanos() {
-        synchronized (this) {
-            return lastConnectedNanos;
-        }
+        synchronized (this) { return lastConnectedNanos; }
     }
 
     private long getLastBindDurationMillis() {
         synchronized (this) {
-            if (lastBindStartedNanos <= 0L || lastConnectedNanos < lastBindStartedNanos) {
-                return -1L;
-            }
+            if (lastBindStartedNanos <= 0L || lastConnectedNanos < lastBindStartedNanos) return -1L;
             return (lastConnectedNanos - lastBindStartedNanos) / 1_000_000L;
         }
     }
 
-    /**
-     * Starts one binding attempt only when no usable connection or attempt exists.
-     * Calls from background threads are marshalled to the main thread.
-     */
+    /** One lifecycle refresh, not a polling loop. Call on process/activity start or resume. */
+    public void refreshAvailability() {
+        ensureConnected();
+    }
+
+    /** Start one binding attempt only when Shizuku and its permission are ready. */
     public void ensureConnected() {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post(this::ensureConnected);
             return;
         }
 
+        if (getService() != null) return;
         synchronized (this) {
-            if (getService() != null || binding) return;
+            if (binding) return;
+        }
 
-            if (!Shizuku.pingBinder()) {
-                queueDiagnosticEvent("USER_SERVICE_BIND_BLOCKED",
-                        "reason=SHIZUKU_BINDER_UNAVAILABLE");
-                Log.w(TAG, "Cannot bind UserService: Shizuku binder unavailable.");
-                return;
-            }
+        final boolean shizukuReady;
+        try {
+            shizukuReady = Shizuku.pingBinder();
+        } catch (Exception e) {
+            publishState("FAILED", "Could not check Shizuku availability.",
+                    e.getClass().getSimpleName() + ": " + safeMessage(e),
+                    false, false, false, false);
+            queueDiagnosticEvent("USER_SERVICE_AVAILABILITY_CHECK_FAILED",
+                    "errorType=" + e.getClass().getSimpleName()
+                            + "; errorMessage=" + safeMessage(e));
+            return;
+        }
 
-            try {
-                if (Shizuku.checkSelfPermission()
-                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                    queueDiagnosticEvent("USER_SERVICE_BIND_BLOCKED",
-                            "reason=SHIZUKU_PERMISSION_NOT_GRANTED");
-                    Log.w(TAG, "Cannot bind UserService: Shizuku permission not granted.");
-                    return;
-                }
-            } catch (Exception e) {
-                queueDiagnosticEvent("USER_SERVICE_BIND_BLOCKED",
-                        "reason=PERMISSION_CHECK_FAILED; errorType="
-                                + e.getClass().getSimpleName());
-                Log.w(TAG, "Could not check Shizuku permission.", e);
-                return;
-            }
+        if (!shizukuReady) {
+            publishState("SHIZUKU_UNAVAILABLE", "Shizuku is not running. Start Shizuku to enable screenshots.",
+                    "Shizuku's server Binder is unavailable.", false, false, false, false);
+            queueDiagnosticEvent("USER_SERVICE_BIND_BLOCKED",
+                    "reason=SHIZUKU_BINDER_UNAVAILABLE");
+            return;
+        }
 
+        final boolean permissionGranted;
+        try {
+            permissionGranted = Shizuku.checkSelfPermission()
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        } catch (Exception e) {
+            publishState("FAILED", "Could not check Shizuku authorization.",
+                    e.getClass().getSimpleName() + ": " + safeMessage(e),
+                    true, false, false, false);
+            queueDiagnosticEvent("USER_SERVICE_PERMISSION_CHECK_FAILED",
+                    "errorType=" + e.getClass().getSimpleName()
+                            + "; errorMessage=" + safeMessage(e));
+            return;
+        }
+
+        if (!permissionGranted) {
+            publishState("PERMISSION_REQUIRED", "Authorize Screenshot in Shizuku to enable capture.",
+                    "Shizuku permission has not been granted to this app.",
+                    true, false, false, false);
+            queueDiagnosticEvent("USER_SERVICE_BIND_BLOCKED",
+                    "reason=SHIZUKU_PERMISSION_NOT_GRANTED");
+            return;
+        }
+
+        synchronized (this) {
+            if (service != null || binding) return;
             if (connectionLost) {
                 try {
-                    // Detach a dead Shizuku connection before reusing its stable tag.
+                    // Remove the stale callback registration without killing the
+                    // UserService process; the new bind reuses the stable service tag.
                     Shizuku.unbindUserService(userServiceArgs, serviceConnection, false);
                 } catch (Exception e) {
-                    Log.w(TAG, "Could not clear the stale UserService binding.", e);
+                    Log.w(TAG, "Could not clear stale UserService binding.", e);
+                    queueDiagnosticEvent("USER_SERVICE_STALE_BINDING_CLEANUP_FAILED",
+                            "errorType=" + e.getClass().getSimpleName()
+                                    + "; errorMessage=" + safeMessage(e));
                 }
                 connectionLost = false;
             }
-
             binding = true;
             lastBindStartedNanos = SystemClock.elapsedRealtimeNanos();
             lastBindStartedAtMillis = System.currentTimeMillis();
         }
 
+        publishState("CONNECTING", "Connecting to Shizuku screenshot service…", "",
+                true, true, false, true);
         queueDiagnosticEvent("USER_SERVICE_BIND_REQUESTED",
                 "serviceTag=ScreenshotUserService; processSuffix=screenshot"
                         + "; attemptStartedAtMillis=" + lastBindStartedAtMillis
                         + "; attemptStartedElapsedRealtimeNanos=" + lastBindStartedNanos);
-        Toast.makeText(appContext,
-                "Connecting to screenshot service…",
+        Toast.makeText(appContext, "Connecting to screenshot service…",
                 Toast.LENGTH_SHORT).show();
         Log.i(TAG, "Starting UserService bind; serviceTag=ScreenshotUserService");
 
@@ -291,37 +384,72 @@ public final class ScreenshotUserServiceManager {
                 binding = false;
                 connectionLost = true;
             }
+            String error = e.getClass().getSimpleName() + ": " + safeMessage(e);
+            publishState("FAILED", "Screenshot service connection failed.", error,
+                    true, true, false, false);
             queueDiagnosticEvent("USER_SERVICE_BIND_FAILED",
                     "errorType=" + e.getClass().getSimpleName()
                             + "; errorMessage=" + safeMessage(e));
-            Toast.makeText(appContext,
-                    "Screenshot service connection failed: " + safeMessage(e),
-                    Toast.LENGTH_LONG).show();
+            Toast.makeText(appContext, "Screenshot service connection failed: "
+                    + safeMessage(e), Toast.LENGTH_LONG).show();
             Log.e(TAG, "UserService bind failed.", e);
         }
     }
 
-    private void handleDeadConnection(String callback, ComponentName name) {
+    /** Queue a diagnostic even while Shizuku is unavailable; flush after reconnect. */
+    public void recordDiagnosticEvent(String captureId, String event, String details) {
+        queueDiagnosticEvent(captureId, event, details);
+    }
+
+    private void handleDeadConnection(String callback, ComponentName name, String reason) {
         synchronized (this) {
             service = null;
             binding = false;
             connectionLost = true;
         }
-        Log.w(TAG, "UserService binding is no longer usable: " + callback
-                + "; component=" + name);
+        publishState("RECONNECTING", "Screenshot service connection was invalidated. Reconnecting…",
+                reason, true, true, false, false);
         queueDiagnosticEvent("USER_SERVICE_BINDING_INVALIDATED",
-                "callback=" + callback + "; component=" + name);
+                "callback=" + callback + "; component=" + name + "; reason=" + reason);
+        Log.w(TAG, "UserService binding invalidated: " + callback + "; component=" + name);
         notifyDisconnected();
+        scheduleReconnect();
+    }
+
+    private void scheduleReconnect() {
+        mainHandler.postDelayed(() -> {
+            ConnectionSnapshot current = snapshot;
+            if (!current.isConnected() && current.isShizukuAvailable()
+                    && current.isPermissionGranted()) ensureConnected();
+        }, RECONNECT_DELAY_MS);
+    }
+
+    private void publishState(String state, String message, String error,
+                              boolean shizukuAvailable, boolean permissionGranted,
+                              boolean connected, boolean isBinding) {
+        ConnectionSnapshot next;
+        synchronized (this) {
+            next = new ConnectionSnapshot(state, message, error,
+                    shizukuAvailable, permissionGranted, connected, isBinding,
+                    connectionGeneration);
+            snapshot = next;
+        }
+        mainHandler.post(() -> {
+            for (Listener listener : listeners) {
+                try {
+                    listener.onConnectionStateChanged(next);
+                } catch (Exception e) {
+                    Log.e(TAG, "Connection-state listener failed.", e);
+                }
+            }
+        });
     }
 
     private void notifyConnected(IScreenshotUserService connected) {
         mainHandler.post(() -> {
             for (Listener listener : listeners) {
-                try {
-                    listener.onUserServiceConnected(connected);
-                } catch (Exception e) {
-                    Log.e(TAG, "UserService connected listener failed.", e);
-                }
+                try { listener.onUserServiceConnected(connected); }
+                catch (Exception e) { Log.e(TAG, "Connected listener failed.", e); }
             }
         });
     }
@@ -329,11 +457,8 @@ public final class ScreenshotUserServiceManager {
     private void notifyDisconnected() {
         mainHandler.post(() -> {
             for (Listener listener : listeners) {
-                try {
-                    listener.onUserServiceDisconnected();
-                } catch (Exception e) {
-                    Log.e(TAG, "UserService disconnected listener failed.", e);
-                }
+                try { listener.onUserServiceDisconnected(); }
+                catch (Exception e) { Log.e(TAG, "Disconnected listener failed.", e); }
             }
         });
     }
@@ -341,30 +466,46 @@ public final class ScreenshotUserServiceManager {
     private void queueDiagnosticEvent(String event, String details) {
         IScreenshotUserService current = getService();
         if (current == null) {
-            synchronized (this) {
+            synchronized (pendingDiagnostics) {
+                if (pendingDiagnostics.size() >= MAX_PENDING_DIAGNOSTICS) {
+                    pendingDiagnostics.remove(0);
+                }
                 pendingDiagnostics.add(new PendingDiagnostic(event, details));
             }
             return;
         }
-        recordConnectionEvent(current, event, details);
+        recordConnectionEvent(current, null, event, details);
+    }
+
+    private void queueDiagnosticEvent(String captureId, String event, String details) {
+        IScreenshotUserService current = getService();
+        if (current == null) {
+            synchronized (pendingDiagnostics) {
+                if (pendingDiagnostics.size() >= MAX_PENDING_DIAGNOSTICS) pendingDiagnostics.remove(0);
+                pendingDiagnostics.add(new PendingDiagnostic(event,
+                        (captureId == null ? "" : "captureId=" + captureId + "; ") + details));
+            }
+            return;
+        }
+        recordConnectionEvent(current, captureId, event, details);
     }
 
     private void flushPendingDiagnostics(IScreenshotUserService remote) {
         List<PendingDiagnostic> queued;
-        synchronized (this) {
+        synchronized (pendingDiagnostics) {
             queued = new ArrayList<>(pendingDiagnostics);
             pendingDiagnostics.clear();
         }
         for (PendingDiagnostic event : queued) {
-            recordConnectionEvent(remote, event.event, event.details);
+            recordConnectionEvent(remote, null, event.event, event.details);
         }
     }
 
-    private void recordConnectionEvent(IScreenshotUserService remote,
+    private void recordConnectionEvent(IScreenshotUserService remote, String captureId,
                                        String event, String details) {
         diagnosticExecutor.execute(() -> {
             try {
-                String result = remote.recordDiagnosticEvent(null, event, details);
+                String result = remote.recordDiagnosticEvent(captureId, event, details);
                 if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
                     Log.w(TAG, "Could not persist " + event + ": " + result);
                 }

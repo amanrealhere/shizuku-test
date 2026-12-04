@@ -48,7 +48,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
  * A short-lived Compose window attached to the floating screenshot service.
  * Timer state deliberately lives in FloatingOverlayService, never in this UI.
  */
-class AssistantMenuController(
+class FloatingAssistantMenu(
     private val service: Service,
     private val windowManager: WindowManager,
     private val onTimerAction: (Int) -> Unit,
@@ -115,7 +115,7 @@ class AssistantMenuController(
         view.setViewTreeLifecycleOwner(this)
         view.setViewTreeSavedStateRegistryOwner(this)
         view.setContent {
-            ScreenshotTheme {
+            AppTheme {
                 AssistantMenuContent(
                 timerRunning = timerRunning,
                 remainingSeconds = remainingSeconds,

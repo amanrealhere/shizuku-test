@@ -62,9 +62,9 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 import java.util.Locale
 
-fun setScreenshotMainContent(composeView: ComposeView, stateHolder: ScreenshotMainUiStateHolder, actions: ScreenshotMainActions) {
+fun setMainScreenContent(composeView: ComposeView, stateHolder: MainScreenStateHolder, actions: MainScreenActions) {
     composeView.setContent {
-        ScreenshotTheme { ScreenshotMainScreen(stateHolder.state, stateHolder, actions) }
+        AppTheme { MainScreen(stateHolder.state, stateHolder, actions) }
     }
 }
 
@@ -76,7 +76,7 @@ private val mainDestinations = listOf(
 )
 
 @Composable
-private fun ScreenshotMainScreen(state: ScreenshotMainUiState, holder: ScreenshotMainUiStateHolder, actions: ScreenshotMainActions) {
+private fun MainScreen(state: MainScreenState, holder: MainScreenStateHolder, actions: MainScreenActions) {
     var destination by rememberSaveable { mutableStateOf("capture") }
     var selectedReportId by rememberSaveable { mutableStateOf("") }
     var search by rememberSaveable { mutableStateOf("") }
@@ -197,14 +197,14 @@ private fun MoreRow(title: String, description: String, icon: Int, onClick: () -
 }
 
 @Composable
-private fun CaptureDestination(state: ScreenshotMainUiState, actions: ScreenshotMainActions, openCategories: () -> Unit, openHistory: () -> Unit, onCopyText: (String, String) -> Unit) {
+private fun CaptureDestination(state: MainScreenState, actions: MainScreenActions, openCategories: () -> Unit, openHistory: () -> Unit, onCopyText: (String, String) -> Unit) {
     val latestReport = state.reports.firstOrNull()
     val activeCategory = state.categories.firstOrNull { it.id == state.activeCategoryId }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (!state.shizukuAvailable || !state.shizukuPermissionGranted || !state.overlayPermissionGranted) SetupNotice(state, actions)
+        if (!state.userServiceConnected || !state.overlayPermissionGranted) SetupNotice(state, actions)
         Button(
             onClick = actions::onCapture,
-            enabled = !state.captureInProgress && state.shizukuAvailable && state.shizukuPermissionGranted,
+            enabled = !state.captureInProgress && state.userServiceConnected,
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = RoundedCornerShape(10.dp)
         ) {
@@ -212,10 +212,18 @@ private fun CaptureDestination(state: ScreenshotMainUiState, actions: Screenshot
             Spacer(Modifier.width(10.dp))
             Text(if (state.captureInProgress) "Capturing…" else "Capture screenshot", style = MaterialTheme.typography.labelLarge)
         }
-        if (state.captureMessage != "Ready to capture" || state.captureInProgress) {
+        if (!state.userServiceConnected) {
+            Text(state.userServiceConnectionMessage, style = MaterialTheme.typography.bodySmall,
+                color = if (state.userServiceConnectionState == "FAILED") MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (state.userServiceConnectionError.isNotBlank()) {
+                Text(state.userServiceConnectionError, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error)
+            }
+        } else if (state.captureMessage != "Ready to capture" || state.captureInProgress) {
             Text(state.captureMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else if (state.shizukuAvailable && state.shizukuPermissionGranted) {
-            Text("Shizuku is ready", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Text("Screenshot service connected", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -285,19 +293,32 @@ private fun LatestReportRow(report: JSONObject, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SetupNotice(state: ScreenshotMainUiState, actions: ScreenshotMainActions) {
+private fun SetupNotice(state: MainScreenState, actions: MainScreenActions) {
     val message = when {
-        !state.shizukuAvailable -> "Start Shizuku to take a screenshot."
-        !state.shizukuPermissionGranted -> "Allow Screenshot in Shizuku."
+        !state.shizukuAvailable -> "Start Shizuku. The screenshot service cannot connect until Shizuku is running."
+        !state.shizukuPermissionGranted -> "Authorize Screenshot in Shizuku so the screenshot service can start."
+        !state.userServiceConnected -> state.userServiceConnectionMessage
         !state.overlayPermissionGranted -> "Allow display over other apps to use the floating button."
         else -> ""
     }
     Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(8.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(message, style = MaterialTheme.typography.bodyMedium)
+            if (state.userServiceConnectionError.isNotBlank()) {
+                Text(state.userServiceConnectionError, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (state.shizukuAvailable && !state.shizukuPermissionGranted) Button(onClick = actions::onRequestShizukuPermission) { Text("Authorize") }
-                if (!state.overlayPermissionGranted) TextButton(onClick = actions::onRequestOverlayPermission) { Text("Overlay access") }
+                if (state.shizukuAvailable && !state.shizukuPermissionGranted) {
+                    Button(onClick = actions::onRequestShizukuPermission) { Text("Authorize") }
+                } else if (state.shizukuAvailable && state.shizukuPermissionGranted
+                    && !state.userServiceConnected && state.userServiceConnectionState != "CONNECTING"
+                    && state.userServiceConnectionState != "RECONNECTING") {
+                    Button(onClick = actions::onRetryUserServiceConnection) { Text("Retry connection") }
+                }
+                if (!state.overlayPermissionGranted) {
+                    TextButton(onClick = actions::onRequestOverlayPermission) { Text("Overlay access") }
+                }
             }
         }
     }
@@ -329,7 +350,7 @@ private fun StatusText(status: String) {
 
 @Composable
 private fun HistoryDestination(
-    state: ScreenshotMainUiState, selectedReportId: String, onSelectReport: (String) -> Unit,
+    state: MainScreenState, selectedReportId: String, onSelectReport: (String) -> Unit,
     search: String, onSearch: (String) -> Unit, onRefresh: () -> Unit, onExport: () -> Unit,
     onExportLogs: () -> Unit, onCopyText: (String, String) -> Unit
 ) {
@@ -362,7 +383,7 @@ private fun HistoryDestination(
 
 @Composable
 private fun HistoryList(
-    state: ScreenshotMainUiState, reports: List<JSONObject>, selectedId: String, onSelect: (String) -> Unit,
+    state: MainScreenState, reports: List<JSONObject>, selectedId: String, onSelect: (String) -> Unit,
     search: String, onSearch: (String) -> Unit, onRefresh: () -> Unit, onExport: () -> Unit,
     onExportLogs: () -> Unit, modifier: Modifier = Modifier
 ) {
@@ -524,7 +545,7 @@ private fun DetailLine(label: String, value: String) {
 }
 
 @Composable
-private fun CategoriesDestination(state: ScreenshotMainUiState, holder: ScreenshotMainUiStateHolder, actions: ScreenshotMainActions) {
+private fun CategoriesDestination(state: MainScreenState, holder: MainScreenStateHolder, actions: MainScreenActions) {
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var showEditor by rememberSaveable { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<CaptureCategoryStore.Category?>(null) }
@@ -606,7 +627,7 @@ private fun CategoryRow(name: String, path: String, active: Boolean, onUse: () -
 }
 
 @Composable
-private fun DiagnosticsDestination(state: ScreenshotMainUiState, actions: ScreenshotMainActions) {
+private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenActions) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SystemStatusPanel(state, actions)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -645,14 +666,23 @@ private fun DiagnosticsDestination(state: ScreenshotMainUiState, actions: Screen
 }
 
 @Composable
-private fun SystemStatusPanel(state: ScreenshotMainUiState, actions: ScreenshotMainActions) {
+private fun SystemStatusPanel(state: MainScreenState, actions: MainScreenActions) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("System status", style = MaterialTheme.typography.titleMedium)
         StatusRow("Shizuku service", state.shizukuAvailable, if (state.shizukuAvailable) "Running" else "Not running")
         StatusRow("App authorization", state.shizukuPermissionGranted, if (state.shizukuPermissionGranted) "Granted" else "Required")
         StatusRow("Floating control", state.overlayPermissionGranted, if (state.overlayPermissionGranted) "Allowed" else "Permission needed")
         StatusRow("Report fallback", state.directStorageAccess || state.shizukuPermissionGranted, if (state.directStorageAccess) "Available" else if (state.shizukuPermissionGranted) "Not needed" else "Not available")
-        StatusRow("Capture connection", state.userServiceConnected, if (state.userServiceConnected) "Connected" else "Connects when needed")
+        StatusRow("Capture connection", state.userServiceConnected, state.userServiceConnectionMessage)
+        if (state.userServiceConnectionError.isNotBlank()) {
+            Text(state.userServiceConnectionError, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error)
+        }
+        if (state.shizukuAvailable && state.shizukuPermissionGranted && !state.userServiceConnected
+            && state.userServiceConnectionState != "CONNECTING"
+            && state.userServiceConnectionState != "RECONNECTING") {
+            TextButton(onClick = actions::onRetryUserServiceConnection) { Text("Retry screenshot connection") }
+        }
         if (state.shizukuAvailable && !state.shizukuPermissionGranted) TextButton(onClick = actions::onRequestShizukuPermission) { Text("Authorize Shizuku") }
     }
 }

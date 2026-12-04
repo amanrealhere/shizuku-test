@@ -85,9 +85,8 @@ public class FloatingOverlayService extends Service {
 
     private boolean overlayAdded;
     private boolean captureInProgress;
-    private boolean capturePending;
 
-    private AssistantMenuController assistantMenu;
+    private FloatingAssistantMenu assistantMenu;
     private Runnable pendingSingleTap;
     private long assistantTimerEndElapsedRealtime;
     private long assistantTimerStartedElapsedRealtime;
@@ -120,16 +119,17 @@ public class FloatingOverlayService extends Service {
             new ScreenshotUserServiceManager.Listener() {
                 @Override
                 public void onUserServiceConnected(IScreenshotUserService service) {
-                    if (capturePending) {
-                        runPendingCapture();
-                    }
+                    updateNotification("Floating screenshot button is active. Screenshot service connected.");
                 }
 
                 @Override
                 public void onUserServiceDisconnected() {
-                    if (capturePending) {
-                        userServiceManager.ensureConnected();
-                    }
+                    updateNotification("Screenshot service disconnected. Reconnecting…");
+                }
+
+                @Override
+                public void onConnectionStateChanged(ScreenshotUserServiceManager.ConnectionSnapshot snapshot) {
+                    if (!snapshot.isConnected()) updateNotification(snapshot.getMessage());
                 }
             };
 
@@ -192,7 +192,6 @@ public class FloatingOverlayService extends Service {
 
         showOverlay();
         restoreAssistantTimer();
-        ensureUserServiceBound();
 
         return START_STICKY;
     }
@@ -635,7 +634,7 @@ public class FloatingOverlayService extends Service {
         }
 
         if (assistantMenu == null) {
-            assistantMenu = new AssistantMenuController(
+            assistantMenu = new FloatingAssistantMenu(
                     this,
                     windowManager,
                     seconds -> {
@@ -688,7 +687,7 @@ public class FloatingOverlayService extends Service {
     }
 
     private void dismissAssistantMenu() {
-        AssistantMenuController current = assistantMenu;
+        FloatingAssistantMenu current = assistantMenu;
         assistantMenu = null;
         if (current != null) {
             current.dismiss();
@@ -953,97 +952,28 @@ public class FloatingOverlayService extends Service {
         activeTimerStartedElapsedRealtime = "Assistant Timer".equals(activeCaptureSource)
                 ? SystemClock.elapsedRealtime() - timerElapsedMillis : 0L;
 
-        try {
-            if (!Shizuku.pingBinder()) {
-                persistPreCaptureFailure(
-                        "SHIZUKU_UNAVAILABLE",
-                        "Shizuku binder is unavailable.",
-                        activeCaptureSource,
-                        activeTimerDurationSeconds,
-                        activeTimerElapsedMillis);
-                updateNotification(
-                        "Shizuku is unavailable. Report saved if storage access is allowed.");
-                showOverlay();
-                return;
-            }
-
-            if (Shizuku.checkSelfPermission()
-                    != PackageManager.PERMISSION_GRANTED) {
-                persistPreCaptureFailure(
-                        "SHIZUKU_PERMISSION_MISSING",
-                        "Shizuku permission has not been granted.",
-                        activeCaptureSource,
-                        activeTimerDurationSeconds,
-                        activeTimerElapsedMillis);
-                updateNotification(
-                        "Shizuku permission is required. Open the app.");
-                showOverlay();
-                return;
-            }
-
-        } catch (Exception e) {
-            persistPreCaptureFailure(
-                    "SHIZUKU_PERMISSION_CHECK_FAILED",
-                    e.getClass().getSimpleName() + ": " + safeErrorMessage(e),
-                    activeCaptureSource,
-                    activeTimerDurationSeconds,
-                    activeTimerElapsedMillis);
-            updateNotification(
-                    "Could not check Shizuku permission. Open the app.");
+        final IScreenshotUserService remote = userServiceManager.getService();
+        if (remote == null) {
+            ScreenshotUserServiceManager.ConnectionSnapshot snapshot = userServiceManager.getSnapshot();
+            String detail = snapshot.getMessage();
+            if (!snapshot.getError().isEmpty()) detail += " " + snapshot.getError();
+            String reasonCode = "USER_SERVICE_" + snapshot.getState();
+            persistPreCaptureFailure(reasonCode, detail, activeCaptureSource,
+                    activeTimerDurationSeconds, activeTimerElapsedMillis);
+            userServiceManager.recordDiagnosticEvent(null, "OVERLAY_CAPTURE_BLOCKED",
+                    "reasonCode=" + reasonCode + "; state=" + snapshot.getState()
+                            + "; message=" + detail);
+            Toast.makeText(this, "Cannot capture: " + detail, Toast.LENGTH_LONG).show();
+            updateNotification("Screenshot unavailable: " + snapshot.getMessage());
             showOverlay();
+            // Reconnect in the background, but do not hold this capture request
+            // open. The user can try again once the manager reports CONNECTED.
+            userServiceManager.ensureConnected();
             return;
         }
 
         captureInProgress = true;
-        capturePending = true;
-
-        updateNotification("Preparing screenshot capture...");
-
-        ensureUserServiceBound();
-
-        if (userServiceManager.getService() != null) {
-            runPendingCapture();
-        }
-
-        mainHandler.postDelayed(() -> {
-
-            if (capturePending && userServiceManager.getService() == null) {
-
-                capturePending = false;
-                captureInProgress = false;
-
-                persistPreCaptureFailure(
-                        "USER_SERVICE_BIND_TIMEOUT",
-                        "Shizuku UserService did not connect within "
-                                + CAPTURE_BIND_TIMEOUT_MS + " ms.");
-
-                showOverlay();
-
-                updateNotification(
-                        "Shizuku UserService connection timed out.");
-
-                if (pendingTimerCapture) {
-                    mainHandler.postDelayed(
-                            this::startQueuedTimerCapture, 100L);
-                }
-            }
-
-        }, CAPTURE_BIND_TIMEOUT_MS);
-    }
-
-    private void ensureUserServiceBound() {
-        userServiceManager.ensureConnected();
-    }
-
-    private void runPendingCapture() {
-
-        final IScreenshotUserService remote = userServiceManager.getService();
-        if (!capturePending || remote == null) {
-            return;
-        }
-
-        capturePending = false;
-
+        updateNotification("Capturing screenshot…");
         final String captureSource = activeCaptureSource;
         final int timerDuration = activeTimerDurationSeconds;
         final long timerStartedAt = activeTimerStartedElapsedRealtime;
@@ -1053,7 +983,6 @@ public class FloatingOverlayService extends Service {
         captureExecutor.execute(() -> performCapture(remote, captureSource,
                 timerDuration, timerStartedAt, categoryId, categoryName, categoryPath));
     }
-
 
     private void persistPreCaptureFailure(
             String reasonCode,

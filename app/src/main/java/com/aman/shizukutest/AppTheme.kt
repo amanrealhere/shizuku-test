@@ -46,6 +46,6 @@ private val ScreenshotShapes = Shapes(
 )
 
 @Composable
-fun ScreenshotTheme(content: @Composable () -> Unit) {
+fun AppTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = ScreenshotColors, typography = ScreenshotTypography, shapes = ScreenshotShapes, content = content)
 }

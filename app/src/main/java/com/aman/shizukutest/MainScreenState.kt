@@ -5,13 +5,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONObject
 
-data class ScreenshotMainUiState(
+data class MainScreenState(
     val shizukuAvailable: Boolean = false,
     val shizukuPermissionGranted: Boolean = false,
     val overlayPermissionGranted: Boolean = false,
     val overlayEnabled: Boolean = true,
     val directStorageAccess: Boolean = false,
     val userServiceConnected: Boolean = false,
+    val userServiceConnectionState: String = "CHECKING",
+    val userServiceConnectionMessage: String = "Checking Shizuku availability…",
+    val userServiceConnectionError: String = "",
     val captureMessage: String = "Ready to capture",
     val captureInProgress: Boolean = false,
     val compressionLevel: Int = 1,
@@ -25,18 +28,26 @@ data class ScreenshotMainUiState(
     val notice: String = ""
 )
 
-class ScreenshotMainUiStateHolder {
-    var state by mutableStateOf(ScreenshotMainUiState())
+class MainScreenStateHolder {
+    var state by mutableStateOf(MainScreenState())
         private set
 
-    fun setSystemStatus(shizuku: Boolean, permission: Boolean, overlay: Boolean,
-                        directStorage: Boolean, service: Boolean) {
+    fun setEnvironmentStatus(overlay: Boolean, directStorage: Boolean) {
+        state = state.copy(
+            overlayPermissionGranted = overlay,
+            directStorageAccess = directStorage
+        )
+    }
+
+    fun setConnectionStatus(shizuku: Boolean, permission: Boolean, connected: Boolean,
+                            connectionState: String, message: String, error: String) {
         state = state.copy(
             shizukuAvailable = shizuku,
             shizukuPermissionGranted = permission,
-            overlayPermissionGranted = overlay,
-            directStorageAccess = directStorage,
-            userServiceConnected = service
+            userServiceConnected = connected,
+            userServiceConnectionState = connectionState,
+            userServiceConnectionMessage = message,
+            userServiceConnectionError = error
         )
     }
 
@@ -77,8 +88,9 @@ class ScreenshotMainUiStateHolder {
     }
 }
 
-interface ScreenshotMainActions {
+interface MainScreenActions {
     fun onCapture()
+    fun onRetryUserServiceConnection()
     fun onRequestShizukuPermission()
     fun onRequestOverlayPermission()
     fun onRequestStorageAccess()

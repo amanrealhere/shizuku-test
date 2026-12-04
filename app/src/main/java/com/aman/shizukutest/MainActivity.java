@@ -32,14 +32,14 @@ import java.util.concurrent.Executors;
 
 import rikka.shizuku.Shizuku;
 
-public class MainActivity extends AppCompatActivity implements ScreenshotMainActions {
+public class MainActivity extends AppCompatActivity implements MainScreenActions {
 
     private static final int SHIZUKU_REQUEST_CODE = 100;
     private static final int CATEGORY_FOLDER_REQUEST = 721;
     private String activeCaptureCategoryId = "";
     private String activeCaptureCategoryName = "";
     private String activeCaptureCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;
-    private final ScreenshotMainUiStateHolder uiState = new ScreenshotMainUiStateHolder();
+    private final MainScreenStateHolder uiState = new MainScreenStateHolder();
 
     private boolean screenshotPending;
     private boolean overlayPermissionRequested;
@@ -74,24 +74,22 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                 @Override
                 public void onUserServiceConnected(IScreenshotUserService service) {
                     userServiceConnectedNanos = userServiceManager.getLastConnectedNanos();
-                    updateStatus();
                     logDiagnosticEvent(null, "APP_USER_SERVICE_CONNECTED",
                             "Shared Shizuku UserService connection is ready.");
-                    if (screenshotPending) {
-                        screenshotPending = false;
-                        runScreenshot();
-                    }
                     onRefreshReports();
                 }
 
                 @Override
                 public void onUserServiceDisconnected() {
-                    updateStatus();
                     logDiagnosticEvent(activeCaptureId, "APP_USER_SERVICE_DISCONNECTED",
-                            "Shared UserService connection was lost; pendingCapture=" + screenshotPending);
-                    if (screenshotPending) {
-                        userServiceManager.ensureConnected();
-                    }
+                            "Shared UserService connection was lost.");
+                }
+
+                @Override
+                public void onConnectionStateChanged(ScreenshotUserServiceManager.ConnectionSnapshot snapshot) {
+                    uiState.setConnectionStatus(snapshot.isShizukuAvailable(),
+                            snapshot.isPermissionGranted(), snapshot.isConnected(),
+                            snapshot.getState(), snapshot.getMessage(), snapshot.getError());
                 }
             };
 
@@ -100,9 +98,8 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
             (requestCode, grantResult) -> {
                 if (requestCode == SHIZUKU_REQUEST_CODE) {
                     updateStatus();
-                    if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                        warmUserService();
-                    }
+                    userServiceManager.refreshAvailability();
+                    if (grantResult == PackageManager.PERMISSION_GRANTED) warmUserService();
                 }
             };
 
@@ -127,7 +124,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         uiState.setCaptureMessage("Ready to capture", false);
         ComposeView composeView = new ComposeView(this);
         setContentView(composeView);
-        ScreenshotMainUiKt.setScreenshotMainContent(composeView, uiState, this);
+        MainScreenKt.setMainScreenContent(composeView, uiState, this);
         refreshCategories();
 
         updateStatus();
@@ -190,6 +187,7 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
         overlayPermissionRequested = false;
 
         updateStatus();
+        userServiceManager.refreshAvailability();
         refreshCategories();
         onRefreshReports();
 
@@ -202,12 +200,11 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     }
 
     private void updateStatus() {
-        boolean binderAvailable = Shizuku.pingBinder();
-        boolean permissionGranted = binderAvailable
-                && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
-        uiState.setSystemStatus(binderAvailable, permissionGranted,
-                Settings.canDrawOverlays(this), ReportStorage.hasDirectStorageAccess(),
-                userServiceManager.getService() != null);
+        // Shizuku/UserService state is event-driven through the manager listener.
+        // This method refreshes only Android permissions unrelated to that connection.
+        uiState.setEnvironmentStatus(
+                Settings.canDrawOverlays(this),
+                ReportStorage.hasDirectStorageAccess());
     }
 
     private void requestOverlayPermission() {
@@ -426,43 +423,16 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
                         + "; categoryName=" + activeCaptureCategoryName
                         + "; categoryPath=" + activeCaptureCategoryPath);
 
-        if (!Shizuku.pingBinder()) {
-            showFailureTimingReport("Shizuku unavailable.");
-            return;
-        }
-
-        if (Shizuku.checkSelfPermission()
-                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-
-            showFailureTimingReport(
-                    "Shizuku permission required; requesting permission."
-            );
-
-            requestShizukuPermission();
-            return;
-        }
-
-        setCaptureMessage("Screenshot: capturing...", true);
-
         IScreenshotUserService connectedService = userServiceManager.getService();
-        if (connectedService != null) {
-            screenshotPending = false;
-            runScreenshot();
-        } else {
-            setCaptureMessage("Screenshot: connecting to Shizuku...", true);
-            userServiceManager.ensureConnected();
-            bindStartNanos = userServiceManager.getLastBindStartedNanos();
-            final String waitingCaptureId = activeCaptureId;
-            mainHandler.postDelayed(() -> {
-                if (screenshotPending
-                        && waitingCaptureId != null
-                        && waitingCaptureId.equals(activeCaptureId)
-                        && userServiceManager.getService() == null) {
-                    showFailureTimingReport(
-                            "Screenshot UserService did not connect within 15 seconds.");
-                }
-            }, 15000L);
+        if (connectedService == null) {
+            showFailureTimingReport("Screenshot UserService is not connected. "
+                    + userServiceManager.getSnapshot().getMessage());
+            return;
         }
+
+        screenshotPending = false;
+        setCaptureMessage("Screenshot: capturing...", true);
+        runScreenshot();
     }
 
     private void runScreenshot() {
@@ -731,8 +701,20 @@ public class MainActivity extends AppCompatActivity implements ScreenshotMainAct
     }
 
     @Override public void onCapture() {
+        if (userServiceManager.getService() == null) {
+            ScreenshotUserServiceManager.ConnectionSnapshot snapshot = userServiceManager.getSnapshot();
+            String reason = snapshot.getError().isEmpty()
+                    ? snapshot.getMessage() : snapshot.getMessage() + " " + snapshot.getError();
+            Toast.makeText(this, "Screenshot unavailable: " + reason, Toast.LENGTH_LONG).show();
+            userServiceManager.ensureConnected();
+            return;
+        }
         beginCaptureTiming();
         scheduleScreenshot();
+    }
+
+    @Override public void onRetryUserServiceConnection() {
+        userServiceManager.refreshAvailability();
     }
     @Override public void onRequestShizukuPermission() { requestShizukuPermission(); }
     @Override public void onRequestOverlayPermission() { requestOverlayPermission(); }
