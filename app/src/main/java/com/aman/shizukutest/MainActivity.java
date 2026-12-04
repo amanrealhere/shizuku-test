@@ -836,10 +836,14 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         new Thread(() -> {
             try {
                 JSONArray array = ReportStorage.listReports(service);
+                boolean fallback = ReportStorage.wasLastOperationDirectFallback();
                 List<JSONObject> reports = new ArrayList<>();
                 for (int i = 0; i < array.length(); i++) reports.add(array.getJSONObject(i));
                 mainHandler.post(() -> {
                     uiState.setReports(reports, false);
+                    if (fallback) Toast.makeText(MainActivity.this,
+                            "Shizuku report reader unavailable. Used all-files access to read reports.",
+                            Toast.LENGTH_LONG).show();
                     if (uiState.getState().getNotice().startsWith("Could not load capture reports:")) {
                         uiState.clearNotice();
                     }
@@ -983,7 +987,9 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 mainHandler.post(() -> {
                     android.widget.Toast.makeText(
                             this,
-                            operation + " saved: " + path,
+                            (result.startsWith("EXPORT_SUCCESS_FALLBACK")
+                                    ? operation + " saved using all-files access: "
+                                    : operation + " saved: ") + path,
                             android.widget.Toast.LENGTH_LONG).show();
 
                     MediaScannerConnection.scanFile(
