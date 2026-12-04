@@ -257,11 +257,13 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 boolean enabled = ReportStorage.isDiagnosticLoggingEnabled(remote);
                 getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
                         .edit().putBoolean(PREF_DIAGNOSTIC_LOGGING_ENABLED, enabled).apply();
-                if (!enabled) {
-                    clearPendingDiagnosticTasks();
-                    if (userServiceManager != null) userServiceManager.clearPendingDiagnostics();
-                }
-                mainHandler.post(() -> uiState.setDiagnosticsEnabled(enabled, false));
+                mainHandler.post(() -> {
+                    uiState.setDiagnosticsEnabled(enabled, false);
+                    if (!enabled) {
+                        clearPendingDiagnosticTasks();
+                        if (userServiceManager != null) userServiceManager.clearPendingDiagnostics();
+                    }
+                });
             } catch (Exception e) {
                 // Keep the last known setting if neither Shizuku nor all-files access
                 // is available to read the shared setting file.
