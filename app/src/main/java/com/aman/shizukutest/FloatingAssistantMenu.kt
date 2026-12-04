@@ -5,20 +5,21 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.view.Gravity
 import android.view.WindowManager
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -32,8 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -45,7 +47,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 /**
- * A short-lived Compose window attached to the floating screenshot service.
+ * A short-lived, drawer-style Compose window attached to the floating screenshot service.
  * Timer state deliberately lives in FloatingOverlayService, never in this UI.
  */
 class FloatingAssistantMenu(
@@ -117,28 +119,24 @@ class FloatingAssistantMenu(
         view.setContent {
             AppTheme {
                 AssistantMenuContent(
-                timerRunning = timerRunning,
-                remainingSeconds = remainingSeconds,
-                onTimerAction = onTimerAction,
-                categories = CaptureCategoryStore.getAll(service),
-                activeCategoryId = CaptureCategoryStore.getActiveId(service),
-                maxWidthDp = ((displayWidth - dp(16)) / density).coerceAtLeast(220f),
-                maxHeightDp = ((displayHeight - dp(24)) / density).coerceAtLeast(240f),
-                onCategorySelected = onCategorySelected,
-                onCaptureNow = onCaptureNow,
-                onDismiss = onDismiss
+                    timerRunning = timerRunning,
+                    remainingSeconds = remainingSeconds,
+                    onTimerAction = onTimerAction,
+                    categories = CaptureCategoryStore.getAll(service),
+                    activeCategoryId = CaptureCategoryStore.getActiveId(service),
+                    maxWidthDp = ((displayWidth - dp(16)) / density).coerceAtLeast(240f),
+                    maxHeightDp = ((displayHeight - dp(24)) / density).coerceAtLeast(280f),
+                    onCategorySelected = onCategorySelected,
+                    onCaptureNow = onCaptureNow,
+                    onDismiss = onDismiss
                 )
             }
         }
 
-        val menuWidth = minOf(dp(356), (displayWidth - dp(24)).coerceAtLeast(dp(260)))
-        val menuHeightEstimate = minOf(dp(540), (displayHeight - dp(32)).coerceAtLeast(dp(280)))
+        val menuWidth = minOf(dp(372), (displayWidth - dp(24)).coerceAtLeast(dp(260)))
+        val menuHeightEstimate = minOf(dp(620), (displayHeight - dp(32)).coerceAtLeast(dp(300)))
         val fitsToRight = anchorX + dp(48) + dp(12) + menuWidth <= displayWidth
-        val preferredX = if (fitsToRight) {
-            anchorX + dp(60)
-        } else {
-            anchorX - menuWidth - dp(12)
-        }
+        val preferredX = if (fitsToRight) anchorX + dp(60) else anchorX - menuWidth - dp(12)
         val maximumX = (displayWidth - menuWidth - dp(8)).coerceAtLeast(dp(8))
         val x = preferredX.coerceIn(dp(8), maximumX)
         val centeredY = anchorY - (menuHeightEstimate / 3)
@@ -200,11 +198,16 @@ class FloatingAssistantMenu(
 
 @Composable
 private fun AssistantMenuContent(
-    timerRunning: Boolean, remainingSeconds: Int,
-    categories: List<CaptureCategoryStore.Category>, activeCategoryId: String,
-    maxWidthDp: Float, maxHeightDp: Float,
-    onTimerAction: (Int) -> Unit, onCaptureNow: () -> Unit,
-    onCategorySelected: (String) -> Unit, onDismiss: () -> Unit
+    timerRunning: Boolean,
+    remainingSeconds: Int,
+    categories: List<CaptureCategoryStore.Category>,
+    activeCategoryId: String,
+    maxWidthDp: Float,
+    maxHeightDp: Float,
+    onTimerAction: (Int) -> Unit,
+    onCaptureNow: () -> Unit,
+    onCategorySelected: (String) -> Unit,
+    onDismiss: () -> Unit
 ) {
     var selectedSeconds by remember { mutableStateOf("5") }
     var screen by remember { mutableStateOf("home") }
@@ -212,80 +215,135 @@ private fun AssistantMenuContent(
     val seconds = selectedSeconds.toIntOrNull()
     val valid = seconds != null && seconds in 1..999
     val activeCategory = categories.firstOrNull { it.id == currentCategoryId }
-    val desiredWidth = minOf(320f, maxWidthDp).coerceAtLeast(240f).dp
+    val desiredWidth = minOf(360f, maxWidthDp).coerceAtLeast(240f).dp
 
     Surface(
-        modifier = Modifier.width(desiredWidth), shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 6.dp
+        modifier = Modifier.width(desiredWidth),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 18.dp,
+        tonalElevation = 3.dp
     ) {
         Column(
             Modifier.padding(16.dp).heightIn(max = maxHeightDp.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(when (screen) { "timer" -> "Timer"; "categories" -> "Save location"; else -> "Screenshot" },
-                    Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Assistant", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text("Quick controls", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 TextButton(onClick = onDismiss) { Text("Close") }
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                AssistantTab("Home", screen == "home", Modifier.weight(1f)) { screen = "home" }
+                AssistantTab("Timer", screen == "timer", Modifier.weight(1f)) { screen = "timer" }
+                AssistantTab("Categories", screen == "categories", Modifier.weight(1.25f)) { screen = "categories" }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+
             when (screen) {
                 "home" -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Saving to", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(activeCategory?.name ?: "Default", style = MaterialTheme.typography.bodyLarge)
-                        Text(activeCategory?.path ?: CaptureCategoryStore.DEFAULT_DIRECTORY, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        TextButton(onClick = { screen = "categories" }, modifier = Modifier.align(Alignment.Start)) { Text("Change location") }
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("ACTIVE CATEGORY", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+                        Text(activeCategory?.name ?: "Default", style = MaterialTheme.typography.titleMedium)
+                        Text(activeCategory?.path ?: CaptureCategoryStore.DEFAULT_DIRECTORY,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { screen = "categories" }) { Text("Switch category") }
                     }
-                    Button(onClick = onCaptureNow, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)) { Text("Capture screenshot") }
-                    if (timerRunning) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Timer · %02ds".format(remainingSeconds), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            TextButton(onClick = { onTimerAction(0) }) { Text("Cancel") }
-                        }
-                    } else {
-                        TextButton(onClick = { screen = "timer" }, modifier = Modifier.align(Alignment.Start)) { Text("Set timer") }
+                    Button(onClick = onCaptureNow, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Text("Take screenshot")
                     }
-                }
-                "categories" -> {
-                    Text("Choose where new screenshots are saved.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Column {
-                        AssistantCategoryRow("Default", CaptureCategoryStore.DEFAULT_DIRECTORY, currentCategoryId.isEmpty()) {
-                            currentCategoryId = ""; onCategorySelected(""); screen = "home"
-                        }
-                        categories.forEach { category ->
-                            AssistantCategoryRow(category.name, category.path, currentCategoryId == category.id) {
-                                currentCategoryId = category.id; onCategorySelected(category.id); screen = "home"
+                    Surface(
+                        Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(if (timerRunning) "Timer running" else "Screenshot timer",
+                                    style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    if (timerRunning) "Capture in %02d seconds".format(remainingSeconds)
+                                    else "Schedule a delayed screenshot",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
+                            TextButton(onClick = {
+                                if (timerRunning) onTimerAction(0) else screen = "timer"
+                            }) { Text(if (timerRunning) "Cancel" else "Set up") }
                         }
                     }
-                    TextButton(onClick = { screen = "home" }, modifier = Modifier.align(Alignment.Start)) { Text("Back") }
                 }
+
+                "categories" -> {
+                    Text("Choose where the next screenshots will be saved.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    AssistantCategoryRow("Default", CaptureCategoryStore.DEFAULT_DIRECTORY,
+                        currentCategoryId.isEmpty()) {
+                        currentCategoryId = ""
+                        onCategorySelected("")
+                    }
+                    categories.forEach { category ->
+                        AssistantCategoryRow(category.name, category.path,
+                            currentCategoryId == category.id) {
+                            currentCategoryId = category.id
+                            onCategorySelected(category.id)
+                        }
+                    }
+                }
+
                 else -> {
                     if (timerRunning) {
-                        Text("Screenshot scheduled in $remainingSeconds seconds.", style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = { onTimerAction(0) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Cancel timer") }
+                        Surface(
+                            Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Screenshot scheduled", style = MaterialTheme.typography.titleSmall)
+                                Text("The screenshot will be captured in $remainingSeconds seconds.",
+                                    style = MaterialTheme.typography.bodySmall)
+                                Button(onClick = { onTimerAction(0) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Cancel timer")
+                                }
+                            }
+                        }
                     } else {
-                        Text("Capture after a delay.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Capture after a delay.", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             listOf(3, 5, 10, 15).forEach { preset ->
                                 if (selectedSeconds == preset.toString()) {
-                                    Button(onClick = { selectedSeconds = preset.toString() }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text(preset.toString() + "s") }
+                                    Button(onClick = { selectedSeconds = preset.toString() },
+                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text(preset.toString() + "s") }
                                 } else {
-                                    TextButton(onClick = { selectedSeconds = preset.toString() }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text(preset.toString() + "s") }
+                                    TextButton(onClick = { selectedSeconds = preset.toString() },
+                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp)) { Text(preset.toString() + "s") }
                                 }
                             }
                         }
                         OutlinedTextField(
                             value = selectedSeconds,
                             onValueChange = { selectedSeconds = it.filter { ch -> ch in '0'..'9' }.take(3) },
-                            modifier = Modifier.fillMaxWidth(), label = { Text("Seconds") }, singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Seconds") },
+                            singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            isError = selectedSeconds.isNotEmpty() && !valid, shape = RoundedCornerShape(10.dp)
+                            isError = selectedSeconds.isNotEmpty() && !valid,
+                            shape = RoundedCornerShape(12.dp)
                         )
                         Button(onClick = { if (valid) onTimerAction(seconds!!) }, enabled = valid,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Start timer") }
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text("Start timer")
+                        }
                     }
-                    TextButton(onClick = { screen = "home" }, modifier = Modifier.align(Alignment.Start)) { Text("Back") }
                 }
             }
         }
@@ -293,15 +351,32 @@ private fun AssistantMenuContent(
 }
 
 @Composable
+private fun AssistantTab(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    if (selected) {
+        Button(onClick = onClick, modifier = modifier.heightIn(min = 42.dp),
+            shape = RoundedCornerShape(12.dp)) { Text(label, maxLines = 1) }
+    } else {
+        TextButton(onClick = onClick, modifier = modifier.heightIn(min = 42.dp)) { Text(label, maxLines = 1) }
+    }
+}
+
+@Composable
 private fun AssistantCategoryRow(name: String, path: String, selected: Boolean, onClick: () -> Unit) {
-    Column {
-        Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Surface(
+        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer
+            else MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(name, style = MaterialTheme.typography.bodyMedium)
-                Text(path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(name, style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                Text(path, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
             }
-            if (selected) Text("Current", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            if (selected) Text("Active", style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary)
         }
-        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
     }
 }
