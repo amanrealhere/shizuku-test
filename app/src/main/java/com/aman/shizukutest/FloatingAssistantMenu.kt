@@ -146,7 +146,7 @@ class FloatingAssistantMenu(
 
         val menuWidth = minOf(dp(372), (displayWidth - dp(24)).coerceAtLeast(dp(260)))
         val menuHeightEstimate = minOf(dp(620), (displayHeight - dp(32)).coerceAtLeast(dp(300)))
-        val fitsToRight = anchorX + dp(48) + dp(12) + menuWidth <= displayWidth
+        val fitsToRight = anchorX + dp(56) + dp(12) + menuWidth <= displayWidth
         val preferredX = if (fitsToRight) anchorX + dp(60) else anchorX - menuWidth - dp(12)
         val maximumX = (displayWidth - menuWidth - dp(8)).coerceAtLeast(dp(8))
         val x = preferredX.coerceIn(dp(8), maximumX)
