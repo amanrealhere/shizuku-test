@@ -662,12 +662,40 @@ private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenAc
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.diagnosticEvents.forEach { event -> DiagnosticEventCard(event) }
+                state.diagnosticEvents.forEach { event -> DiagnosticEventCard(event, actions::onCopyText) }
             }
         }
-        if (state.diagnosticsRawJson.isNotBlank()) {
-            TextButton(onClick = { actions.onCopyText("Diagnostic events JSON", state.diagnosticsRawJson) }) {
-                Text("Copy event JSON")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = actions::onLoadRawDiagnostics,
+                enabled = !state.diagnosticsRawFileLoading) {
+                Text(if (state.diagnosticsRawFileLoading) "Loading raw file…" else "View raw NDJSON file")
+            }
+            if (state.diagnosticsRawJson.isNotBlank()) {
+                TextButton(onClick = { actions.onCopyText("Diagnostic events JSON", state.diagnosticsRawJson) }) {
+                    Text("Copy event data")
+                }
+            }
+        }
+        if (state.diagnosticsRawFile.isNotEmpty()) {
+            var showRawFile by rememberSaveable { mutableStateOf(true) }
+            if (showRawFile) {
+                AlertDialog(
+                    onDismissRequest = { showRawFile = false },
+                    title = { Text("Raw diagnostic-events.ndjson") },
+                    text = {
+                        SelectionContainer {
+                            Text(state.diagnosticsRawFile,
+                                Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            actions.onCopyText("Raw diagnostic-events.ndjson", state.diagnosticsRawFile)
+                        }) { Text("Copy full file") }
+                    },
+                    dismissButton = { TextButton(onClick = { showRawFile = false }) { Text("Close") } }
+                )
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
@@ -683,21 +711,28 @@ private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenAc
 }
 
 @Composable
-private fun DiagnosticEventCard(event: DiagnosticEventUiModel) {
+private fun DiagnosticEventCard(
+    event: DiagnosticEventUiModel,
+    onCopyText: (String, String) -> Unit
+) {
     val severityColor = when (event.severity) {
         "ERROR" -> MaterialTheme.colorScheme.error
         "WARNING" -> Color(0xFFE0A12B)
-        else -> MaterialTheme.colorScheme.primary
+        else -> Color(0xFF42A5F5)
     }
+    var showRawLine by rememberSaveable(event.id) { mutableStateOf(false) }
     Surface(
         Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = severityColor.copy(alpha = 0.075f),
         shape = RoundedCornerShape(10.dp)
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(event.severity, style = MaterialTheme.typography.labelSmall,
-                    color = severityColor, fontWeight = FontWeight.Bold)
+                Surface(color = severityColor.copy(alpha = 0.16f), shape = RoundedCornerShape(5.dp)) {
+                    Text(event.severity, Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = severityColor, fontWeight = FontWeight.Bold)
+                }
                 Text(" · " + event.category, style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
@@ -717,9 +752,32 @@ private fun DiagnosticEventCard(event: DiagnosticEventUiModel) {
                 DetailLine(key.replace('_', ' '), value)
             }
             if (event.details.size > 8) {
-                Text("${event.details.size - 8} additional detail fields are available in the copied event data.",
+                Text("${event.details.size - 8} additional detail fields are available in the raw event JSON.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { showRawLine = true }) { Text("View raw event line") }
+                TextButton(onClick = { onCopyText("Raw diagnostic event", event.rawJson) }) { Text("Copy raw line") }
+            }
+            if (showRawLine) {
+                AlertDialog(
+                    onDismissRequest = { showRawLine = false },
+                    title = { Text("Raw event JSON") },
+                    text = {
+                        SelectionContainer {
+                            Text(event.rawJson,
+                                Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            onCopyText("Raw diagnostic event", event.rawJson)
+                        }) { Text("Copy") }
+                    },
+                    dismissButton = { TextButton(onClick = { showRawLine = false }) { Text("Close") } }
+                )
             }
         }
     }
