@@ -4,6 +4,7 @@ import android.app.Service
 import android.graphics.PixelFormat
 import android.os.Build
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import androidx.compose.foundation.clickable
@@ -117,6 +118,15 @@ class FloatingAssistantMenu(
         val view = ComposeView(windowContext)
         view.setViewTreeLifecycleOwner(this)
         view.setViewTreeSavedStateRegistryOwner(this)
+        view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        view.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                onDismiss()
+                true
+            } else {
+                false
+            }
+        }
         view.setContent {
             AppTheme {
                 AssistantMenuContent(
@@ -148,14 +158,15 @@ class FloatingAssistantMenu(
             WindowManager.LayoutParams.WRAP_CONTENT,
             windowType,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                    or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                    or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             this.x = x
             this.y = y
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-            windowAnimations = android.R.style.Animation_Dialog
+            windowAnimations = 0
         }
 
         composeView = view
@@ -232,7 +243,7 @@ private fun AssistantMenuContent(
 
     Surface(
         modifier = Modifier.width(desiredWidth),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = 18.dp,
