@@ -54,7 +54,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
     private final Handler mainHandler =
             new Handler(Looper.getMainLooper());
-    private final ExecutorService diagnosticExecutor = Executors.newSingleThreadExecutor();
+    private ExecutorService diagnosticExecutor = Executors.newSingleThreadExecutor();
 
     private final BroadcastReceiver reportUpdatedReceiver =
             new BroadcastReceiver() {
@@ -153,7 +153,8 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
      * its write fails, ReportStorage may use MANAGE_EXTERNAL_STORAGE only.
      * Every direct fallback is surfaced to the user and persisted as an event.
      */
-    private void logDiagnosticEvent(String captureId, String event, String details) {
+    private synchronized void logDiagnosticEvent(String captureId, String event, String details) {
+        if (!uiState.getState().getDiagnosticsEnabled()) return;
         final IScreenshotUserService service =
                 userServiceManager == null ? null : userServiceManager.getService();
         diagnosticExecutor.execute(() -> {
@@ -245,12 +246,21 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 ReportStorage.hasDirectStorageAccess());
     }
 
+    private synchronized void clearPendingDiagnosticTasks() {
+        diagnosticExecutor.shutdownNow();
+        diagnosticExecutor = Executors.newSingleThreadExecutor();
+    }
+
     private void refreshDiagnosticLoggingSetting(IScreenshotUserService remote) {
         new Thread(() -> {
             try {
                 boolean enabled = ReportStorage.isDiagnosticLoggingEnabled(remote);
                 getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
                         .edit().putBoolean(PREF_DIAGNOSTIC_LOGGING_ENABLED, enabled).apply();
+                if (!enabled) {
+                    clearPendingDiagnosticTasks();
+                    if (userServiceManager != null) userServiceManager.clearPendingDiagnostics();
+                }
                 mainHandler.post(() -> uiState.setDiagnosticsEnabled(enabled, false));
             } catch (Exception e) {
                 // Keep the last known setting if neither Shizuku nor all-files access
@@ -915,8 +925,9 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 boolean actual = ReportStorage.setDiagnosticLoggingEnabled(service, enabled);
                 getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
                         .edit().putBoolean(PREF_DIAGNOSTIC_LOGGING_ENABLED, actual).apply();
-                if (!actual && userServiceManager != null) {
-                    userServiceManager.clearPendingDiagnostics();
+                if (!actual) {
+                    clearPendingDiagnosticTasks();
+                    if (userServiceManager != null) userServiceManager.clearPendingDiagnostics();
                 }
                 mainHandler.post(() -> {
                     uiState.setDiagnosticsEnabled(actual, false);
