@@ -232,7 +232,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         } catch (Exception e) {
             appendDiagnosticEventQuietly(null, "DIAGNOSTIC_RAW_READ_FAILED",
                     e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
-            return "DIAGNOSTIC_RAW_READ_FAILED\\n"
+            return "DIAGNOSTIC_RAW_READ_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
         }
     }
