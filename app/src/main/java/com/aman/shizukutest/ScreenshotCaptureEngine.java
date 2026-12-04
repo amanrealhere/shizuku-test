@@ -4,7 +4,6 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.util.Log;
 
-import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -152,32 +151,28 @@ public synchronized String capture(
                     "packageName=" + packageName + "; activityName=" + activityName
                             + "; appLabel=" + appLabel);
 
-            Date captureDate = new Date();
-
-            String timestamp = new SimpleDateFormat(
-                    "yyyyMMdd_HHmmss_SSS", Locale.US).format(captureDate);
-
-            String captureDateTime = new SimpleDateFormat(
-                    "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US)
-                    .format(captureDate);
-
-            String baseName = "Screenshot_" + timestamp;
-            int rawSuffix = 0;
-            while (true) {
-                String candidateName = baseName
-                        + (rawSuffix == 0 ? "" : "_" + rawSuffix) + ".png";
-                File candidate = new File(directory, candidateName);
-                if (candidate.createNewFile()) {
-                    pngFile = candidate;
-                    break;
-                }
-                rawSuffix++;
+            // Reserve a temporary output path before capture. The final filename is
+            // assigned from the timestamp taken immediately before screencap starts.
+            pngFile = new File(directory,
+                    "Screenshot_capture_" + UUID.randomUUID() + ".png");
+            if (!pngFile.createNewFile()) {
+                throw new IOException("Could not reserve a temporary screenshot file");
             }
             stderrFile = new File(pngFile.getAbsolutePath() + ".screencap.stderr.tmp");
 
             captureStart = SystemClock.elapsedRealtimeNanos();
             appendDiagnosticEventQuietly(captureId,
                     "CAPTURE_SCREENCAP_STARTED", "Started Android screencap process");
+
+            // Android's screencap stream has no embedded wall-clock timestamp.
+            // Sample wall time at the capture request boundary and reuse this exact
+            // value for the final filename and the XMP CaptureDateTime property.
+            Date captureDate = new Date(System.currentTimeMillis());
+            String timestamp = new SimpleDateFormat(
+                    "yyyyMMdd_HHmmss_SSS", Locale.US).format(captureDate);
+            String captureDateTime = new SimpleDateFormat(
+                    "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US)
+                    .format(captureDate);
 
             process = new ProcessBuilder("screencap")
                     .redirectError(stderrFile)
@@ -312,6 +307,7 @@ public synchronized String capture(
             stderrFile.delete();
 
             if (captureError != null) {
+                if (pngFile != null) pngFile.delete();
                 appendDiagnosticEventQuietly(captureId,
                         "CAPTURE_SCREENCAP_FAILED", captureError
                                 + "; exitCode=" + captureExit
@@ -324,6 +320,7 @@ public synchronized String capture(
             }
 
             if (captureExit != 0) {
+                if (pngFile != null) pngFile.delete();
                 appendDiagnosticEventQuietly(captureId,
                         "CAPTURE_SCREENCAP_FAILED", "exitCode=" + captureExit
                                 + "; stderr=" + errorText);
@@ -337,6 +334,7 @@ public synchronized String capture(
             }
 
             if (rawBuffer == null) {
+                if (pngFile != null) pngFile.delete();
                 appendDiagnosticEventQuietly(captureId,
                         "CAPTURE_RAW_BUFFER_MISSING", "RGBA buffer was not created");
                 return "RAW_CAPTURE_FAILED" + nl
