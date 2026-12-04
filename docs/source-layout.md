@@ -52,7 +52,7 @@ The old MetadataNative.java and metadata_bridge.cpp names were replaced with Scr
 - app/src/main/AndroidManifest.xml — permissions, Shizuku provider, Activity, and foreground overlay service declaration.
 - app/src/main/cpp/CMakeLists.txt — native build.
 - .github/workflows/build.yml — release/build workflow and native dependency build steps.
-- docs/ — architecture, behavior, data formats, build setup, and manual verification.
+- docs/ — architecture, UI/preferences, overlay/timer, save locations, permissions, privacy boundaries, data formats, report recovery, build/release process, implementation audit, and manual verification.
 
 ## Naming conventions
 
