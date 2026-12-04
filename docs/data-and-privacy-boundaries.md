@@ -1,97 +1,53 @@
 # Data and privacy boundaries
 
-## Purpose
+## Scope
 
-This document describes what the current app stores locally and what information may appear in screenshots, capture reports, diagnostic events, and exports. It is based on the implementation on `main`, not a promise about every future version.
+This document describes data stored locally and information that may appear in screenshots, reports, diagnostic events, and exports. The app is currently intended for the owner's personal use on an Android tablet running Android 14 / Samsung One UI 6.1. No general distribution is planned.
 
 ## Screenshot contents and metadata
 
-A screenshot is a capture of the display. It can contain whatever was visible on screen at the time, including personal messages, account details, notifications, documents, or other sensitive content. The app does not redact or classify that screen content in the capture pipeline.
+A screenshot captures the display and can contain anything visible at capture time, including messages, account details, notifications, and documents. The app does not redact screen content.
 
-The app also writes XMP metadata into the PNG. Current custom properties include:
-
-- the foreground app's human-readable label;
-- the foreground package ID;
-- the fully qualified foreground activity class;
-- the capture date/time;
-- a combined package/activity value.
-
-The foreground package and activity are obtained by the UserService. The app process resolves the human-readable label through its PackageManager callback.
+The PNG receives five custom XMP properties: AppName, PackageName, ActivityName, CaptureDateTime, and PackageActivity. The UserService obtains package/activity identity; the app process resolves the friendly app label through its PackageManager callback.
 
 ## Capture reports
 
-Capture reports may contain:
+Reports may contain capture UUID/timestamps, source, category name/path, screenshot path/name, image dimensions, pixel format, compression level, byte counts, foreground package/activity, timer values, performance measurements, XMP status, and success/failure/interruption details.
 
-- capture UUID and timestamps;
-- capture source (Main Activity, Floating Overlay, or Assistant Timer);
-- selected category name/path;
-- screenshot path and filename;
-- image dimensions, pixel format, compression level, and byte counts;
-- foreground package and activity;
-- timer duration and elapsed-before-capture values;
-- capture and UI timing measurements;
-- XMP verification status and metadata write duration;
-- success, failure, or interruption status;
-- the original textual result and failure information embedded in the report text.
-
-Report files are stored locally below the shared default root in `reports/`. They are not the screenshot image itself.
+Reports are stored below the shared default root in reports/. A report is not the screenshot itself and does not guarantee that the image still exists.
 
 ## Diagnostic events
 
-Diagnostic NDJSON records include common environment fields such as:
+Diagnostic NDJSON records include event name, severity, category, timestamps, process/thread identifiers, app version, Android API level, device manufacturer/model, optional capture ID, and event-specific details. Depending on the event, details can include paths, package/activity identifiers, connection state, exception messages/stack traces, and timing measurements.
 
-- event name, severity, category, timestamps, process ID, and thread name;
-- app version and Android API level;
-- device manufacturer and model;
-- optional capture ID;
-- structured event-specific details.
+Do not add passwords, access tokens, authentication secrets, private message content, or screenshot pixel content to diagnostic details.
 
-Depending on the event, details can include package/activity identifiers, filesystem paths, connection state, exception class/message, stack traces, timing measurements, or native error results.
-
-Do not add passwords, access tokens, authentication secrets, private message content, or screenshot pixel content to diagnostic details. Avoid adding personal data unless it is necessary to diagnose a specific failure and the user has been informed.
-
-Diagnostic logging is enabled by default and can be paused from Diagnostics. Pausing prevents new ordinary diagnostic appends but does not delete earlier records or stop screenshot capture/report saving.
+Logging is enabled by default and can be paused. Pausing suppresses ordinary new diagnostic appends but does not delete history or stop screenshot/report operations.
 
 ## Local storage and exports
 
-The current shared root is:
+The shared root is:
 
-`/storage/emulated/0/Pictures/Screenshot Test`
+/storage/emulated/0/Pictures/Screenshot Test
 
-It contains the active diagnostic NDJSON file, reports subdirectory, optional pause marker, and generated exports. User-created categories change the screenshot destination only; they do not move reports or diagnostics.
+It contains diagnostic-events.ndjson, reports/, the optional .diagnostics-paused marker, and export files. User-created categories change the screenshot destination only; reports and diagnostics remain under the shared root.
 
-Export All Reports creates an archive of supported report JSON. Export All Logs creates an archive of diagnostic events and malformed lines. These exports can contain the same identifiers, device details, paths, and failure information described above. Treat exported files as potentially sensitive.
+Export All Reports and Export All Logs can contain identifiers, paths, device details, timestamps, and failure information. The raw diagnostic viewer may display a large amount of such information.
 
-The raw diagnostic viewer reads the active NDJSON file. It can display a large amount of device and failure information. Use Copy and Export actions deliberately, especially before sharing data publicly.
+## Process boundaries and permissions
 
-## Process boundaries
+Normal report/diagnostic persistence uses the Shizuku UserService. ReportStorage may use app-process filesystem access if All files access is granted. This fallback does not write screenshots.
 
-Screenshot capture and normal report/diagnostic persistence are performed by the Shizuku UserService process. When the UserService cannot complete a report/diagnostic storage operation, ReportStorage may use app-process filesystem access if All files access is granted.
+The manifest does not declare Android INTERNET permission. This source-level observation does not imply that the GitHub Actions runner is offline; the workflow downloads build dependencies and test signing inputs.
 
-The app does not declare the Android INTERNET permission in its current manifest. This is a source-level manifest observation, not a claim that the GitHub Actions build environment is offline: the build workflow downloads dependencies and signing material.
+The manifest declares MANAGE_EXTERNAL_STORAGE, QUERY_ALL_PACKAGES, SYSTEM_ALERT_WINDOW, and special-use foreground-service permissions for the functions documented in permissions-and-platform-integration.md.
 
-## Broad Android permissions
+## Test-build signing arrangement
 
-The manifest declares permissions with significant access implications:
+The Actions workflow intentionally uses the owner's public test signing key and matching certificate for development/test APKs. The owner selected this temporary arrangement for the personal-use development phase. A proper final build is planned as a separate local process.
 
-- MANAGE_EXTERNAL_STORAGE — broad shared-file access for the optional app-process fallback;
-- QUERY_ALL_PACKAGES — broad package visibility for foreground app labels;
-- SYSTEM_ALERT_WINDOW — draw the floating overlay above other apps;
-- special-use foreground service permissions — keep the overlay service running as a foreground service.
+See [Test-build signing inputs and artifact lifecycle](test-signing-and-build-artifacts.md). This description records the project's intended use and does not change the workflow.
 
-These permissions should be reviewed against the intended distribution channel and the actual user-facing core functionality.
+## Repository artifacts
 
-## Repository and release security observations
-
-The current release workflow downloads an unencrypted APK signing private key from a public GitHub repository. Treat that key as compromised. See [Build, signing, and release workflow](release-and-ci.md).
-
-The repository tree also contains `logs/crash-log-3dec26.txt`. This audit did not inspect the contents of that file. Before keeping it in a public repository, review it for personal data, package identifiers, filesystem paths, device identifiers, stack traces, tokens, or other information that should not be public.
-
-## User-facing guidance
-
-Before asking a user to share reports or logs:
-
-1. explain that they may include device/app identifiers, paths, timestamps, and exception details;
-2. ask them to inspect or redact the export where appropriate;
-3. avoid requesting screenshots or logs that contain unrelated personal content;
-4. never ask the user to publish signing keys, credentials, or tokens.
+The repository contains a logs directory and a checked-in crash-log file. Its contents were not part of this documentation-to-code review. Diagnostic exports and crash logs can contain device identifiers, package names, paths, timestamps, and exception details.

@@ -1,132 +1,164 @@
 # Documentation-to-code verification audit — main
 
-## Audit scope
+## Scope and baseline
 
-This audit compares the documentation in `docs/` with the source and build files on the repository's default `main` branch.
+This audit compares docs/ with source, manifest, Gradle configuration, AIDL contracts, native build, and GitHub Actions workflows on the default main branch.
 
-- Repository: `amanrealhere/shizuku-test`
-- Branch inspected: `main`
-- Commit inspected at audit start: `708a6bdd247ce43fc76d2a4617a17dfd8861cef2`
+- Repository: amanrealhere/shizuku-test
+- Source branch inspected: main only
+- Source baseline: ef775a98706268342d413d9bdb9ff6f2f355732e
 - Audit date: 2026-12-04
+- No other branch was used as an implementation source or comparison baseline.
 
-No other branch was used as a source of truth. Documentation additions and corrections are committed to `main`.
+The documentation changes for this audit are committed directly to main. The source baseline identifies the implementation reviewed before the documentation-only changes.
 
-## Repository size and documentation volume
+## Repository and documentation size
 
-At the inspected commit, the recursive repository tree contained 69 entries (files and directories). The existing `docs/` folder contained 11 Markdown files with a combined listed file size of 94,108 bytes (about 91.9 KiB).
+At the source baseline, the recursive tree contained 77 entries: 56 tracked files and 21 directories. docs/ contained 19 Markdown files totaling 154,721 bytes (151.1 KiB).
 
-That is a substantial project documentation set for an app of this size. It is more than a minimal README, but it is not a complete developer handbook: several user-facing and operational subsystems were not previously documented in dedicated files.
+That is a substantial documentation set for a compact Android app: much more than a minimal README or a few notes. The handbook additions expand it into a developer and operations reference.
 
-## Existing documents reviewed
+The previous audit's inventory (11 docs / 94,108 bytes / 69 tree entries) was stale relative to this main snapshot and has been replaced.
 
-| Existing document | Verification result | Notes |
-|---|---|---|
-| README.md | Mostly accurate | Good index and invariants; needed links to newly documented subsystems and audit |
-| architecture.md | Mostly accurate | Process boundaries and single capture owner match the code |
-| build-and-dependencies.md | Accurate core versions; incomplete | Needed Gradle plugin/dependency versions, release steps, and signing-key security finding |
-| diagnostics.md | Mostly accurate | NDJSON schema, pause marker, raw file, and reader behavior match; raw-line preservation is confirmed in code |
-| native-image-processing.md | Mostly accurate | Direct RGBA buffer, libpng, Exiv2, and flat CustomMetadata properties match the native bridge |
-| report-format-v7.md | Mostly accurate | Schema 7 is current; report schema and diagnostic schema are distinct |
-| screenshot-pipeline.md | Mostly accurate | Single AIDL capture path and raw screencap/PNG/XMP/finalization stages match |
-| shizuku-connection.md | Mostly accurate | Manager singleton, UserService args, state transitions, timeout, and callback model match |
-| source-layout.md | Accurate | Listed files and responsibilities match the current tree |
-| storage-fallback-and-diagnostics.md | Accurate policy; one wording conflict | A later paragraph described raw event cards as compact re-serialization, but the reader uses the original `__rawLine` value when available |
-| testing-checklist.md | Useful but not evidence | It is a manual test plan. Unchecked items must not be described as completed tests |
+## Existing documents audited
+
+All 19 Markdown documents present at the source baseline were read:
+
+1. README.md
+2. architecture.md
+3. build-and-dependencies.md
+4. data-and-privacy-boundaries.md
+5. diagnostics.md
+6. floating-overlay-and-assistant-timer.md
+7. implementation-audit-main.md
+8. native-image-processing.md
+9. permissions-and-platform-integration.md
+10. release-and-ci.md
+11. report-format-v7.md
+12. report-lifecycle-and-recovery.md
+13. save-locations-and-storage-layout.md
+14. screenshot-pipeline.md
+15. shizuku-connection.md
+16. source-layout.md
+17. storage-fallback-and-diagnostics.md
+18. testing-checklist.md
+19. ui-and-settings.md
+
+## Source areas inspected
+
+The audit inspected app/build.gradle, root Gradle settings, AndroidManifest.xml, both AIDL interfaces, MainActivity, Compose UI/state, ScreenshotUserServiceManager, ScreenshotUserService, ScreenshotCaptureEngine, ScreenshotNativeBridge, CaptureReportStore, ReportStorage, CaptureCategoryStore, FloatingOverlayService, FloatingAssistantMenu, DiagnosticEventReader, screenshot_native_bridge.cpp, CMakeLists.txt, build.yml, attach-build-log.yml, and the recursive main tree.
 
 ## Confirmed implementation facts
 
-### Main app and UI
+### App and device profile
+
+- Namespace/application ID: com.aman.shizukutest.
+- compileSdk 36, targetSdk 35, minSdk 24.
+- versionCode/versionName 5/5.
+- Java/Kotlin 17.
+- Native ABI filter arm64-v8a.
+- Owner-supplied target: Android tablet, Android 14, Samsung One UI 6.1. This device profile is a project requirement, not inferred from source.
+
+### Process and connection ownership
 
 - MainActivity hosts the Compose UI and implements MainScreenActions.
-- MainScreenStateHolder owns observable UI state; it does not own the Shizuku binding.
-- Main navigation is Capture, History, and More; More links to Save locations and System/Diagnostics.
-- History supports report search, refresh, report/log exports, and a report detail view.
-- Diagnostics supports event logging pause/resume, recent event cards, raw NDJSON inspection, copy actions, native metadata self-test, and log export.
-- Compression defaults to level 1 and is constrained to 0–9.
-- Overlay enabled defaults to true.
+- MainScreenStateHolder owns observable UI state, not Shizuku binding.
+- ScreenshotUserServiceManager is the process-wide binding owner.
+- UserServiceArgs use tag ScreenshotUserService, process suffix screenshot, version 2, daemon(false).
+- Bind timeout is 15 seconds; reconnect delay is 750 ms.
+- The pending connection-diagnostic queue is process-local and capped at 256.
+- FloatingOverlayService is an app-process foreground service and does not own a separate Shizuku binding.
+- Overlay capture uses a single-thread executor; ScreenshotCaptureEngine.capture is synchronized.
+- Main, overlay, and assistant timer call the same AIDL captureScreenshot operation.
 
-### Shizuku and capture
+### Screenshot and native pipeline
 
-- ScreenshotUserServiceManager is a process-wide singleton and the only normal owner of the UserService binding.
-- UserServiceArgs use tag ScreenshotUserService, process suffix screenshot, version 2, and daemon(false).
-- The manager checks Shizuku availability and app authorization before binding and uses a 15-second bind timeout.
-- MainActivity, overlay capture, and assistant timer all call the same AIDL captureScreenshot method.
-- ScreenshotCaptureEngine is the single capture implementation and serializes capture requests.
-- Screenshot capture and screenshot PNG/XMP/final-name writes happen inside the Shizuku UserService process.
-- All files access is not a screenshot fallback.
-
-### Image pipeline
-
-- The engine runs `screencap` without `-p`, reads a 16-byte little-endian header, and accepts pixel format value 1 (RGBA_8888).
-- The Java engine builds a direct ByteBuffer containing header and pixel bytes.
-- Native code encodes RGBA to PNG with libpng and writes/verifies XMP with Exiv2.
-- The current XMP properties are flat values in the CustomMetadata namespace; the implementation does not create a nested Fields struct.
-- The engine performs metadata and filename finalization as part of the same captureScreenshot call.
+- ScreenshotCaptureEngine invokes screencap without -p.
+- It reads a 16-byte little-endian header and accepts pixel-format value 1 (RGBA_8888).
+- The raw frame is passed in a direct ByteBuffer.
+- Native code encodes 8-bit RGBA PNG through libpng using the selected compression level and PNG_FILTER_NONE.
+- Exiv2 writes and verifies five flat CustomMetadata properties: AppName, PackageName, ActivityName, CaptureDateTime, PackageActivity.
+- Screenshot PNG, XMP, and final filename are written/finalized in the Shizuku UserService process.
+- The app process does not receive and re-save screenshot bytes.
+- XMP verification warning is distinct from PNG encoding failure and can preserve the PNG.
 
 ### Reports and diagnostics
 
-- Capture reports use format screenshot-capture-report schema version 7.
-- Diagnostic event lines use screenshot-diagnostic-event schema version 6.
-- Capture reports are stored below the shared root in reports/ and written with AtomicFile.
-- The report reader accepts only the current report schema and caps an individual report file at 2 MiB.
-- Pending capture records are created before capture and are converted to INTERRUPTED reports during UserService store initialization when valid and no completed report exists.
-- Diagnostic events are append-only NDJSON. The active file is not size-capped or automatically rotated.
-- The `.diagnostics-paused` marker is the shared authoritative logging switch.
-- Raw event cards use the original stored line carried in `__rawLine`; the separate raw-file view reads the active file's exact UTF-8 contents.
-- The raw-file Binder transfer uses chunks up to 48 KiB and assembles the result in app-process memory.
-- The pending connection-diagnostic queue is bounded at 256 items and is process-local.
+- Capture reports use screenshot-capture-report schema 7.
+- Diagnostic event records use screenshot-diagnostic-event schema 6.
+- The Diagnostics response envelope uses schema 1.
+- Individual report and pending journal files are limited to 2 MiB.
+- Completed reports use Android AtomicFile with file-descriptor sync.
+- UserService creates pending capture journals before capture; valid unresolved journals can recover as INTERRUPTED during UserService store initialization.
+- .diagnostics-paused is the authoritative persisted diagnostic logging marker.
+- Pause writes DIAGNOSTIC_LOGGING_PAUSED as the final transition event. Resume writes DIAGNOSTIC_LOGGING_RESUMED before removing the marker.
+- Pausing suppresses ordinary diagnostic appends but does not stop screenshot capture or report saving.
+- Active diagnostic NDJSON has no application size cap or automatic rotation.
+- Pending connection diagnostics remain capped at 256 and are process-local.
+- Raw event cards use original __rawLine. Raw-file view reads active UTF-8 contents.
+- Raw Binder reads are bounded to 48 KiB per chunk and assembled in app-process memory.
+- Recent-event callers request 150 records; the store clamps limits to 1–500.
 
-### Save locations
+### Storage and categories
 
-- Category configuration is app-private SharedPreferences data, not report-store data.
-- At most 30 user-created categories are accepted; names are limited to 48 characters and duplicates are case-insensitive.
-- The folder picker accepts only local external-storage DocumentsProvider paths and maps the URI to a filesystem path.
-- The picker does not make the screenshot writer a SAF document writer.
-- Reports, diagnostics, and exports remain under the shared default root even when screenshots use a custom category path.
+- Shared report/diagnostic root: /storage/emulated/0/Pictures/Screenshot Test.
+- Screenshot categories affect screenshot destination only. Reports, diagnostics, and exports remain under the shared root.
+- Category definitions are app-private SharedPreferences data.
+- At most 30 user-created categories; names up to 48 characters; duplicates are case-insensitive rejects.
+- Folder picker resolves supported local external-storage DocumentsProvider IDs to filesystem paths; screenshot writing does not use a retained SAF URI.
+- ReportStorage tries UserService first and gates app-process direct fallback on Environment.isExternalStorageManager().
+- All files access is not a screenshot fallback.
 
-### Build and release
+### Build and CI
 
-- The app uses compileSdk 36, targetSdk 35, minSdk 24, Java/Kotlin 17, and arm64-v8a only.
-- The workflow builds with Java 17, Gradle 8.13, NDK 27.2.12479018, CMake 3.22.1, zlib 1.3.1, libpng 1.6.50, Expat 2.7.1, and Exiv2 0.28.9.
-- The release workflow is manual and separates APK build/signing from publishing.
-- The release workflow fetches an unencrypted private signing key from a public GitHub repository. This is a critical security issue; see release-and-ci.md.
+- Build uses Java 17, Gradle 8.13, Android platform 36, NDK 27.2.12479018, CMake 3.22.1, native API 24, and arm64-v8a.
+- Native dependencies: zlib 1.3.1, libpng 1.6.50, Expat 2.7.1, Exiv2 0.28.9.
+- App uses Android Gradle Plugin 8.13.2 and Kotlin Android/Compose 2.3.21.
+- Actions workflow is manual and separates Build APK, Publish latest GitHub Release, and Trigger build log upload.
 
-## Documentation corrections and additions
+## Documentation additions
 
-This audit adds dedicated documentation for:
+The existing handbook already covered most implementation subsystems. This audit adds dedicated documentation for:
+- personal project scope and target tablet;
+- main-only development and Actions workflow;
+- app lifecycle, process boundaries, and concurrency;
+- troubleshooting by symptom;
+- diagnostic event catalog;
+- Android 14 / One UI 6.1 device validation;
+- cross-component code-change and maintenance rules;
+- owner-defined test-build signing inputs and artifact lifecycle.
 
-- app screens, UI state, and preferences;
-- floating overlay and assistant timer lifecycle;
-- save locations, categories, and filesystem layout;
-- report lifecycle and interrupted-capture recovery;
-- Android permissions and platform integration;
-- GitHub Actions build, signing, and release process.
+The test-signing document records that the owner intentionally uses the two public key/certificate URLs for personal development test builds only. The owner plans a separate proper local final build. No workflow or signing behavior was changed.
 
-It also records the public signing-key exposure so it is not hidden in workflow implementation details.
+## CI evidence
 
-## Important distinction: verified source vs runtime behavior
+Successful Actions run:
+- Run ID: 47284147833
+- Branch: main
+- Built commit: 708a6bdd247ce43fc76d2a4617a17dfd8861cef2
+- Overall conclusion: success
+- Build APK job: success
+- Publish latest GitHub Release job: success
+- Trigger build log upload job: success
+- Release tag: screenshot-708a6bd
+- APK: Screenshot-2026-12-04-708a6bd.apk
 
-This audit verifies what the checked-in source and workflow define. It does not establish that every behavior has been tested on a physical Android device.
+The release also contains the checksum and release-build.log. This proves the result for that exact commit and run, not physical-device behavior.
 
-The successful GitHub Actions run establishes the result of that specific CI run. It does not establish that:
+## Remaining validation boundaries
 
-- Shizuku permission flows work on every Android/OEM version;
-- the foreground service survives every device's background policies;
-- screencap output is compatible with every device;
-- Exiv2 writes metadata accepted by every third-party viewer;
-- custom folder paths are writable on every device;
-- very large diagnostic files remain practical to display in Compose.
+Physical tablet validation is still needed for Shizuku authorization/reconnect on One UI 6.1, Android 14 foreground-service behavior, actual screencap format/dimensions, XMP interoperability, custom folder write access, overlay rotation/placement, timer restoration, and large diagnostic-file handling.
 
-Use the manual verification checklist on a real device for those claims.
+The main tree has no app/src/test or app/src/androidTest test suite. The manual checklist is a plan, not automated test evidence.
 
-## Findings requiring a future code/security decision
+## Maintenance findings
 
-1. **Critical — public signing key.** The release workflow downloads its private APK signing key from a public repository. Treat the key as compromised. Move signing material to protected secrets or a signing service and plan key rotation carefully.
-2. **Policy review — broad Android permissions.** MANAGE_EXTERNAL_STORAGE, QUERY_ALL_PACKAGES, SYSTEM_ALERT_WINDOW, and special-use foreground service use can require policy justification for app distribution.
-3. **Resource limit — raw diagnostic viewer.** The file is intentionally unbounded, but the UI reads it into one String. Very large histories can create memory and rendering pressure. Export All Logs is preferable for large histories.
-4. **Runtime coverage — manual checklist.** The checklist is not automated evidence. Device tests remain necessary for Android/Shizuku/native behavior.
-5. **Maintainability — duplicated user-facing storage fallback feedback.** MainActivity and ScreenshotUserServiceManager each surface fallback outcomes; changes to the fallback contract should be checked in both call paths.
-6. **Repository hygiene — crash log in public tree.** The recursive tree includes `logs/crash-log-3dec26.txt` (about 83 KB). Its contents were not inspected in this audit; review it for device identifiers, package names, paths, stack traces, tokens, or personal data before keeping it public.
-7. **Automated test coverage — no test source set in the inspected tree.** The recursive tree did not show an `app/src/test` or `app/src/androidTest` test suite. The current documented verification is primarily a manual device checklist.
+1. The diagnostic NDJSON file is intentionally unbounded, but the raw UI viewer assembles it into one in-memory String. Export All Logs is preferable for very large histories.
+2. The app has broad Android permissions for its current personal-use functions; this audit records their actual purpose rather than assuming general distribution.
+3. MainActivity and ScreenshotUserServiceManager both surface fallback outcomes in their respective flows. Check both when changing fallback messaging.
+4. The repository contains a logs directory and a checked-in crash-log file; its contents were not part of this documentation-to-code review.
+5. CI success and physical-device validation remain separate evidence categories.
 
-No application behavior was changed as part of this documentation audit. The signing workflow was documented, not modified.
+## Change scope
+
+This is a documentation-only audit. It does not change application behavior, permissions, Gradle versions, native dependencies, the build workflow, or the test signing inputs.
