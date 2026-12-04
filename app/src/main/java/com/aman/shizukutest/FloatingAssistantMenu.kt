@@ -5,6 +5,7 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.view.Gravity
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -161,6 +162,18 @@ class FloatingAssistantMenu(
         activeWindowManager = overlayWindowManager
         try {
             overlayWindowManager.addView(view, params)
+            view.alpha = 0f
+            view.scaleX = 0.96f
+            view.scaleY = 0.96f
+            view.translationY = dp(10).toFloat()
+            view.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .translationY(0f)
+                .setDuration(190)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         } catch (error: Exception) {
