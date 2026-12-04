@@ -4,6 +4,11 @@ This folder is the maintained engineering reference for the Android application.
 
 ## Architecture and lifecycle
 
+- [Main-screen UI and preferences](ui-and-settings.md) — destinations, state model, settings, History, and Diagnostics UI.
+- [Floating overlay and assistant timer](floating-overlay-and-assistant-timer.md) — gestures, foreground-service lifecycle, menu, timer persistence, and disconnected behavior.
+- [Save locations and filesystem layout](save-locations-and-storage-layout.md) — category rules, folder picker, screenshot destinations, and shared storage paths.
+- [Android permissions and platform integration](permissions-and-platform-integration.md) — manifest permissions, Shizuku authorization, package visibility, and platform limitations.
+
 - [Architecture overview](architecture.md) — components, process boundaries, Binder/AIDL calls, and ownership.
 - [Shizuku connection and process lifetime](shizuku-connection.md) — how the shared UserService connection works, what keeps it alive, and what Android can still terminate.
 - [Source layout and naming](source-layout.md) — where responsibilities live and the naming conventions used in the codebase.
@@ -14,6 +19,10 @@ This folder is the maintained engineering reference for the Android application.
 - [Native image processing](native-image-processing.md) — libpng, Exiv2, XMP fields, native JNI bridge, and exact build dependencies.
 
 ## Data, diagnostics, and development
+
+- [Capture report lifecycle and recovery](report-lifecycle-and-recovery.md) — pending capture journal, AtomicFile writes, interrupted recovery, History reads, and exports.
+- [Build, signing, and release workflow](release-and-ci.md) — Actions dispatch inputs, native build, signing, publishing, log attachment, and security findings.
+- [Main-branch implementation audit](implementation-audit-main.md) — documentation-to-source verification and findings for the audited main commit.
 
 - [Diagnostic events](diagnostics.md) — NDJSON format/schema, Shizuku-first storage, all-files fallback rules, raw-file inspection, and the UI reader.
 - [Storage fallback policy](storage-fallback-and-diagnostics.md) — detailed ownership, permission gates, failure matrix, and implementation guide.
@@ -39,5 +48,8 @@ This folder is the maintained engineering reference for the Android application.
 14. App version remains 5 unless a release/version change is explicitly requested.
 
 ## Documentation maintenance
+
+The documentation set is an engineering reference, not proof that every listed manual test has passed. The main-branch audit records source-verified behavior separately from device-only checks and open security/policy findings.
+
 
 When changing a component, update its owning document and the source-layout or architecture overview if responsibilities or process boundaries change. Record actual implementation behavior separately from Android platform guarantees. Do not describe a build or device test as successful unless the corresponding result has been observed.
