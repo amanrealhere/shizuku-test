@@ -649,7 +649,7 @@ private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenAc
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (!state.directStorageAccess && !state.userServiceConnected && android.os.Build.VERSION.SDK_INT >= 30) {
+        if (!state.directStorageAccess && android.os.Build.VERSION.SDK_INT >= 30) {
             TextButton(onClick = actions::onRequestStorageAccess) { Text("Enable all-files access for report fallback") }
         }
         if (state.diagnosticsError.isNotBlank()) {
