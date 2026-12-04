@@ -31,7 +31,9 @@ This folder is the maintained engineering reference for the Android application.
 7. The native bridge is responsible for RGBA-to-PNG encoding and XMP metadata operations; Java owns orchestration and result handling.
 8. Diagnostic event files remain newline-delimited JSON. UI interpretation must not rewrite the stored event records.
 9. Screenshot reports remain schema version 7; diagnostic events remain schema version 6. These are separate schemas.
-10. App version remains 5 unless a release/version change is explicitly requested.
+10. Screenshot capture and screenshot-file writing both run in the Shizuku UserService; the app process does not re-save screenshot buffers.
+11. All files access is optional and is used only by the app-process fallback for report/history/diagnostic/export storage when the UserService operation is unavailable or fails.
+12. App version remains 5 unless a release/version change is explicitly requested.
 
 ## Documentation maintenance
 
