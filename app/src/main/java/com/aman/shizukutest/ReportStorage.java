@@ -6,11 +6,13 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.UUID;
+import java.nio.charset.StandardCharsets;
 
 public final class ReportStorage {
 
@@ -135,9 +137,27 @@ public final class ReportStorage {
         String shizukuFailure;
         if (remote != null) {
             try {
-                String result = remote.readDiagnosticEventsRaw();
-                if (result != null && !result.startsWith("DIAGNOSTIC_RAW_READ_FAILED")) { LAST_OPERATION_USED_DIRECT_FALLBACK.set(false); return result; }
-                shizukuFailure = result == null ? "Shizuku returned null" : result;
+                long size = remote.getDiagnosticEventsRawSize();
+                if (size < 0L) {
+                    throw new IOException("Shizuku could not determine the diagnostic file size");
+                }
+                if (size > Integer.MAX_VALUE) {
+                    throw new IOException("Diagnostic file is too large to display in one app-process text buffer");
+                }
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream((int) size);
+                long offset = 0L;
+                final int chunkSize = 48 * 1024;
+                while (offset < size) {
+                    int requested = (int) Math.min((long) chunkSize, size - offset);
+                    byte[] chunk = remote.readDiagnosticEventsRawChunk(offset, requested);
+                    if (chunk == null || chunk.length == 0 || chunk.length > requested) {
+                        throw new IOException("Incomplete raw diagnostic chunk at byte " + offset);
+                    }
+                    bytes.write(chunk);
+                    offset += chunk.length;
+                }
+                LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
+                return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
             } catch (Exception e) {
                 shizukuFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
             }
