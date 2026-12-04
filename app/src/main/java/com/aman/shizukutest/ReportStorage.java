@@ -58,6 +58,44 @@ public final class ReportStorage {
     }
 
     /**
+     * Read the shared diagnostic logging switch through Shizuku first.
+     * The direct store is permitted only by the existing All files access gate.
+     */
+    public static synchronized boolean isDiagnosticLoggingEnabled(
+            IScreenshotUserService remote) throws Exception {
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
+        if (remote != null) {
+            try {
+                return remote.isDiagnosticLoggingEnabled();
+            } catch (Exception ignored) {
+                // Fall through to the explicitly permitted all-files fallback.
+            }
+        }
+        CaptureReportStore store = directStore();
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
+        return store.isDiagnosticLoggingEnabled();
+    }
+
+    /**
+     * Change the shared diagnostic logging switch through Shizuku first.
+     * The store itself writes the final pause/resume transition event.
+     */
+    public static synchronized boolean setDiagnosticLoggingEnabled(
+            IScreenshotUserService remote, boolean enabled) throws Exception {
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
+        if (remote != null) {
+            try {
+                return remote.setDiagnosticLoggingEnabled(enabled);
+            } catch (Exception ignored) {
+                // Fall through to the explicitly permitted all-files fallback.
+            }
+        }
+        CaptureReportStore store = directStore();
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
+        return store.setDiagnosticLoggingEnabled(enabled);
+    }
+
+    /**
      * Persist a diagnostic event through Shizuku first, then through the
      * app's MANAGE_EXTERNAL_STORAGE access. No SAF or MediaStore path exists.
      *
