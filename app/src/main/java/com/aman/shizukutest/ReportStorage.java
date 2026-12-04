@@ -91,7 +91,7 @@ public final class ReportStorage {
         enriched.put("shizukuFailure", shizukuFailure);
         enriched.put("originalDetails", details == null ? "" : details);
         store.appendEvent(captureId, event, enriched.toString());
-        return "EVENT_LOG_SUCCESS_FALLBACK\\n" + shizukuFailure;
+        return "EVENT_LOG_SUCCESS_FALLBACK\n" + shizukuFailure;
     }
 
     /** Read parsed event data from Shizuku, with an all-files-access fallback. */
