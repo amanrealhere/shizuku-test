@@ -131,7 +131,7 @@ The expected behavior is process-lifetime reuse, not an immortal connection. And
 - [ ] Append diagnostic events until diagnostic-events.ndjson exceeds 5 MiB; confirm no size-triggered rotation or refusal occurs and the same active file continues growing.
 - [ ] Confirm historical diagnostic-events-*.ndjson archives from earlier versions remain readable.
 
-## 11. Build and release verification
+## 12. Build and release verification
 
 - [ ] Run the requested GitHub Actions build against the intended main commit.
 - [ ] Confirm the Build APK job succeeded.
