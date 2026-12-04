@@ -704,6 +704,9 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
             ScreenshotUserServiceManager.ConnectionSnapshot snapshot = userServiceManager.getSnapshot();
             String reason = snapshot.getError().isEmpty()
                     ? snapshot.getMessage() : snapshot.getMessage() + " " + snapshot.getError();
+            userServiceManager.recordDiagnosticEvent(null, "APP_CAPTURE_BLOCKED",
+                    "reasonCode=USER_SERVICE_NOT_CONNECTED; state=" + snapshot.getState()
+                            + "; message=" + reason);
             Toast.makeText(this, "Screenshot unavailable: " + reason, Toast.LENGTH_LONG).show();
             userServiceManager.ensureConnected();
             return;
