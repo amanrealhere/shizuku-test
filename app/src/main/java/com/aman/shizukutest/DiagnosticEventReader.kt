@@ -31,6 +31,13 @@ object DiagnosticEventReader {
     fun parse(rawJson: String): DiagnosticEventReadResult {
         return try {
             val root = JSONObject(rawJson)
+            if (root.optString("format") != "screenshot-diagnostic-events") {
+                throw IllegalArgumentException("Unexpected diagnostic response format")
+            }
+            if (root.optInt("schemaVersion", -1) != 1) {
+                throw IllegalArgumentException("Unsupported diagnostic response schema")
+            }
+            val storedSchema = root.optInt("eventSchemaVersion", -1)
             val array = root.optJSONArray("events") ?: JSONArray()
             val events = ArrayList<DiagnosticEventUiModel>(array.length())
             for (index in 0 until array.length()) {
@@ -80,10 +87,19 @@ object DiagnosticEventReader {
                     )
                 )
             }
+            val malformedCount = root.optInt("malformedLineCount", 0)
+            val warnings = ArrayList<String>()
+            root.optString("error", "").takeIf { it.isNotBlank() }?.let(warnings::add)
+            if (storedSchema != 6) {
+                warnings.add("Stored event schema $storedSchema is not the schema version this reader was written for (6); common fields were still displayed.")
+            }
+            if (malformedCount > 0) {
+                warnings.add("$malformedCount malformed diagnostic line(s) were skipped.")
+            }
             DiagnosticEventReadResult(
                 events = events.asReversed(),
-                error = root.optString("error", ""),
-                malformedLineCount = root.optInt("malformedLineCount", 0)
+                error = warnings.joinToString(" "),
+                malformedLineCount = malformedCount
             )
         } catch (error: Exception) {
             DiagnosticEventReadResult(

@@ -662,7 +662,7 @@ private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenAc
         }
         if (state.diagnosticsRawJson.isNotBlank()) {
             TextButton(onClick = { actions.onCopyText("Diagnostic events JSON", state.diagnosticsRawJson) }) {
-                Text("Copy stored event data")
+                Text("Copy event JSON")
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
