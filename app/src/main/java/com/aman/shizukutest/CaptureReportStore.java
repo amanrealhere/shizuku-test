@@ -38,7 +38,6 @@ public final class CaptureReportStore {
     private final File rootDirectory;
     private final File reportsDirectory;
     private final File diagnosticEventsFile;
-    private static final long MAX_DIAGNOSTIC_FILE_BYTES = 5L * 1024L * 1024L;
     private String lastSkippedReportSignature;
 
     /*
@@ -815,14 +814,8 @@ public final class CaptureReportStore {
         }
         if (structuredDetails.length() > 0) object.put("details", structuredDetails);
 
-        if (diagnosticEventsFile.isFile()
-                && diagnosticEventsFile.length() >= MAX_DIAGNOSTIC_FILE_BYTES) {
-            File archive = new File(rootDirectory,
-                    "diagnostic-events-" + now + "-" + UUID.randomUUID() + ".ndjson");
-            if (!diagnosticEventsFile.renameTo(archive)) {
-                throw new IOException("Could not rotate diagnostic event history");
-            }
-        }
+        // Keep one append-only NDJSON history. Do not rotate or reject it
+        // based on file size: every successful append remains in this file.
         byte[] data = (object.toString() + "\n").getBytes(StandardCharsets.UTF_8);
         try (FileOutputStream output = new FileOutputStream(diagnosticEventsFile, true)) {
             output.write(data);
