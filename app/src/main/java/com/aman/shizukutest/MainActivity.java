@@ -715,6 +715,9 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                         activeReportSaved = false;
                         setCaptureMessage(uiState.getState().getCaptureMessage()
                                 + "\nWARNING: Report persistence failed: " + failure);
+                        Toast.makeText(MainActivity.this,
+                                "Capture report could not be saved: " + failure,
+                                Toast.LENGTH_LONG).show();
                     }
                 });
             }
@@ -852,6 +855,9 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 mainHandler.post(() -> {
                     uiState.setReports(uiState.getState().getReports(), false);
                     uiState.setNotice("Could not load capture reports: " + safeErrorMessage(e));
+                    Toast.makeText(MainActivity.this,
+                            "Could not read capture reports: " + safeErrorMessage(e),
+                            Toast.LENGTH_LONG).show();
                 });
             }
         }).start();
@@ -878,7 +884,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                             current.getDiagnosticsRawJson(),
                             "Could not load diagnostics: " + safeErrorMessage(e), false);
                     Toast.makeText(MainActivity.this,
-                            "Cannot read diagnostic history. Shizuku is unavailable and all-files access is not granted.",
+                            "Cannot read diagnostic history: " + safeErrorMessage(e),
                             Toast.LENGTH_LONG).show();
                 });
             }
