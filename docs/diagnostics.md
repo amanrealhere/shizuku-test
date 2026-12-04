@@ -15,13 +15,13 @@ Diagnostic events are stored as newline-delimited JSON (NDJSON). Each line is on
 - format: screenshot-diagnostic-event;
 - schemaVersion: 6.
 
-The app's reader and UI do not rewrite, migrate, or replace the stored NDJSON records. The raw JSON remains available through the export/copy paths.
+The app's reader and UI do not rewrite, migrate, or replace the stored NDJSON records. The raw JSON remains available through the export/copy paths. The recent-events response carries the original on-disk line in an in-memory `__rawLine` property, which DiagnosticEventReader uses for the raw-event card action.
 
 Diagnostic events are separate from screenshot capture reports:
 - screenshot capture report schema: 7;
 - diagnostic event schema: 6.
 
-See [report-format-v7.md](report-format-v7.md) for capture-report storage.
+See [report-format-v7.md](report-format-v7.md) for the schema and [report-lifecycle-and-recovery.md](report-lifecycle-and-recovery.md) for pending capture records, atomic report writes, and interrupted-capture recovery.
 
 ## Storage ownership and fallback policy
 
