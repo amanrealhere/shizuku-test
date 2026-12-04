@@ -90,6 +90,8 @@ The History reader adds temporary, in-memory display properties to current repor
 
 The UI's **Raw report JSON** section and **Copy JSON** action use the original report JSON text read from disk, not the in-memory display-enriched object.
 
+See [Capture report lifecycle and recovery](report-lifecycle-and-recovery.md) for the pending-capture journal, AtomicFile persistence, startup recovery, report listing, and export behavior.
+
 ## Supported report version
 
 - The reader accepts only `format: screenshot-capture-report` with `schemaVersion: 7`.
