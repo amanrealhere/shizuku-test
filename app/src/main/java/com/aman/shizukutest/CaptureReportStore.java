@@ -761,7 +761,7 @@ public final class CaptureReportStore {
     }
 
     /**
-     * Pausing writes the final pause event before creating the marker file.
+     * Pausing creates the marker first, then writes the final pause event.
      * Resuming removes the marker first, then records the resume event.
      */
     public synchronized boolean setDiagnosticLoggingEnabled(boolean enabled) throws Exception {
