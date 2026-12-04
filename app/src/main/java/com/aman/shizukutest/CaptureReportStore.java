@@ -943,6 +943,8 @@ public final class CaptureReportStore {
                     try {
                         JSONObject event = new JSONObject(line);
                         if (!isCurrentDiagnosticEvent(event)) continue;
+                        // Preserve the original on-disk line for the raw-event viewer.
+                        event.put("__rawLine", line);
                         scanned++;
                         recent.add(event);
                         if (recent.size() > limit) recent.remove(0);
