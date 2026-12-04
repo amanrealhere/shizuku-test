@@ -849,14 +849,13 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
     @Override public String onSaveCategory(String id, String name, String path) {
         try {
             boolean created = id == null || id.isEmpty();
+            CaptureCategoryStore.Category saved;
             if (created) {
-                CaptureCategoryStore.add(this, name, path);
+                saved = CaptureCategoryStore.add(this, name, path);
             } else {
                 CaptureCategoryStore.rename(this, id, name, path);
+                saved = CaptureCategoryStore.getById(this, id);
             }
-            CaptureCategoryStore.Category saved = created
-                    ? CaptureCategoryStore.getAll(this).get(CaptureCategoryStore.getAll(this).size() - 1)
-                    : CaptureCategoryStore.getById(this, id);
             refreshCategories();
             if (saved != null) {
                 logDiagnosticEvent(null, created ? "APP_CATEGORY_CREATED" : "APP_CATEGORY_UPDATED",
