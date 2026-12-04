@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(metadata_bridge LANGUAGES C CXX)
+project(screenshot_native_bridge LANGUAGES C CXX)
 
 # Export actual compiler invocations for diagnostics.
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -56,8 +56,8 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(exiv2)
 
-add_library(metadata_bridge SHARED metadata_bridge.cpp)
-target_compile_options(metadata_bridge PRIVATE -O2)
-target_include_directories(metadata_bridge PRIVATE "${CMAKE_BINARY_DIR}")
-target_compile_features(metadata_bridge PRIVATE cxx_std_17)
-target_link_libraries(metadata_bridge PRIVATE Exiv2::exiv2lib PNG::PNG)
+add_library(screenshot_native_bridge SHARED screenshot_native_bridge.cpp)
+target_compile_options(screenshot_native_bridge PRIVATE -O2)
+target_include_directories(screenshot_native_bridge PRIVATE "${CMAKE_BINARY_DIR}")
+target_compile_features(screenshot_native_bridge PRIVATE cxx_std_17)
+target_link_libraries(screenshot_native_bridge PRIVATE Exiv2::exiv2lib PNG::PNG)

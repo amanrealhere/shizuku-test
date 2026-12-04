@@ -10,7 +10,7 @@
 
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_com_aman_shizukutest_MetadataNative_nativeVersion(
+Java_com_aman_shizukutest_ScreenshotNativeBridge_nativeVersion(
         JNIEnv* env, jclass) {
     return env->NewStringUTF("Native bridge ready");
 }
@@ -45,138 +45,7 @@ static uint32_t readLe32(const unsigned char* p) {
 
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_com_aman_shizukutest_MetadataNative_nativeEncodeRawRgbaToPng(
-        JNIEnv* env, jclass, jstring rawPath, jstring pngPath,
-        jint compressionLevel) {
-    const char* input = env->GetStringUTFChars(rawPath, nullptr);
-    if (!input) return env->NewStringUTF("PNG_ENCODE_FAILED: Input path unavailable");
-    std::string inPath(input);
-    env->ReleaseStringUTFChars(rawPath, input);
-
-    const char* outputName = env->GetStringUTFChars(pngPath, nullptr);
-    if (!outputName) return env->NewStringUTF("PNG_ENCODE_FAILED: Output path unavailable");
-    std::string outPath(outputName);
-    env->ReleaseStringUTFChars(pngPath, outputName);
-
-    if (compressionLevel < 0 || compressionLevel > 9)
-        return env->NewStringUTF("PNG_ENCODE_FAILED: Compression must be 0-9");
-
-    FILE* in = fopen(inPath.c_str(), "rb");
-    if (!in) return env->NewStringUTF("PNG_ENCODE_FAILED: Cannot open raw input");
-
-    if (fseek(in, 0, SEEK_END) != 0) {
-        fclose(in);
-        return env->NewStringUTF("PNG_ENCODE_FAILED: Cannot seek raw input");
-    }
-    long fileSize = ftell(in);
-    rewind(in);
-
-    unsigned char header[16];
-    if (fileSize < 16 || fread(header, 1, 16, in) != 16) {
-        fclose(in);
-        return env->NewStringUTF("PNG_ENCODE_FAILED: Invalid raw header");
-    }
-
-    uint32_t width = readLe32(header);
-    uint32_t height = readLe32(header + 4);
-    uint32_t format = readLe32(header + 8);
-    uint64_t payloadSize = (uint64_t)width * height * 4ULL;
-
-    if (!width || !height || width > 32768 || height > 32768
-            || format != 1 || payloadSize > SIZE_MAX
-            || (uint64_t)fileSize != 16ULL + payloadSize) {
-        fclose(in);
-        return env->NewStringUTF(
-                "PNG_ENCODE_FAILED: Header, format, dimensions, or length invalid");
-    }
-
-    unsigned char* pixels = (unsigned char*)malloc((size_t)payloadSize);
-    if (!pixels) {
-        fclose(in);
-        return env->NewStringUTF("PNG_ENCODE_FAILED: Pixel allocation failed");
-    }
-    if (fread(pixels, 1, (size_t)payloadSize, in) != (size_t)payloadSize) {
-        free(pixels);
-        fclose(in);
-        return env->NewStringUTF("PNG_ENCODE_FAILED: Incomplete pixel payload");
-    }
-    fclose(in);
-
-    FILE* out = fopen(outPath.c_str(), "wb");
-    if (!out) {
-        free(pixels);
-        return env->NewStringUTF("PNG_ENCODE_FAILED: Cannot open PNG output");
-    }
-
-    png_structp png = png_create_write_struct(
-            PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
-    if (!png) {
-        free(pixels);
-        fclose(out);
-        remove(outPath.c_str());
-        return env->NewStringUTF("PNG_ENCODE_FAILED: libpng init failed");
-    }
-
-    png_infop info = png_create_info_struct(png);
-    if (!info) {
-        png_destroy_write_struct(&png, nullptr);
-        free(pixels);
-        fclose(out);
-        remove(outPath.c_str());
-        return env->NewStringUTF("PNG_ENCODE_FAILED: libpng info init failed");
-    }
-
-    if (setjmp(png_jmpbuf(png))) {
-        png_destroy_write_struct(&png, &info);
-        free(pixels);
-        fclose(out);
-        remove(outPath.c_str());
-        return env->NewStringUTF("PNG_ENCODE_FAILED: libpng write error");
-    }
-
-    png_init_io(png, out);
-    png_set_compression_level(png, compressionLevel);
-    png_set_filter(png, PNG_FILTER_TYPE_BASE, PNG_FILTER_NONE);
-    png_set_IHDR(png, info, width, height, 8, PNG_COLOR_TYPE_RGBA,
-            PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_BASE, PNG_FILTER_TYPE_BASE);
-    png_write_info(png, info);
-
-    size_t stride = (size_t)width * 4U;
-    for (uint32_t y = 0; y < height; ++y)
-        png_write_row(png, pixels + (size_t)y * stride);
-
-    png_write_end(png, info);
-    png_destroy_write_struct(&png, &info);
-    free(pixels);
-
-    bool closeOk = fclose(out) == 0;
-    if (!closeOk) {
-        remove(outPath.c_str());
-        return env->NewStringUTF("PNG_ENCODE_FAILED: Output close failed");
-    }
-
-    FILE* check = fopen(outPath.c_str(), "rb");
-    unsigned char sig[8];
-    bool valid = check && fread(sig, 1, 8, check) == 8
-            && png_sig_cmp(sig, 0, 8) == 0;
-    if (check) fclose(check);
-    if (!valid) {
-        remove(outPath.c_str());
-        return env->NewStringUTF("PNG_ENCODE_FAILED: PNG signature check failed");
-    }
-
-    char result[192];
-    snprintf(result, sizeof(result),
-            "PNG_ENCODE_SUCCESS: width=%u height=%u compression_level=%d",
-            width, height, compressionLevel);
-    return env->NewStringUTF(result);
-}
-
-
-
-extern "C"
-JNIEXPORT jstring JNICALL
-Java_com_aman_shizukutest_MetadataNative_nativeEncodeRawRgbaBufferToPng(
+Java_com_aman_shizukutest_ScreenshotNativeBridge_nativeEncodeRawRgbaBufferToPng(
         JNIEnv* env, jclass, jobject rawBuffer, jstring pngPath,
         jint compressionLevel) {
 
@@ -306,7 +175,7 @@ static bool xmpValueMatches(
 
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_com_aman_shizukutest_MetadataNative_nativeWriteScreenshotMetadata(
+Java_com_aman_shizukutest_ScreenshotNativeBridge_nativeWriteScreenshotMetadata(
         JNIEnv* env,
         jclass,
         jstring path,
@@ -392,7 +261,7 @@ Java_com_aman_shizukutest_MetadataNative_nativeWriteScreenshotMetadata(
 
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_com_aman_shizukutest_MetadataNative_nativeTestXmp(
+Java_com_aman_shizukutest_ScreenshotNativeBridge_nativeTestXmp(
         JNIEnv* env, jclass, jstring path) {
     const char* rawPath = env->GetStringUTFChars(path, nullptr);
     if (rawPath == nullptr) {

@@ -872,14 +872,14 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
             String result;
             Bitmap bitmap = null;
             try {
-                String version = MetadataNative.nativeVersion();
+                String version = ScreenshotNativeBridge.nativeVersion();
                 bitmap = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
                 java.io.File testImage = new java.io.File(getFilesDir(), "exiv2-test.png");
                 try (java.io.FileOutputStream output = new java.io.FileOutputStream(testImage)) {
                     if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
                         throw new IOException("PNG test image could not be encoded");
                 }
-                result = version + "\n\n" + MetadataNative.nativeTestXmp(testImage.getAbsolutePath());
+                result = version + "\n\n" + ScreenshotNativeBridge.nativeTestXmp(testImage.getAbsolutePath());
             } catch (Throwable e) {
                 result = "Native check failed: " + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
             } finally {

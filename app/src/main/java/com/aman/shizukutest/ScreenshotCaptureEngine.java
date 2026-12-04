@@ -348,7 +348,7 @@ public synchronized String capture(
                     "CAPTURE_PNG_ENCODING_STARTED", "PNG encoding started");
 
             String encodeResult =
-                    MetadataNative.nativeEncodeRawRgbaBufferToPng(
+                    ScreenshotNativeBridge.nativeEncodeRawRgbaBufferToPng(
                             rawBuffer,
                             pngFile.getAbsolutePath(),
                             compressionLevel);
@@ -614,7 +614,7 @@ public synchronized String capture(
             String xmpResult;
             long xmpStartNanos = SystemClock.elapsedRealtimeNanos();
             try {
-                xmpResult = MetadataNative.nativeWriteScreenshotMetadata(
+                xmpResult = ScreenshotNativeBridge.nativeWriteScreenshotMetadata(
                         source.getAbsolutePath(),
                         appLabel,
                         packageName,

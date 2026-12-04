@@ -1,18 +1,15 @@
 package com.aman.shizukutest;
 
-public final class MetadataNative {
+public final class ScreenshotNativeBridge {
     static {
-        System.loadLibrary("metadata_bridge");
+        System.loadLibrary("screenshot_native_bridge");
     }
 
-    private MetadataNative() {}
+    private ScreenshotNativeBridge() {}
 
     public static native String nativeVersion();
 
     public static native String nativeTestXmp(String path);
-
-    public static native String nativeEncodeRawRgbaToPng(
-            String rawPath, String pngPath, int compressionLevel);
 
     public static native String nativeEncodeRawRgbaBufferToPng(
             java.nio.ByteBuffer rawBuffer,
