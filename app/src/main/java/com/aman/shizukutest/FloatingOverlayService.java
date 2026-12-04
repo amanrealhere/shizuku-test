@@ -1062,6 +1062,11 @@ public class FloatingOverlayService extends Service {
 
             } catch (Exception e) {
                 boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+                if (userServiceManager != null) {
+                    userServiceManager.recordDiagnosticEvent(captureId,
+                            "OVERLAY_FAILURE_REPORT_PERSISTENCE_FAILED",
+                            Log.getStackTraceString(e));
+                }
                 Log.e(TAG,
                         "Could not persist pre-capture failure report", e);
                 mainHandler.post(() -> {
