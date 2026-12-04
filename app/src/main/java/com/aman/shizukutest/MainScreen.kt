@@ -645,7 +645,7 @@ private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenAc
             TextButton(onClick = actions::onRefreshDiagnostics) { Text(if (state.diagnosticsLoading) "Loading…" else "Refresh") }
         }
         Text(
-            "All files access is only for the app-process fallback used to save or read reports and logs when the Shizuku UserService is unavailable. Screenshot files are written by the Shizuku UserService; this permission does not replace Shizuku for screenshots.",
+            "All files access is only for the app-process fallback used to save or read reports and logs when the Shizuku UserService is unavailable or a remote storage operation fails. Screenshot files are written by the Shizuku UserService; this permission does not replace Shizuku for screenshots.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
