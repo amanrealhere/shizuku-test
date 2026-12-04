@@ -1050,10 +1050,22 @@ public class FloatingOverlayService extends Service {
                         categoryPath);
 
                 Log.i(TAG, "Pre-capture failure report: " + result);
+                if (result != null && result.startsWith("REPORT_SAVE_SUCCESS_FALLBACK")) {
+                    mainHandler.post(() -> Toast.makeText(this,
+                            "Shizuku report storage unavailable. Used all-files access instead.",
+                            Toast.LENGTH_LONG).show());
+                } else if (result == null || !result.startsWith("REPORT_SAVE_SUCCESS")) {
+                    mainHandler.post(() -> Toast.makeText(this,
+                            "Could not save the pre-capture failure report: " + result,
+                            Toast.LENGTH_LONG).show());
+                }
 
             } catch (Exception e) {
                 Log.e(TAG,
                         "Could not persist pre-capture failure report", e);
+                mainHandler.post(() -> Toast.makeText(this,
+                        "Could not save the failure report: " + safeErrorMessage(e),
+                        Toast.LENGTH_LONG).show());
             }
         });
     }
@@ -1220,6 +1232,15 @@ public class FloatingOverlayService extends Service {
                     categoryPath);
 
             Log.i(TAG, "Floating capture report save: " + saveResult);
+            if (saveResult != null && saveResult.startsWith("REPORT_SAVE_SUCCESS_FALLBACK")) {
+                mainHandler.post(() -> Toast.makeText(this,
+                        "Shizuku report storage unavailable. Used all-files access instead.",
+                        Toast.LENGTH_LONG).show());
+            } else if (saveResult == null || !saveResult.startsWith("REPORT_SAVE_SUCCESS")) {
+                mainHandler.post(() -> Toast.makeText(this,
+                        "Could not save the floating capture report: " + saveResult,
+                        Toast.LENGTH_LONG).show());
+            }
             recordCaptureEvent(remote, captureId, "OVERLAY_REPORT_PERSISTED",
                     "status=" + status + "; screenshotPath=" + screenshotPath
                             + "; result=" + saveResult);
@@ -1228,6 +1249,9 @@ public class FloatingOverlayService extends Service {
             recordCaptureEvent(remote, captureId, "OVERLAY_REPORT_PERSISTENCE_FAILED",
                     Log.getStackTraceString(e));
             Log.e(TAG, "Could not save floating capture report", e);
+            mainHandler.post(() -> Toast.makeText(this,
+                    "Could not save the floating capture report: " + safeErrorMessage(e),
+                    Toast.LENGTH_LONG).show());
         }
 
         sendBroadcast(new Intent(ACTION_REPORT_UPDATED)
