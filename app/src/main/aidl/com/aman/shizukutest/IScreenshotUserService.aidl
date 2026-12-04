@@ -40,6 +40,10 @@ interface IScreenshotUserService {
 
     byte[] readDiagnosticEventsRawChunk(long offset, int maxBytes) = 14;
 
+    boolean isDiagnosticLoggingEnabled() = 15;
+
+    boolean setDiagnosticLoggingEnabled(boolean enabled) = 16;
+
     String exportAllReports() = 6;
 
     String exportAllLogs() = 7;
