@@ -823,6 +823,24 @@ public final class CaptureReportStore {
         }
     }
 
+    /**
+     * Returns the exact bytes of the active NDJSON file as UTF-8 text.
+     * No formatting, parsing, or re-serialization is performed.
+     */
+    public synchronized String readDiagnosticEventsRaw() throws IOException {
+        if (!diagnosticEventsFile.isFile()) return "";
+        StringBuilder raw = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                new FileInputStream(diagnosticEventsFile), StandardCharsets.UTF_8))) {
+            char[] buffer = new char[8192];
+            int count;
+            while ((count = reader.read(buffer)) != -1) {
+                raw.append(buffer, 0, count);
+            }
+        }
+        return raw.toString();
+    }
+
     private static String inferEventSeverity(String event) {
         String value = event.toUpperCase(Locale.US);
         if (value.contains("FAILED") || value.contains("FAILURE")
