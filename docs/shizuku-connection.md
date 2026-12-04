@@ -98,7 +98,7 @@ The manager publishes a snapshot containing the state, user-readable message, fu
 
 ## Toast and diagnostic behavior
 
-A real bind attempt produces a connecting toast and a USER_SERVICE_BIND_REQUESTED diagnostic event. A successful callback produces a connected toast and USER_SERVICE_BIND_SUCCEEDED. Failures and connection loss have their own diagnostic events, with exception type and message included where available.
+A real bind attempt produces a connecting toast and a USER_SERVICE_BIND_REQUESTED diagnostic event. If Android does not deliver onServiceConnected within 15 seconds, the manager enters FAILED, shows a timeout toast, and records USER_SERVICE_BIND_TIMEOUT. A successful callback produces a connected toast and USER_SERVICE_BIND_SUCCEEDED. Failures and connection loss have their own diagnostic events, with exception type and message included where available.
 
 The home screen receives state updates through the manager listener. It does not poll Shizuku continuously.
 

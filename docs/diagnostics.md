@@ -60,12 +60,13 @@ The connection manager records events such as:
 - USER_SERVICE_BIND_BLOCKED;
 - USER_SERVICE_BIND_REQUESTED;
 - USER_SERVICE_BIND_FAILED;
+- USER_SERVICE_BIND_TIMEOUT;
 - USER_SERVICE_BIND_SUCCEEDED;
 - USER_SERVICE_CONNECTION_LOST;
 - USER_SERVICE_BINDING_INVALIDATED;
 - SHIZUKU_BINDER_DIED.
 
-Events include the reason or error when known. When the service is unavailable, connection events are held in a bounded in-memory queue and flushed after reconnection. A process death also destroys that in-memory queue; the app cannot persist a Binder diagnostic through a service that no longer exists.
+Events include the reason or error when known. Bind failures include the exception type, message, and stack trace; bind timeouts record the configured wait interval. When the service is unavailable, connection events are held in a bounded in-memory queue and flushed after reconnection. A process death also destroys that in-memory queue; the app cannot persist a Binder diagnostic through a service that no longer exists.
 
 ## Screenshot diagnostics
 
@@ -78,7 +79,8 @@ The capture engine records stage-specific events, including:
 - CAPTURE_PNG_ENCODING_SUCCEEDED;
 - CAPTURE_PNG_ENCODING_FAILED;
 - CAPTURE_FINALIZATION_WARNING;
-- CAPTURE_APP_LABEL_LOOKUP_FAILED.
+- CAPTURE_APP_LABEL_LOOKUP_FAILED;
+- OVERLAY_CAPTURE_BLOCKED and APP_CAPTURE_BLOCKED when a screenshot is requested without a connected service.
 
 These make it possible to distinguish an Android capture failure from an invalid raw header, a PNG encoder failure, a metadata warning, or a filename-finalization failure.
 

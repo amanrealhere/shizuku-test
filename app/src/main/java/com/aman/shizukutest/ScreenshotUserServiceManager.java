@@ -217,7 +217,9 @@ public final class ScreenshotUserServiceManager {
                             ? null : label.toString();
                 } catch (PackageManager.NameNotFoundException | SecurityException e) {
                     Log.w(TAG, "Could not resolve foreground app label for " + packageName, e);
-                    return null;
+                    throw new RemoteException("PackageManager label lookup failed for "
+                            + packageName + ": " + e.getClass().getSimpleName()
+                            + ": " + safeMessage(e));
                 }
             }
         };

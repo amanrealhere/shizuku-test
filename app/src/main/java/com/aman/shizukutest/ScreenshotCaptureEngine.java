@@ -537,7 +537,8 @@ public synchronized String capture(
                 appendDiagnosticEventQuietly(captureId, "CAPTURE_APP_LABEL_LOOKUP_FAILED",
                         "packageName=" + packageName + "; errorType="
                                 + e.getClass().getSimpleName() + "; errorMessage="
-                                + safeErrorMessage(e));
+                                + safeErrorMessage(e) + "; errorStackTrace="
+                                + Log.getStackTraceString(e));
             }
         } else {
             appendDiagnosticEventQuietly(captureId, "CAPTURE_APP_LABEL_LOOKUP_SKIPPED",

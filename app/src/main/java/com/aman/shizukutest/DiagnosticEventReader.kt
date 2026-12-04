@@ -118,6 +118,8 @@ object DiagnosticEventReader {
             "CAPTURE_FINALIZATION_WARNING" -> "Screenshot finalization warning"
             "CAPTURE_APP_LABEL_LOOKUP_FAILED" -> "App label lookup failed"
             "CAPTURE_APP_LABEL_UNAVAILABLE" -> "App label unavailable"
+            "OVERLAY_CAPTURE_BLOCKED" -> "Overlay screenshot blocked"
+            "APP_CAPTURE_BLOCKED" -> "Main-screen screenshot blocked"
             "CAPTURE_FOREGROUND_LOOKUP_INCOMPLETE" -> "Foreground app could not be identified"
             "USER_SERVICE_INITIALIZED" -> "Screenshot service initialized"
             else -> humanize(event)
@@ -146,6 +148,10 @@ object DiagnosticEventReader {
             }
             "CAPTURE_PNG_ENCODING_SUCCEEDED" -> "The raw RGBA pixel buffer was encoded into a PNG image."
             "CAPTURE_FINALIZATION_WARNING" -> "The PNG was retained, but metadata writing or filename finalization reported a warning."
+            "CAPTURE_APP_LABEL_LOOKUP_FAILED" -> detailText(details, "errorMessage")
+                ?: "The app process could not resolve the foreground package label."
+            "OVERLAY_CAPTURE_BLOCKED", "APP_CAPTURE_BLOCKED" ->
+                detailText(details, "message") ?: "The screenshot service was not connected when capture was requested."
             else -> when (severity) {
                 "ERROR" -> "An error occurred during ${humanize(event).lowercase(Locale.ROOT)}."
                 "WARNING" -> "The app recorded a warning during ${humanize(event).lowercase(Locale.ROOT)}."
