@@ -55,9 +55,6 @@ public class FloatingOverlayService extends Service {
     public static final String ACTION_REPORT_UPDATED =
             "com.aman.shizukutest.action.REPORT_UPDATED";
 
-    private static final String SCREENSHOT_DIRECTORY =
-            "/storage/emulated/0/Pictures/Screenshot Test";
-
     private static final String CHANNEL_ID =
             "floating_screenshot_service";
 
@@ -380,7 +377,7 @@ public class FloatingOverlayService extends Service {
         ImageView button = new ImageView(this);
 
         button.setImageResource(R.drawable.ic_screenshot_camera);
-                button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         button.setPadding(dp(12), dp(12), dp(12), dp(12));
         button.setBackground(ripple);
         button.setElevation(dp(7));
