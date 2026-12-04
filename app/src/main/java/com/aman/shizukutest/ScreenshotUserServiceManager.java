@@ -214,7 +214,7 @@ public final class ScreenshotUserServiceManager {
                     ApplicationInfo info = packageManager.getApplicationInfo(packageName, 0);
                     CharSequence label = packageManager.getApplicationLabel(info);
                     return label == null || label.toString().trim().isEmpty()
-                            ? packageName : label.toString();
+                            ? null : label.toString();
                 } catch (PackageManager.NameNotFoundException | SecurityException e) {
                     Log.w(TAG, "Could not resolve foreground app label for " + packageName, e);
                     return null;
@@ -343,6 +343,8 @@ public final class ScreenshotUserServiceManager {
             publishState("FAILED", "Could not check Shizuku availability.",
                     e.getClass().getSimpleName() + ": " + safeMessage(e),
                     false, false, false, false);
+            Toast.makeText(appContext, "Could not check Shizuku: " + safeMessage(e),
+                    Toast.LENGTH_LONG).show();
             queueDiagnosticEvent("USER_SERVICE_AVAILABILITY_CHECK_FAILED",
                     "errorType=" + e.getClass().getSimpleName()
                             + "; errorMessage=" + safeMessage(e));
@@ -368,6 +370,8 @@ public final class ScreenshotUserServiceManager {
             publishState("FAILED", "Could not check Shizuku authorization.",
                     e.getClass().getSimpleName() + ": " + safeMessage(e),
                     true, false, false, false);
+            Toast.makeText(appContext, "Could not check Shizuku authorization: " + safeMessage(e),
+                    Toast.LENGTH_LONG).show();
             queueDiagnosticEvent("USER_SERVICE_PERMISSION_CHECK_FAILED",
                     "errorType=" + e.getClass().getSimpleName()
                             + "; errorMessage=" + safeMessage(e));

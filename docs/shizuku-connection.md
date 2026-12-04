@@ -4,6 +4,8 @@
 
 The app does not keep a raw shell session or a network socket open. It binds to a Shizuku UserService and communicates with that service through Android's Binder IPC mechanism.
 
+The UserService is a separate process. With Shizuku started through ADB it normally runs with Linux UID 2000 (shell); with a root backend it may run as UID 0 or another root-provided identity. It is not the app's ordinary Android application process, even though it is launched for the app.
+
 - Shizuku provides the service-launching and permission mechanism.
 - UserService is a service process started through Shizuku.
 - Binder is Android's cross-process communication mechanism.

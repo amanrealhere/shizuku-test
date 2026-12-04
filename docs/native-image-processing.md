@@ -82,6 +82,8 @@ Official reference:
 
 The same native bridge uses Exiv2. The current CMake configuration enables Exiv2 XMP support and PNG image support.
 
+The metadata writer uses the Exiv2 C++ API directly. It does not spawn the Exiv2 command-line executable, so there are no Exiv2 CLI flags in the app's capture path.
+
 The metadata writer:
 1. opens the PNG through Exiv2 ImageFactory;
 2. reads existing metadata;
@@ -119,6 +121,30 @@ The current writer stores these properties:
 | Xmp.CustomMetadata.PackageActivity | Package ID + slash + full activity class |
 
 The first four properties are the existing flat custom XMP fields. PackageActivity is an additive field that stores the combined package/activity value.
+
+The native implementation uses the Exiv2 API sequence below (simplified to omit JNI string conversion and error handling):
+
+~~~cpp
+Exiv2::XmpProperties::registerNs(
+    "https://amanrealhere.github.io/ns/1.0/", "CustomMetadata");
+
+auto image = Exiv2::ImageFactory::open(imagePath);
+image->readMetadata();
+
+Exiv2::XmpData xmp = image->xmpData();
+xmp["Xmp.CustomMetadata.AppName"] = app;
+xmp["Xmp.CustomMetadata.PackageName"] = packageId;
+xmp["Xmp.CustomMetadata.ActivityName"] = activity;
+xmp["Xmp.CustomMetadata.CaptureDateTime"] = captureTime;
+xmp["Xmp.CustomMetadata.PackageActivity"] = packageId + "/" + activity;
+
+image->setXmpData(xmp);
+image->writeMetadata();
+
+// The app then reopens the PNG and verifies each property.
+~~~
+
+The app also has a separate native XMP self-test method. It registers the prefix aman, writes Xmp.aman.Qorvex to a test image, reopens the image, and checks the stored value. This test property is not part of normal screenshot metadata.
 
 ### About the remembered “Fields” group
 

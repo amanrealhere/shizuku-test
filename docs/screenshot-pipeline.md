@@ -60,6 +60,26 @@ screencap
 
 The process writes binary data to stdout. Standard error is redirected to a temporary diagnostic file so error text cannot corrupt the binary pixel stream.
 
+### Relevant screencap options
+
+The current AOSP command-line usage is approximately:
+
+~~~text
+screencap [-a] [-h] [-p] [-j] [-d display-id] [FILENAME]
+~~~
+
+- -h prints help.
+- -a captures all active displays and adds an index suffix to each filename.
+- -d display-id selects one display.
+- -p requests PNG output.
+- -j requests JPEG output.
+- --hint-for-seamless is an additional long option on current AOSP.
+- With no filename, screencap writes its result to stdout.
+
+The app intentionally invokes screencap with no flags and no filename. This selects the default display and writes raw header + pixels to stdout. It does not use -p because the app needs the raw RGBA buffer so it can apply its own libpng compression setting and then write XMP metadata. It does not use -j because JPEG would discard the exact RGBA/alpha pipeline.
+
+See the [AOSP screencap usage and option parser](https://android.googlesource.com/platform/frameworks/base/+/master/cmds/screencap/screencap.cpp).
+
 The current Android screencap implementation writes a 16-byte header followed by pixel rows. The four 32-bit header values are:
 
 | Offset | Value | Meaning |
@@ -141,7 +161,7 @@ The capture result is a structured text response returned through AIDL. Importan
 | ACTIVITY_NAME | Full foreground activity class |
 | APP_LABEL | Human-readable app label |
 | PACKAGE_ACTIVITY | Package ID plus full activity class |
-| CAPTURE_FINALIZATION_STATUS | SUCCESS or WARNING |
+| CAPTURE_FINALIZATION_STATUS | COMPLETE or WARNING |
 | XMP_VERIFICATION_STATUS | Whether the metadata read-back check succeeded |
 | SCREENSHOT_SIZE_BYTES | Final file size when available |
 
