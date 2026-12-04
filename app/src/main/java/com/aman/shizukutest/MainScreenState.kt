@@ -26,6 +26,8 @@ data class MainScreenState(
     val diagnosticsRawJson: String = "",
     val diagnosticsError: String = "",
     val diagnosticsLoading: Boolean = false,
+    val diagnosticsEnabled: Boolean = true,
+    val diagnosticsEnabledLoading: Boolean = false,
     val diagnosticsRawFile: String = "",
     val diagnosticsRawFileLoading: Boolean = false,
     val diagnosticsRawFileError: String = "",
@@ -86,6 +88,10 @@ class MainScreenStateHolder {
         )
     }
 
+    fun setDiagnosticsEnabled(enabled: Boolean, loading: Boolean = false) {
+        state = state.copy(diagnosticsEnabled = enabled, diagnosticsEnabledLoading = loading)
+    }
+
     fun setRawDiagnosticFile(raw: String, loading: Boolean = false, error: String = "") {
         state = state.copy(
             diagnosticsRawFile = raw,
@@ -121,6 +127,7 @@ interface MainScreenActions {
     fun onBrowseFolder()
     fun onRefreshReports()
     fun onRefreshDiagnostics()
+    fun onDiagnosticLoggingChanged(enabled: Boolean)
     fun onLoadRawDiagnostics()
     fun onCopyText(label: String, text: String)
     fun onExportReports()
