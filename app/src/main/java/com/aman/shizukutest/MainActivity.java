@@ -168,12 +168,17 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                             Toast.LENGTH_LONG).show());
                 }
             } catch (Exception e) {
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
                 android.util.Log.w("ScreenshotTest",
                         "Diagnostic event persistence failed: " + event, e);
-                mainHandler.post(() -> Toast.makeText(
-                        MainActivity.this,
-                        "Could not save diagnostic event: " + safeErrorMessage(e),
-                        Toast.LENGTH_LONG).show());
+                mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(MainActivity.this,
+                            "Attempted diagnostic storage with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
+                    Toast.makeText(MainActivity.this,
+                            "Could not save diagnostic event: " + safeErrorMessage(e),
+                            Toast.LENGTH_LONG).show();
+                });
             }
         });
     }
@@ -705,12 +710,16 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 mainHandler.post(this::onRefreshReports);
 
             } catch (Exception e) {
+                final boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
                 final String failure = e.getClass().getSimpleName()
                         + ": " + (safeErrorMessage(e));
                 logDiagnosticEvent(captureId, "APP_REPORT_PERSISTENCE_FAILED",
                         android.util.Log.getStackTraceString(e));
 
                 mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(MainActivity.this,
+                            "Attempted report storage with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
                     if (captureId.equals(activeCaptureId)) {
                         activeReportSaved = false;
                         setCaptureMessage(uiState.getState().getCaptureMessage()
@@ -852,7 +861,11 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                     }
                 });
             } catch (Exception e) {
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
                 mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(MainActivity.this,
+                            "Attempted report reading with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
                     uiState.setReports(uiState.getState().getReports(), false);
                     uiState.setNotice("Could not load capture reports: " + safeErrorMessage(e));
                     Toast.makeText(MainActivity.this,
@@ -879,7 +892,11 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                             Toast.LENGTH_LONG).show();
                 });
             } catch (Exception e) {
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
                 mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(MainActivity.this,
+                            "Attempted diagnostic reading with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
                     uiState.setDiagnostics(current.getDiagnosticEvents(),
                             current.getDiagnosticsRawJson(),
                             "Could not load diagnostics: " + safeErrorMessage(e), false);
@@ -905,7 +922,11 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                             Toast.LENGTH_LONG).show();
                 });
             } catch (Exception e) {
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
                 mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(MainActivity.this,
+                            "Attempted raw-file reading with all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
                     uiState.setRawDiagnosticFile("", false);
                     Toast.makeText(MainActivity.this,
                             "Cannot read raw diagnostic file: " + safeErrorMessage(e),
@@ -1006,7 +1027,13 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 });
 
             } catch (Exception e) {
-                mainHandler.post(() -> showExportError(operation, e));
+                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+                mainHandler.post(() -> {
+                    if (fallbackUsed) Toast.makeText(MainActivity.this,
+                            "Attempted export using all-files access after Shizuku failed.",
+                            Toast.LENGTH_LONG).show();
+                    showExportError(operation, e);
+                });
             }
         }).start();
     }
