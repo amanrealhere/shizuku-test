@@ -115,6 +115,12 @@ The app owns one process-wide ScreenshotUserServiceManager and one Shizuku UserS
 
 The UserService process is separate from the app process and runs with the identity provided by Shizuku (normally shell UID 2000 for the ADB backend). See [shizuku-connection.md](shizuku-connection.md).
 
+### Storage ownership and All files access
+
+The normal path stores capture reports and diagnostic events through CaptureReportStore in the Shizuku UserService. ReportStorage in the app process retries report saving, history listing, diagnostic listing, and exports directly only when the remote operation is unavailable or fails. Its direct store checks Environment.isExternalStorageManager(), so All files access (MANAGE_EXTERNAL_STORAGE) is an optional recovery/fallback permission, not a prerequisite for normal report storage.
+
+Screenshot files are different: ScreenshotCaptureEngine runs in the UserService, keeps the raw RGBA frame in a direct in-memory buffer, and passes that buffer to the native encoder with the destination file path. The native encoder writes the PNG from the UserService process; Exiv2 then writes/verifies metadata and the engine finalizes the filename there. The app process does not re-save the screenshot. All files access does not replace Shizuku for screenshot capture or screenshot-file writing.
+
 ## Single screenshot pipeline
 
 Every capture source calls the same AIDL operation: IScreenshotUserService.captureScreenshot(). ScreenshotUserService.java is the Binder-facing entry point and delegates the actual operation to ScreenshotCaptureEngine.java.
