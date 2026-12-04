@@ -16,6 +16,11 @@ public final class ReportStorage {
 
     private static boolean listFallbackEventRecorded;
     private static boolean diagnosticFallbackEventRecorded;
+    private static volatile boolean lastOperationUsedDirectFallback;
+
+    public static boolean wasLastOperationDirectFallback() {
+        return lastOperationUsedDirectFallback;
+    }
 
     public static final String ROOT =
             "/storage/emulated/0/Pictures/Screenshot Test";
@@ -55,7 +60,7 @@ public final class ReportStorage {
         if (remote != null) {
             try {
                 String result = remote.recordDiagnosticEvent(captureId, event, details);
-                if (result != null && result.startsWith("EVENT_LOG_SUCCESS")) return result;
+                if (result != null && result.startsWith("EVENT_LOG_SUCCESS")) { lastOperationUsedDirectFallback = false; return result; }
                 shizukuFailure = result == null ? "Shizuku returned null" : result;
             } catch (Exception e) {
                 shizukuFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
@@ -65,6 +70,7 @@ public final class ReportStorage {
         }
 
         CaptureReportStore store = directStore();
+        lastOperationUsedDirectFallback = true;
         JSONObject fallback = new JSONObject();
         fallback.put("operation", "recordDiagnosticEvent");
         fallback.put("requestedEvent", event == null ? "UNKNOWN_EVENT" : event);
@@ -87,7 +93,7 @@ public final class ReportStorage {
         if (remote != null) {
             try {
                 String result = remote.listDiagnosticEventsJson();
-                if (result != null && result.trim().startsWith("{")) return result;
+                if (result != null && result.trim().startsWith("{")) { lastOperationUsedDirectFallback = false; return result; }
                 shizukuFailure = result == null ? "Shizuku returned null" : result;
             } catch (Exception e) {
                 shizukuFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
@@ -96,6 +102,7 @@ public final class ReportStorage {
             shizukuFailure = "Shizuku UserService unavailable";
         }
         CaptureReportStore store = directStore();
+        lastOperationUsedDirectFallback = true;
         store.appendEvent(null, "APP_DIAGNOSTIC_READ_FALLBACK",
                 "storageBackend=APP_MANAGE_EXTERNAL_STORAGE; shizukuFailure=" + shizukuFailure);
         return store.buildRecentDiagnosticEventsJson(150);
@@ -108,7 +115,7 @@ public final class ReportStorage {
         if (remote != null) {
             try {
                 String result = remote.readDiagnosticEventsRaw();
-                if (result != null && !result.startsWith("DIAGNOSTIC_RAW_READ_FAILED")) return result;
+                if (result != null && !result.startsWith("DIAGNOSTIC_RAW_READ_FAILED")) { lastOperationUsedDirectFallback = false; return result; }
                 shizukuFailure = result == null ? "Shizuku returned null" : result;
             } catch (Exception e) {
                 shizukuFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
@@ -117,6 +124,7 @@ public final class ReportStorage {
             shizukuFailure = "Shizuku UserService unavailable";
         }
         CaptureReportStore store = directStore();
+        lastOperationUsedDirectFallback = true;
         store.appendEvent(null, "APP_DIAGNOSTIC_RAW_READ_FALLBACK",
                 "storageBackend=APP_MANAGE_EXTERNAL_STORAGE; shizukuFailure=" + shizukuFailure);
         return store.readDiagnosticEventsRaw();
