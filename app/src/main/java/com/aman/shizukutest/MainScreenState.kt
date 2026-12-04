@@ -31,7 +31,6 @@ data class MainScreenState(
     val diagnosticsRawFile: String = "",
     val diagnosticsRawFileLoading: Boolean = false,
     val diagnosticsRawFileError: String = "",
-    val folderPickerResult: String? = null,
     val notice: String = ""
 )
 
@@ -100,10 +99,6 @@ class MainScreenStateHolder {
         )
     }
 
-    fun setFolderPickerResult(path: String?) {
-        state = state.copy(folderPickerResult = path)
-    }
-
     fun setNotice(message: String) {
         state = state.copy(notice = message)
     }
@@ -124,7 +119,6 @@ interface MainScreenActions {
     fun onSelectCategory(id: String)
     fun onSaveCategory(id: String?, name: String, path: String): String?
     fun onDeleteCategory(id: String): String?
-    fun onBrowseFolder()
     fun onRefreshReports()
     fun onRefreshDiagnostics()
     fun onDiagnosticLoggingChanged(enabled: Boolean)
