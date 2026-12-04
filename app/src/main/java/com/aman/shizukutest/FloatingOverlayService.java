@@ -1085,17 +1085,30 @@ public class FloatingOverlayService extends Service {
 
     private void recordCaptureEvent(IScreenshotUserService remote, String captureId,
                                     String event, String details) {
-        if (remote == null) {
-            Log.w(TAG, event + " (UserService unavailable): " + details);
-            return;
-        }
         try {
-            String result = remote.recordDiagnosticEvent(captureId, event, details);
-            if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
+            String result = ReportStorage.recordDiagnosticEvent(
+                    remote, captureId, event, details);
+            if (result != null && result.startsWith("EVENT_LOG_SUCCESS_FALLBACK")) {
+                mainHandler.post(() -> Toast.makeText(this,
+                        "Shizuku diagnostic storage unavailable. Used all-files access instead.",
+                        Toast.LENGTH_LONG).show());
+            } else if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
                 Log.w(TAG, "Could not persist " + event + ": " + result);
+                mainHandler.post(() -> Toast.makeText(this,
+                        "Could not persist overlay diagnostic event: " + event,
+                        Toast.LENGTH_LONG).show());
             }
         } catch (Exception e) {
-            Log.w(TAG, "Diagnostic event IPC failed: " + event, e);
+            boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
+            Log.w(TAG, "Diagnostic event persistence failed: " + event, e);
+            mainHandler.post(() -> {
+                if (fallbackUsed) Toast.makeText(this,
+                        "Attempted overlay diagnostics with all-files access after Shizuku failed.",
+                        Toast.LENGTH_LONG).show();
+                Toast.makeText(this,
+                        "Could not save overlay diagnostic event: " + safeErrorMessage(e),
+                        Toast.LENGTH_LONG).show();
+            });
         }
     }
 
