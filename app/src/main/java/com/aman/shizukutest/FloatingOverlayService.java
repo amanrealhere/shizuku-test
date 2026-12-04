@@ -15,7 +15,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
-import android.graphics.PorterDuff;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.media.MediaScannerConnection;
@@ -65,7 +64,7 @@ public class FloatingOverlayService extends Service {
     private static final int NOTIFICATION_ID = 4101;
     private static final int BUTTON_SIZE_DP = 48;
     private static final int SNAP_DURATION_MS = 180;
-    private static final long DOUBLE_TAP_WINDOW_MS = 250L;
+    private static final long DOUBLE_TAP_WINDOW_MS = 150L;
     private static final String KEY_TIMER_END = "assistant_timer_end_elapsed";
     private static final String KEY_TIMER_START = "assistant_timer_start_elapsed";
     private static final String KEY_TIMER_DURATION = "assistant_timer_duration_seconds";
@@ -369,11 +368,11 @@ public class FloatingOverlayService extends Service {
 
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.OVAL);
-        background.setColor(Color.rgb(218, 220, 224));
-        background.setStroke(dp(1), 0x665F6368);
+        background.setColor(Color.rgb(17, 17, 17));
+        background.setStroke(dp(1), 0x66FFFFFF);
 
         RippleDrawable ripple = new RippleDrawable(
-                ColorStateList.valueOf(0x443C4043),
+                ColorStateList.valueOf(0x44FFFFFF),
                 background,
                 null
         );
@@ -381,8 +380,7 @@ public class FloatingOverlayService extends Service {
         ImageView button = new ImageView(this);
 
         button.setImageResource(R.drawable.ic_screenshot_camera);
-        button.setColorFilter(Color.rgb(32, 33, 36), PorterDuff.Mode.SRC_IN);
-        button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         button.setPadding(dp(12), dp(12), dp(12), dp(12));
         button.setBackground(ripple);
         button.setElevation(dp(7));
@@ -439,9 +437,10 @@ public class FloatingOverlayService extends Service {
                         view.setPressed(true);
 
                         view.animate()
-                                .scaleX(0.93f)
-                                .scaleY(0.93f)
-                                .setDuration(90)
+                                .scaleX(0.88f)
+                                .scaleY(0.88f)
+                                .rotation(-5f)
+                                .setDuration(100)
                                 .start();
 
                         return true;
@@ -480,7 +479,9 @@ public class FloatingOverlayService extends Service {
                         view.animate()
                                 .scaleX(1f)
                                 .scaleY(1f)
-                                .setDuration(100)
+                                .rotation(0f)
+                                .setDuration(180)
+                                .setInterpolator(new android.view.animation.OvershootInterpolator(1.15f))
                                 .start();
 
                         if (moved) {
