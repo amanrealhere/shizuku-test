@@ -39,7 +39,7 @@ The processes communicate through Android Binder. AIDL defines the callable inte
 
 The Shizuku UserService performs the screenshot file write. ScreenshotCaptureEngine reads the raw screencap output into a direct in-memory buffer, but that buffer stays in the UserService process: the native PNG encoder writes the PNG to the destination path there, and the same process writes/verifies XMP metadata and finalizes the filename. The app process does not receive the image buffer and re-save the screenshot through ordinary Android storage APIs. Shizuku is therefore required for both screenshot capture and screenshot-file creation in the current implementation.
 
-Capture reports, diagnostic events, history listing, and exports also use CaptureReportStore in the UserService during normal operation. ReportStorage provides an app-process fallback for those report/log operations when the UserService is unavailable or an operation fails. That fallback uses ordinary file APIs and requires All files access on Android 11+ (MANAGE_EXTERNAL_STORAGE). This permission is not required for the normal Shizuku path and does not enable screenshot capture or screenshot writing by itself. A disconnected overlay can use it to persist a failed pre-capture report even though it cannot capture a screenshot.
+Capture reports, diagnostic events, history listing, and exports also use CaptureReportStore in the UserService during normal operation. ReportStorage provides an app-process fallback for those report/log operations when the UserService is unavailable or an operation fails. That fallback uses ordinary file APIs and requires All files access on Android 11+ (MANAGE_EXTERNAL_STORAGE). Diagnostic connection events also attempt this fallback while disconnected; if neither writer is available, they remain in a process-local pending queue for a later reconnection and are not durable across process death. Direct fallback use is surfaced with a toast and an APP_STORAGE_FALLBACK_USED event where the file can be written. This permission is not required for the normal Shizuku path and does not enable screenshot capture or screenshot writing by itself. A disconnected overlay can use it to persist a failed pre-capture report even though it cannot capture a screenshot.
 
 ### High-level request path
 
@@ -109,5 +109,6 @@ The in-app capture button is enabled only when the manager reports CONNECTED. Th
 
 - Screenshot report format: screenshot-capture-report, schema version 7.
 - Diagnostic event format: screenshot-diagnostic-event, schema version 6, one JSON object per line.
-- The diagnostics UI receives a separate JSON response envelope and interprets it with DiagnosticEventReader. The stored NDJSON records are not reformatted or rewritten for display.
+- The diagnostics UI receives a separate JSON response envelope and interprets it with DiagnosticEventReader. Each event retains its original raw line for inspection, and a separate AIDL method reads the exact active NDJSON file. The stored NDJSON records are not reformatted or rewritten for display.
+- The active diagnostic NDJSON file has no size cap or automatic rotation. Successful appends remain in the active file.
 - See [report-format-v7.md](report-format-v7.md) and [diagnostics.md](diagnostics.md).
