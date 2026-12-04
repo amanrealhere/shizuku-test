@@ -769,10 +769,15 @@ public final class CaptureReportStore {
         if (currentlyEnabled == enabled) return currentlyEnabled;
 
         if (!enabled) {
-            appendEvent(null, "DIAGNOSTIC_LOGGING_PAUSED",
-                    "Diagnostic event logging was paused by the user.");
             if (!diagnosticsPausedFile.createNewFile() && !diagnosticsPausedFile.exists()) {
                 throw new IOException("Could not persist the diagnostics-paused setting");
+            }
+            try {
+                appendEvent(null, "DIAGNOSTIC_LOGGING_PAUSED",
+                        "Diagnostic event logging was paused by the user.");
+            } catch (Exception e) {
+                diagnosticsPausedFile.delete();
+                throw e;
             }
         } else {
             if (diagnosticsPausedFile.exists() && !diagnosticsPausedFile.delete()) {
@@ -797,7 +802,9 @@ public final class CaptureReportStore {
 
         String eventName = event == null || event.trim().isEmpty()
                 ? "UNKNOWN_EVENT" : event.trim();
-        if (!isDiagnosticLoggingEnabled()) return;
+        if (!isDiagnosticLoggingEnabled()
+                && !"DIAGNOSTIC_LOGGING_PAUSED".equals(eventName)
+                && !"DIAGNOSTIC_LOGGING_RESUMED".equals(eventName)) return;
         long now = System.currentTimeMillis();
         JSONObject object = new JSONObject();
         object.put("format", "screenshot-diagnostic-event");
