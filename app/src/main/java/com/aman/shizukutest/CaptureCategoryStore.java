@@ -2,8 +2,6 @@ package com.aman.shizukutest;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.net.Uri;
-import android.provider.DocumentsContract;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -19,7 +17,7 @@ public final class CaptureCategoryStore {
     private static final String PREFS = "capture_categories";
     private static final String KEY_LIST = "categories_json";
     private static final String KEY_ACTIVE = "active_category_id";
-    public static final int MAX_CATEGORIES = 30;
+    public static final int MAX_CATEGORIES = 25;
 
     public static final class Category {
         public final String id;
@@ -88,7 +86,7 @@ public final class CaptureCategoryStore {
         if (safeName.isEmpty()) throw new IllegalArgumentException("Enter a category name.");
         if (safeName.length() > 48) throw new IllegalArgumentException("Category names must be 48 characters or fewer.");
         List<Category> all = getAll(context);
-        if (all.size() >= MAX_CATEGORIES) throw new IllegalStateException("You can create up to 30 categories.");
+        if (all.size() >= MAX_CATEGORIES) throw new IllegalStateException("You can create up to 25 categories.");
         for (Category item : all) {
             if (item.name.equalsIgnoreCase(safeName)) throw new IllegalArgumentException("A category with that name already exists.");
         }
@@ -143,37 +141,29 @@ public final class CaptureCategoryStore {
     }
 
     public static boolean isValidAbsolutePath(String path) {
-        if (path == null || !path.startsWith("/") || path.length() < 2 || path.indexOf(0) >= 0) return false;
-        String[] parts = path.split("/");
-        for (String part : parts) if ("..".equals(part)) return false;
+        if (path == null) return false;
+        String value = path.trim();
+        if (!value.startsWith("/") || value.length() < 2 || value.indexOf(0) >= 0) return false;
+        String[] parts = value.split("/");
+        for (String part : parts) {
+            if ("..".equals(part) || ".".equals(part)) return false;
+        }
         return true;
     }
 
     public static String normalizePath(String path) {
         String value = path == null ? "" : path.trim();
-        if (!isValidAbsolutePath(value)) throw new IllegalArgumentException("Enter a valid absolute path beginning with /.");
-        while (value.length() > 1 && value.endsWith("/")) value = value.substring(0, value.length() - 1);
-        if ("/".equals(value)) throw new IllegalArgumentException("The filesystem root cannot be a screenshot destination.");
-        return value;
-    }
-
-    /** Resolves only Android's local external-storage DocumentsProvider IDs to real paths. */
-    public static String resolveDocumentsTreePath(Uri treeUri) {
-        if (treeUri == null || !"com.android.externalstorage.documents".equals(treeUri.getAuthority())) return null;
-        try {
-            String documentId = DocumentsContract.getTreeDocumentId(treeUri);
-            int separator = documentId.indexOf(':');
-            if (separator <= 0) return null;
-            String volume = documentId.substring(0, separator);
-            String relative = documentId.substring(separator + 1);
-            String root = "primary".equalsIgnoreCase(volume)
-                    ? "/storage/emulated/0"
-                    : "/storage/" + volume;
-            String resolved = relative.isEmpty() ? root : root + "/" + relative;
-            return normalizePath(resolved);
-        } catch (Exception ignored) {
-            return null;
+        if (!isValidAbsolutePath(value)) {
+            throw new IllegalArgumentException("Enter an absolute directory path beginning with /.");
         }
+        value = value.replaceAll("/+", "/");
+        while (value.length() > 1 && value.endsWith("/")) {
+            value = value.substring(0, value.length() - 1);
+        }
+        if ("/".equals(value)) {
+            throw new IllegalArgumentException("The filesystem root cannot be a screenshot destination.");
+        }
+        return value;
     }
 
     private static String editorPrefActive(Context context) {
