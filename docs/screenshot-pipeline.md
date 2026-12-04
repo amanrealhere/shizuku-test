@@ -122,6 +122,8 @@ The native code writes:
 
 The native function checks the PNG signature after closing the output file. A success result includes the image dimensions and compression level.
 
+The encoder writes directly to the screenshot path from inside the Shizuku UserService process. The direct RGBA buffer is not returned to the app process for a second storage write. The same UserService process then performs XMP metadata writing/verification and final filename handling. All files access is not part of this screenshot-file write path.
+
 See [Native image processing](native-image-processing.md) for the exact libpng calls and dependency versions.
 
 ## Stage 6 — Write and verify XMP metadata
