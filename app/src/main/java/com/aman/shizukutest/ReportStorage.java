@@ -68,6 +68,7 @@ public final class ReportStorage {
             String captureId,
             String event,
             String details) throws Exception {
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
         String shizukuFailure;
         if (remote != null) {
             try {
@@ -105,6 +106,7 @@ public final class ReportStorage {
     /** Read parsed event data from Shizuku, with an all-files-access fallback. */
     public static synchronized String listDiagnosticEventsJson(
             IScreenshotUserService remote) throws Exception {
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
         String shizukuFailure;
         if (remote != null) {
             try {
@@ -142,6 +144,7 @@ public final class ReportStorage {
     /** Return the exact active NDJSON file contents, without JSON reformatting. */
     public static synchronized String readDiagnosticEventsRaw(
             IScreenshotUserService remote) throws Exception {
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
         String shizukuFailure;
         if (remote != null) {
             try {
@@ -210,6 +213,7 @@ public final class ReportStorage {
             String categoryName,
             String categoryPath) throws Exception {
 
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
         String shizukuFailure = null;
 
         if (remote != null) {
@@ -299,6 +303,7 @@ public final class ReportStorage {
     public static synchronized JSONArray listReports(
             IScreenshotUserService remote) throws Exception {
 
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
         String shizukuFailure = null;
 
         if (remote != null) {
@@ -342,6 +347,7 @@ public final class ReportStorage {
 
     public static synchronized String listDiagnosticEvents(
             IScreenshotUserService remote) throws Exception {
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
         String remoteFailure = null;
         if (remote != null) {
             try {
@@ -372,6 +378,7 @@ public final class ReportStorage {
             IScreenshotUserService remote,
             boolean allLogs) throws Exception {
 
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
         String operation = allLogs
                 ? "Export All Logs" : "Export All Reports";
 
