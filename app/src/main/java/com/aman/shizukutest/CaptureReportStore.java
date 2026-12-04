@@ -39,6 +39,7 @@ public final class CaptureReportStore {
     private final File rootDirectory;
     private final File reportsDirectory;
     private final File diagnosticEventsFile;
+    private final File diagnosticsPausedFile;
     private String lastSkippedReportSignature;
 
     /*
@@ -62,6 +63,7 @@ public final class CaptureReportStore {
         reportsDirectory = new File(rootDirectory, "reports");
         diagnosticEventsFile =
                 new File(rootDirectory, "diagnostic-events.ndjson");
+        diagnosticsPausedFile = new File(rootDirectory, ".diagnostics-paused");
 
         if (!reportsDirectory.exists() && !reportsDirectory.mkdirs()) {
             throw new IOException("Could not create reports directory");
@@ -753,6 +755,41 @@ public final class CaptureReportStore {
         return report;
     }
 
+    /** Diagnostics are enabled by default until the user explicitly pauses them. */
+    public synchronized boolean isDiagnosticLoggingEnabled() {
+        return !diagnosticsPausedFile.exists();
+    }
+
+    /**
+     * Pausing writes the final pause event before creating the marker file.
+     * Resuming removes the marker first, then records the resume event.
+     */
+    public synchronized boolean setDiagnosticLoggingEnabled(boolean enabled) throws Exception {
+        boolean currentlyEnabled = isDiagnosticLoggingEnabled();
+        if (currentlyEnabled == enabled) return currentlyEnabled;
+
+        if (!enabled) {
+            appendEvent(null, "DIAGNOSTIC_LOGGING_PAUSED",
+                    "Diagnostic event logging was paused by the user.");
+            if (!diagnosticsPausedFile.createNewFile() && !diagnosticsPausedFile.exists()) {
+                throw new IOException("Could not persist the diagnostics-paused setting");
+            }
+        } else {
+            if (diagnosticsPausedFile.exists() && !diagnosticsPausedFile.delete()) {
+                throw new IOException("Could not remove the diagnostics-paused setting");
+            }
+            try {
+                appendEvent(null, "DIAGNOSTIC_LOGGING_RESUMED",
+                        "Diagnostic event logging was resumed by the user.");
+            } catch (Exception e) {
+                // Do not leave logging enabled if the resume marker could not be recorded.
+                if (!diagnosticsPausedFile.exists()) diagnosticsPausedFile.createNewFile();
+                throw e;
+            }
+        }
+        return enabled;
+    }
+
     public synchronized void appendEvent(
             String captureId,
             String event,
@@ -760,6 +797,7 @@ public final class CaptureReportStore {
 
         String eventName = event == null || event.trim().isEmpty()
                 ? "UNKNOWN_EVENT" : event.trim();
+        if (!isDiagnosticLoggingEnabled()) return;
         long now = System.currentTimeMillis();
         JSONObject object = new JSONObject();
         object.put("format", "screenshot-diagnostic-event");
