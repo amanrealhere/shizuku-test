@@ -644,8 +644,13 @@ private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenAc
             Text("Recent events", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = actions::onRefreshDiagnostics) { Text(if (state.diagnosticsLoading) "Loading…" else "Refresh") }
         }
-        if (!state.directStorageAccess && !state.shizukuPermissionGranted && android.os.Build.VERSION.SDK_INT >= 30) {
-            TextButton(onClick = actions::onRequestStorageAccess) { Text("Allow optional report fallback access") }
+        Text(
+            "All files access is only for the app-process fallback used to save or read reports and logs when the Shizuku UserService is unavailable. Screenshot files are written by the Shizuku UserService; this permission does not replace Shizuku for screenshots.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (!state.directStorageAccess && !state.userServiceConnected && android.os.Build.VERSION.SDK_INT >= 30) {
+            TextButton(onClick = actions::onRequestStorageAccess) { Text("Enable all-files access for report fallback") }
         }
         if (state.diagnosticsError.isNotBlank()) {
             Text(state.diagnosticsError, style = MaterialTheme.typography.bodySmall,
@@ -729,7 +734,10 @@ private fun SystemStatusPanel(state: MainScreenState, actions: MainScreenActions
         StatusRow("App authorization", state.shizukuPermissionGranted,
             if (state.userServiceConnectionState == "CHECKING") "Checking…" else if (state.shizukuPermissionGranted) "Granted" else "Required")
         StatusRow("Floating control", state.overlayPermissionGranted, if (state.overlayPermissionGranted) "Allowed" else "Permission needed")
-        StatusRow("Report fallback", state.directStorageAccess || state.shizukuPermissionGranted, if (state.directStorageAccess) "Available" else if (state.shizukuPermissionGranted) "Not needed" else "Not available")
+        StatusRow("Report storage", state.userServiceConnected || state.directStorageAccess,
+            if (state.userServiceConnected) "Shizuku UserService"
+            else if (state.directStorageAccess) "App fallback available"
+            else "Unavailable")
         StatusRow("Capture connection", state.userServiceConnected, state.userServiceConnectionMessage)
         if (state.userServiceConnectionError.isNotBlank()) {
             Text(state.userServiceConnectionError, style = MaterialTheme.typography.bodySmall,
