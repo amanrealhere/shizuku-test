@@ -123,7 +123,7 @@ The connection manager records events such as:
 - USER_SERVICE_BINDING_INVALIDATED;
 - SHIZUKU_BINDER_DIED.
 
-Events include the reason or error when known. Bind failures include the exception type, message, and stack trace; bind timeouts record the configured wait interval. When the service is unavailable, connection events are held in a bounded in-memory queue and flushed after reconnection. A process death also destroys that in-memory queue; the app cannot persist a Binder diagnostic through a service that no longer exists.
+Events include the reason or error when known. Bind failures include the exception type, message, and stack trace; bind timeouts record the configured wait interval. When the service is unavailable, connection and overlay diagnostics first attempt the ReportStorage all-files fallback. If that also fails because permission is absent or the filesystem rejects the write, the event is held in a process-local pending queue and retried after reconnection. The pending queue is not durable and is lost on process death.
 
 ## Screenshot diagnostics
 
