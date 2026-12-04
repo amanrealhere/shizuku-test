@@ -394,6 +394,7 @@ private val AssistantOverlayColors = darkColorScheme(
     outline = Color(0xFF394453)
 )
 
+@Composable
 private fun AssistantTab(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     if (selected) {
         Button(onClick = onClick, modifier = modifier.heightIn(min = 42.dp),
