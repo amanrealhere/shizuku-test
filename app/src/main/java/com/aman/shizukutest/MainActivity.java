@@ -36,6 +36,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
     private static final int SHIZUKU_REQUEST_CODE = 100;
     private static final int CATEGORY_FOLDER_REQUEST = 721;
+    private static final String PREF_DIAGNOSTIC_LOGGING_ENABLED = "diagnostic_logging_enabled";
     private String activeCaptureCategoryId = "";
     private String activeCaptureCategoryName = "";
     private String activeCaptureCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;
@@ -74,6 +75,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 @Override
                 public void onUserServiceConnected(IScreenshotUserService service) {
                     userServiceConnectedNanos = userServiceManager.getLastConnectedNanos();
+                    refreshDiagnosticLoggingSetting(service);
                     logDiagnosticEvent(null, "APP_USER_SERVICE_CONNECTED",
                             "Shared Shizuku UserService connection is ready.");
                     onRefreshReports();
@@ -121,6 +123,10 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         boolean overlayEnabled = getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
                 .getBoolean(FloatingOverlayService.KEY_OVERLAY_ENABLED, true);
         uiState.setOverlayEnabled(overlayEnabled);
+        boolean diagnosticsEnabled = getSharedPreferences(
+                FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
+                .getBoolean(PREF_DIAGNOSTIC_LOGGING_ENABLED, true);
+        uiState.setDiagnosticsEnabled(diagnosticsEnabled, false);
         uiState.setCaptureMessage("Ready to capture", false);
         ComposeView composeView = new ComposeView(this);
         setContentView(composeView);
@@ -219,6 +225,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
         updateStatus();
         userServiceManager.refreshAvailability();
+        refreshDiagnosticLoggingSetting(userServiceManager.getService());
         refreshCategories();
         onRefreshReports();
 
@@ -236,6 +243,22 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         uiState.setEnvironmentStatus(
                 Settings.canDrawOverlays(this),
                 ReportStorage.hasDirectStorageAccess());
+    }
+
+    private void refreshDiagnosticLoggingSetting(IScreenshotUserService remote) {
+        new Thread(() -> {
+            try {
+                boolean enabled = ReportStorage.isDiagnosticLoggingEnabled(remote);
+                getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
+                        .edit().putBoolean(PREF_DIAGNOSTIC_LOGGING_ENABLED, enabled).apply();
+                mainHandler.post(() -> uiState.setDiagnosticsEnabled(enabled, false));
+            } catch (Exception e) {
+                // Keep the last known setting if neither Shizuku nor all-files access
+                // is available to read the shared setting file.
+                android.util.Log.w("ScreenshotTest",
+                        "Could not refresh diagnostic logging setting: " + safeErrorMessage(e));
+            }
+        }).start();
     }
 
     private void requestOverlayPermission() {
@@ -882,6 +905,38 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
             }
         }).start();
     }
+    @Override public void onDiagnosticLoggingChanged(boolean enabled) {
+        final boolean previous = uiState.getState().getDiagnosticsEnabled();
+        uiState.setDiagnosticsEnabled(enabled, true);
+        final IScreenshotUserService service = userServiceManager == null
+                ? null : userServiceManager.getService();
+        new Thread(() -> {
+            try {
+                boolean actual = ReportStorage.setDiagnosticLoggingEnabled(service, enabled);
+                getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
+                        .edit().putBoolean(PREF_DIAGNOSTIC_LOGGING_ENABLED, actual).apply();
+                if (!actual && userServiceManager != null) {
+                    userServiceManager.clearPendingDiagnostics();
+                }
+                mainHandler.post(() -> {
+                    uiState.setDiagnosticsEnabled(actual, false);
+                    Toast.makeText(MainActivity.this,
+                            actual ? "Diagnostic event logging resumed."
+                                    : "Diagnostic event logging paused. No new events will be recorded.",
+                            Toast.LENGTH_LONG).show();
+                    if (actual) onRefreshDiagnostics();
+                });
+            } catch (Exception e) {
+                mainHandler.post(() -> {
+                    uiState.setDiagnosticsEnabled(previous, false);
+                    Toast.makeText(MainActivity.this,
+                            "Could not change diagnostic logging: " + safeErrorMessage(e),
+                            Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
+    }
+
     @Override public void onRefreshDiagnostics() {
         MainScreenState current = uiState.getState();
         uiState.setDiagnostics(current.getDiagnosticEvents(),
