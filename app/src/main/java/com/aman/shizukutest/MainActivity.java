@@ -136,9 +136,9 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
     private void LogReportStorageFallback(String result) {
         android.util.Log.w("ScreenshotTest", result);
-        Toast.makeText(this,
+        mainHandler.post(() -> Toast.makeText(MainActivity.this,
                 "Shizuku report storage unavailable. Used all-files access instead.",
-                Toast.LENGTH_LONG).show();
+                Toast.LENGTH_LONG).show());
         logDiagnosticEvent(activeCaptureId, "APP_REPORT_STORAGE_FALLBACK", result);
     }
 
