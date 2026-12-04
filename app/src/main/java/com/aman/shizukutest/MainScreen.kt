@@ -102,7 +102,7 @@ private fun MainScreen(state: MainScreenState, holder: MainScreenStateHolder, ac
                 NavigationRail(containerColor = MaterialTheme.colorScheme.background, windowInsets = WindowInsets(0, 0, 0, 0)) {
                     mainDestinations.forEach { item ->
                         NavigationRailItem(
-                            selected = destination == item.id || (item.id == "more" && destination in listOf("categories", "diagnostics")),
+                            selected = destination == item.id || (item.id == "more" && destination == "diagnostics"),
                             onClick = { destination = item.id },
                             icon = { Icon(painterResource(item.icon), item.label, Modifier.size(22.dp)) },
                             label = { Text(item.label) },
@@ -546,50 +546,177 @@ private fun CategoriesDestination(state: MainScreenState, holder: MainScreenStat
     var name by rememberSaveable { mutableStateOf("") }
     var path by rememberSaveable { mutableStateOf(CaptureCategoryStore.DEFAULT_DIRECTORY) }
     var editorError by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Create categories for different screenshot destinations. Enter an absolute path beginning with /; no folder picker is used.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val activeCategory = state.categories.firstOrNull { it.id == state.activeCategoryId }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Surface(
+            Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Choose where screenshots go", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Categories are named absolute directory paths. New screenshots use the selected category; reports and logs stay in Pictures.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "Active: " + (activeCategory?.name ?: "Default"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Your categories", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = { editingId = null; name = ""; path = CaptureCategoryStore.DEFAULT_DIRECTORY; editorError = ""; showEditor = true }, enabled = state.categories.size < CaptureCategoryStore.MAX_CATEGORIES) { Text("Add category") }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Categories", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "${state.categories.size} of ${CaptureCategoryStore.MAX_CATEGORIES} used",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Button(
+                onClick = {
+                    editingId = null
+                    name = ""
+                    path = CaptureCategoryStore.DEFAULT_DIRECTORY
+                    editorError = ""
+                    showEditor = true
+                },
+                enabled = state.categories.size < CaptureCategoryStore.MAX_CATEGORIES
+            ) { Text("Add category") }
         }
-        CategoryRow("Default", CaptureCategoryStore.DEFAULT_DIRECTORY, state.activeCategoryId.isEmpty(), { actions.onSelectCategory("") })
-        state.categories.forEach { category ->
-            CategoryRow(category.name, category.path, category.id == state.activeCategoryId, { actions.onSelectCategory(category.id) },
-                onEdit = { editingId = category.id; name = category.name; path = category.path; editorError = ""; showEditor = true },
-                onDelete = { deleteTarget = category })
+
+        Surface(
+            Modifier.fillMaxWidth(),
+            color = if (state.activeCategoryId.isEmpty()) MaterialTheme.colorScheme.secondaryContainer
+                else MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            CategoryRow(
+                "Default",
+                CaptureCategoryStore.DEFAULT_DIRECTORY,
+                state.activeCategoryId.isEmpty(),
+                { actions.onSelectCategory("") }
+            )
         }
-        Text("Switching categories affects only future screenshots. Deleting a category never changes its directory or existing files.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+        if (state.categories.isEmpty()) {
+            Surface(
+                Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("No categories yet", style = MaterialTheme.typography.titleSmall)
+                    Text("Add a category to save screenshots to another directory.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else {
+            state.categories.forEach { category ->
+                Surface(
+                    Modifier.fillMaxWidth(),
+                    color = if (category.id == state.activeCategoryId)
+                        MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    CategoryRow(
+                        category.name,
+                        category.path,
+                        category.id == state.activeCategoryId,
+                        { actions.onSelectCategory(category.id) },
+                        onEdit = {
+                            editingId = category.id
+                            name = category.name
+                            path = category.path
+                            editorError = ""
+                            showEditor = true
+                        },
+                        onDelete = { deleteTarget = category }
+                    )
+                }
+            }
+        }
+
+        Text(
+            "Deleting a category removes only its saved name and path. The directory and all files inside it are left untouched.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(8.dp))
     }
+
     if (showEditor) {
         AlertDialog(
             onDismissRequest = { showEditor = false },
             title = { Text(if (editingId == null) "Create category" else "Edit category") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(path, { path = it }, label = { Text("Absolute directory path") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                    if (editorError.isNotBlank()) Text(editorError, color = MaterialTheme.colorScheme.error)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("Category name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = path,
+                        onValueChange = { path = it },
+                        label = { Text("Absolute directory path") },
+                        placeholder = { Text("/storage/emulated/0/Pictures/My screenshots") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "Enter the path manually, starting with /. The app does not open a folder picker.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (editorError.isNotBlank()) {
+                        Text(editorError, color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    val error = actions.onSaveCategory(editingId, name, path)
-                    if (error == null) showEditor = false else editorError = error
-                }, enabled = name.isNotBlank() && path.startsWith("/")) { Text("Save") }
+                Button(
+                    onClick = {
+                        val error = actions.onSaveCategory(editingId, name, path)
+                        if (error == null) showEditor = false else editorError = error
+                    },
+                    enabled = name.isNotBlank() && path.trim().startsWith("/")
+                ) { Text("Save category") }
             },
             dismissButton = { TextButton(onClick = { showEditor = false }) { Text("Cancel") } }
         )
     }
+
     deleteTarget?.let { category ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            title = { Text("Delete " + category.name + "?") },
-            text = { Text("Only the saved category will be removed. The directory and every file inside it will remain exactly as they are: " + category.path) },
+            title = { Text("Delete ${category.name}?") },
+            text = {
+                Text(
+                    "This removes only the category entry. Nothing in this directory will be deleted or changed:\n\n${category.path}"
+                )
+            },
             confirmButton = {
-                Button(onClick = {
-                    val error = actions.onDeleteCategory(category.id)
-                    if (error == null) deleteTarget = null else holder.setNotice(error)
-                }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Delete") }
+                Button(
+                    onClick = {
+                        val error = actions.onDeleteCategory(category.id)
+                        if (error == null) deleteTarget = null else holder.setNotice(error)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) { Text("Delete category") }
             },
             dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancel") } }
         )
@@ -597,14 +724,35 @@ private fun CategoriesDestination(state: MainScreenState, holder: MainScreenStat
 }
 
 @Composable
-private fun CategoryRow(name: String, path: String, active: Boolean, onUse: () -> Unit, onEdit: (() -> Unit)? = null, onDelete: (() -> Unit)? = null) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().clickable(enabled = !active, onClick = onUse).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun CategoryRow(
+    name: String,
+    path: String,
+    active: Boolean,
+    onUse: () -> Unit,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clickable(enabled = !active, onClick = onUse),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(name, style = MaterialTheme.typography.bodyLarge)
-                Text(path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                Text(
+                    path,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Text(if (active) "Active" else "Use", style = MaterialTheme.typography.labelLarge, color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                if (active) "Active" else "Use",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (active) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         if (onEdit != null && onDelete != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -612,7 +760,6 @@ private fun CategoryRow(name: String, path: String, active: Boolean, onUse: () -
                 TextButton(onClick = onDelete) { Text("Delete") }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
     }
 }
 
