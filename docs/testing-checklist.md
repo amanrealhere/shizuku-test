@@ -11,6 +11,7 @@ This checklist is intended for a real Android device with Shizuku installed. Sou
 - [ ] Grant Screenshot permission in Shizuku if prompted.
 - [ ] Confirm the home screen changes to Connected without requiring manual refresh.
 - [ ] Confirm the connected toast appears.
+- [ ] If practical, simulate a bind that never delivers a connection callback; after 15 seconds confirm the manager enters FAILED, displays a timeout toast, and records USER_SERVICE_BIND_TIMEOUT.
 - [ ] Confirm the in-app capture button is disabled before connection and enabled only after connection.
 - [ ] Confirm the diagnostics screen contains bind-request and bind-success events.
 - [ ] Confirm the full failure reason is shown if Shizuku is stopped or permission is missing.
