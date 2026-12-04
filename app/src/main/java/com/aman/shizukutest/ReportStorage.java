@@ -190,6 +190,7 @@ public final class ReportStorage {
         }
 
         CaptureReportStore store = directStore();
+        lastOperationUsedDirectFallback = true;
 
         JSONObject existing = store.getReport(captureId);
 
@@ -264,6 +265,7 @@ public final class ReportStorage {
         }
 
         CaptureReportStore store = directStore();
+        lastOperationUsedDirectFallback = true;
 
         if (!listFallbackEventRecorded) {
             try {
@@ -301,6 +303,7 @@ public final class ReportStorage {
         }
 
         CaptureReportStore store = directStore();
+        lastOperationUsedDirectFallback = true;
         if (!diagnosticFallbackEventRecorded) {
             try {
                 store.appendEvent(null, "DIAGNOSTIC_LIST_STORAGE_FALLBACK", remoteFailure);
@@ -344,6 +347,7 @@ public final class ReportStorage {
         }
 
         CaptureReportStore store = directStore();
+        lastOperationUsedDirectFallback = true;
 
         try {
             store.appendEvent(null, "REPORT_EXPORT_STORAGE_FALLBACK",
