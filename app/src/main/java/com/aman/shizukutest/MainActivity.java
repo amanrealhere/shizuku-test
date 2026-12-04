@@ -909,14 +909,14 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
     }
 
     @Override public void onLoadRawDiagnostics() {
-        uiState.setRawDiagnosticFile(uiState.getState().getDiagnosticsRawFile(), true);
+        uiState.setRawDiagnosticFile(uiState.getState().getDiagnosticsRawFile(), true, "");
         final IScreenshotUserService service = userServiceManager.getService();
         new Thread(() -> {
             try {
                 String raw = ReportStorage.readDiagnosticEventsRaw(service);
                 boolean fallback = ReportStorage.wasLastOperationDirectFallback();
                 mainHandler.post(() -> {
-                    uiState.setRawDiagnosticFile(raw, false);
+                    uiState.setRawDiagnosticFile(raw, false, "");
                     if (fallback) Toast.makeText(MainActivity.this,
                             "Shizuku unavailable. Read the raw NDJSON file using all-files access.",
                             Toast.LENGTH_LONG).show();
@@ -927,7 +927,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                     if (fallbackUsed) Toast.makeText(MainActivity.this,
                             "Attempted raw-file reading with all-files access after Shizuku failed.",
                             Toast.LENGTH_LONG).show();
-                    uiState.setRawDiagnosticFile("", false);
+                    uiState.setRawDiagnosticFile("", false, safeErrorMessage(e));
                     Toast.makeText(MainActivity.this,
                             "Cannot read raw diagnostic file: " + safeErrorMessage(e),
                             Toast.LENGTH_LONG).show();
