@@ -136,23 +136,44 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
     private void LogReportStorageFallback(String result) {
         android.util.Log.w("ScreenshotTest", result);
+        Toast.makeText(this,
+                "Shizuku report storage unavailable. Used all-files access instead.",
+                Toast.LENGTH_LONG).show();
         logDiagnosticEvent(activeCaptureId, "APP_REPORT_STORAGE_FALLBACK", result);
     }
 
+    /**
+     * Diagnostics are Shizuku-first. If the UserService is unavailable or
+     * its write fails, ReportStorage may use MANAGE_EXTERNAL_STORAGE only.
+     * Every direct fallback is surfaced to the user and persisted as an event.
+     */
     private void logDiagnosticEvent(String captureId, String event, String details) {
-        final IScreenshotUserService service = userServiceManager.getService();
-        if (service == null) {
-            android.util.Log.w("ScreenshotTest", event + " (not persisted; UserService unavailable): " + details);
-            return;
-        }
+        final IScreenshotUserService service =
+                userServiceManager == null ? null : userServiceManager.getService();
         diagnosticExecutor.execute(() -> {
             try {
-                String result = service.recordDiagnosticEvent(captureId, event, details);
-                if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
-                    android.util.Log.w("ScreenshotTest", "Diagnostic event write failed: " + event + " / " + result);
+                String result = ReportStorage.recordDiagnosticEvent(
+                        service, captureId, event, details);
+                if (result != null && result.startsWith("EVENT_LOG_SUCCESS_FALLBACK")) {
+                    mainHandler.post(() -> Toast.makeText(
+                            MainActivity.this,
+                            "Shizuku storage unavailable. Used all-files access for diagnostic logging.",
+                            Toast.LENGTH_LONG).show());
+                } else if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
+                    android.util.Log.w("ScreenshotTest",
+                            "Diagnostic event write failed: " + event + " / " + result);
+                    mainHandler.post(() -> Toast.makeText(
+                            MainActivity.this,
+                            "Could not save diagnostic event. Grant all-files access or restore Shizuku.",
+                            Toast.LENGTH_LONG).show());
                 }
             } catch (Exception e) {
-                android.util.Log.w("ScreenshotTest", "Diagnostic event IPC failed: " + event, e);
+                android.util.Log.w("ScreenshotTest",
+                        "Diagnostic event persistence failed: " + event, e);
+                mainHandler.post(() -> Toast.makeText(
+                        MainActivity.this,
+                        "Could not save diagnostic event: " + safeErrorMessage(e),
+                        Toast.LENGTH_LONG).show());
             }
         });
     }
@@ -425,7 +446,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         IScreenshotUserService connectedService = userServiceManager.getService();
         if (connectedService == null) {
             String reason = userServiceManager.getSnapshot().getMessage();
-            userServiceManager.recordDiagnosticEvent(activeCaptureId, "APP_CAPTURE_BLOCKED",
+            logDiagnosticEvent(activeCaptureId, "APP_CAPTURE_BLOCKED",
                     "reason=USER_SERVICE_NOT_CONNECTED; message=" + reason);
             showFailureTimingReport("Screenshot UserService is not connected. " + reason);
             return;
@@ -705,7 +726,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
             ScreenshotUserServiceManager.ConnectionSnapshot snapshot = userServiceManager.getSnapshot();
             String reason = snapshot.getError().isEmpty()
                     ? snapshot.getMessage() : snapshot.getMessage() + " " + snapshot.getError();
-            userServiceManager.recordDiagnosticEvent(null, "APP_CAPTURE_BLOCKED",
+            logDiagnosticEvent(null, "APP_CAPTURE_BLOCKED",
                     "reasonCode=USER_SERVICE_NOT_CONNECTED; state=" + snapshot.getState()
                             + "; message=" + reason);
             Toast.makeText(this, "Screenshot unavailable: " + reason, Toast.LENGTH_LONG).show();
@@ -836,23 +857,47 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         uiState.setDiagnostics(current.getDiagnosticEvents(),
                 current.getDiagnosticsRawJson(), current.getDiagnosticsError(), true);
         final IScreenshotUserService service = userServiceManager.getService();
-        if (service == null) {
-            ScreenshotUserServiceManager.ConnectionSnapshot snapshot = userServiceManager.getSnapshot();
-            uiState.setDiagnostics(current.getDiagnosticEvents(), current.getDiagnosticsRawJson(),
-                    "Diagnostic events are unavailable because the screenshot service is not connected. "
-                            + snapshot.getMessage() + " " + snapshot.getError(), false);
-            return;
-        }
         new Thread(() -> {
             try {
-                String raw = service.listDiagnosticEventsJson();
+                String raw = ReportStorage.listDiagnosticEventsJson(service);
+                boolean fallback = ReportStorage.wasLastOperationDirectFallback();
                 DiagnosticEventReadResult parsed = DiagnosticEventReader.parse(raw);
-                mainHandler.post(() -> uiState.setDiagnostics(parsed.getEvents(), raw,
-                        parsed.getError(), false));
+                mainHandler.post(() -> {
+                    uiState.setDiagnostics(parsed.getEvents(), raw, parsed.getError(), false);
+                    if (fallback) Toast.makeText(MainActivity.this,
+                            "Shizuku unavailable. Read diagnostic history using all-files access.",
+                            Toast.LENGTH_LONG).show();
+                });
             } catch (Exception e) {
-                mainHandler.post(() -> uiState.setDiagnostics(
-                        current.getDiagnosticEvents(), current.getDiagnosticsRawJson(),
-                        "Could not load diagnostics: " + safeErrorMessage(e), false));
+                mainHandler.post(() -> {
+                    uiState.setDiagnostics(current.getDiagnosticEvents(),
+                            current.getDiagnosticsRawJson(),
+                            "Could not load diagnostics: " + safeErrorMessage(e), false);
+                    Toast.makeText(MainActivity.this,
+                            "Cannot read diagnostic history. Shizuku is unavailable and all-files access is not granted.",
+                            Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
+    }
+
+    /** Fetches the exact NDJSON bytes for the raw-file viewer. */
+    public void loadRawDiagnosticFile(java.util.function.Consumer<String> callback) {
+        final IScreenshotUserService service = userServiceManager.getService();
+        new Thread(() -> {
+            try {
+                String raw = ReportStorage.readDiagnosticEventsRaw(service);
+                boolean fallback = ReportStorage.wasLastOperationDirectFallback();
+                mainHandler.post(() -> {
+                    callback.accept(raw);
+                    if (fallback) Toast.makeText(MainActivity.this,
+                            "Shizuku unavailable. Read the raw NDJSON file using all-files access.",
+                            Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                mainHandler.post(() -> Toast.makeText(MainActivity.this,
+                        "Cannot read raw diagnostic file: " + safeErrorMessage(e),
+                        Toast.LENGTH_LONG).show());
             }
         }).start();
     }
