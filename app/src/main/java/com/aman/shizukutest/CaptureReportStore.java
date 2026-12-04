@@ -780,16 +780,14 @@ public final class CaptureReportStore {
                 throw e;
             }
         } else {
+            // Record the resume marker while ordinary events are still blocked.
+            appendEvent(null, "DIAGNOSTIC_LOGGING_RESUMED",
+                    "Diagnostic event logging was resumed by the user.");
             if (diagnosticsPausedFile.exists() && !diagnosticsPausedFile.delete()) {
+                // Keep the final event consistent with the still-paused state.
+                appendEvent(null, "DIAGNOSTIC_LOGGING_PAUSED",
+                        "Resume failed because the pause setting could not be removed.");
                 throw new IOException("Could not remove the diagnostics-paused setting");
-            }
-            try {
-                appendEvent(null, "DIAGNOSTIC_LOGGING_RESUMED",
-                        "Diagnostic event logging was resumed by the user.");
-            } catch (Exception e) {
-                // Do not leave logging enabled if the resume marker could not be recorded.
-                if (!diagnosticsPausedFile.exists()) diagnosticsPausedFile.createNewFile();
-                throw e;
             }
         }
         return enabled;
