@@ -212,7 +212,7 @@ Java_com_aman_shizukutest_ScreenshotNativeBridge_nativeWriteScreenshotMetadata(
 
         image->readMetadata();
 
-        // Preserve existing XMP fields and update only our four properties.
+        // Preserve existing XMP fields and update the five application properties.
         Exiv2::XmpData xmp = image->xmpData();
         xmp["Xmp.CustomMetadata.AppName"] = app;
         xmp["Xmp.CustomMetadata.PackageName"] = packageId;
