@@ -642,6 +642,27 @@ private fun DiagnosticsDestination(state: MainScreenState, actions: MainScreenAc
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Diagnostic event logging", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (state.diagnosticsEnabled) "Recording app and service diagnostic events."
+                    else "Paused. No new diagnostic events will be written until you turn this back on.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = state.diagnosticsEnabled,
+                onCheckedChange = actions::onDiagnosticLoggingChanged,
+                enabled = !state.diagnosticsEnabledLoading
+            )
+        }
+        if (state.diagnosticsEnabledLoading) {
+            Text("Updating diagnostic logging setting…", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Recent events", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = actions::onRefreshDiagnostics) { Text(if (state.diagnosticsLoading) "Loading…" else "Refresh") }
         }
