@@ -423,7 +423,6 @@ public class FloatingOverlayService extends Service {
                         return true;
 
                     case MotionEvent.ACTION_MOVE: {
-                        float dx = event.getRawX() - initialTouchX;
                         float dy = event.getRawY() - initialTouchY;
 
                         if (!moved
