@@ -11,12 +11,12 @@ import android.app.Service;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.Path;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.media.MediaScannerConnection;
 import android.os.Build;
 import android.os.Handler;
@@ -30,6 +30,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.ImageView;
 import android.widget.Toast;
 
 import java.util.Locale;
@@ -57,8 +59,8 @@ public class FloatingOverlayService extends Service {
             "floating_screenshot_service";
 
     private static final int NOTIFICATION_ID = 4101;
-    private static final int HANDLE_WIDTH_DP = 24;
-    private static final int HANDLE_HEIGHT_DP = 72;
+    private static final int BUTTON_SIZE_DP = 48;
+    private static final int SNAP_DURATION_MS = 180;
     private static final long DOUBLE_TAP_WINDOW_MS = 200L;
     private static final String KEY_TIMER_END = "assistant_timer_end_elapsed";
     private static final String KEY_TIMER_START = "assistant_timer_start_elapsed";
@@ -74,8 +76,7 @@ public class FloatingOverlayService extends Service {
             Executors.newSingleThreadExecutor();
 
     private WindowManager windowManager;
-    private View floatingButton;
-    private boolean edgeOnLeft;
+    private ImageView floatingButton;
     private WindowManager.LayoutParams buttonParams;
 
     private boolean overlayAdded;
@@ -114,7 +115,7 @@ public class FloatingOverlayService extends Service {
             new ScreenshotUserServiceManager.Listener() {
                 @Override
                 public void onUserServiceConnected(IScreenshotUserService service) {
-                    updateNotification("Edge screenshot handle is active. Screenshot service connected.");
+                    updateNotification("Floating screenshot button is active. Screenshot service connected.");
                 }
 
                 @Override
@@ -194,7 +195,7 @@ public class FloatingOverlayService extends Service {
     private void startAsForegroundService() {
 
         Notification notification =
-                buildNotification("Edge screenshot handle is active.");
+                buildNotification("Floating screenshot button is active.");
 
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(
@@ -215,12 +216,12 @@ public class FloatingOverlayService extends Service {
 
         NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
-                "Edge screenshot handle",
+                "Floating screenshot button",
                 NotificationManager.IMPORTANCE_LOW
         );
 
         channel.setDescription(
-                "Keeps the edge screenshot handle available."
+                "Keeps the floating screenshot button available."
         );
         channel.setShowBadge(false);
         channel.enableVibration(false);
@@ -334,24 +335,21 @@ public class FloatingOverlayService extends Service {
         Point displaySize = new Point();
         getDisplaySize(displaySize);
 
-        int handleWidth = dp(HANDLE_WIDTH_DP);
+        int buttonSize = dp(BUTTON_SIZE_DP);
 
         android.content.SharedPreferences preferences =
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
 
-        if (preferences.contains("edge_on_left")) {
-            edgeOnLeft = preferences.getBoolean("edge_on_left", false);
-        } else if (preferences.contains("button_x")) {
-            // Preserve the previous floating button's chosen screen side.
-            edgeOnLeft = preferences.getInt("button_x", displaySize.x)
-                    < displaySize.x / 2;
+        if (preferences.contains("button_x")) {
+            buttonParams.x = preferences.getInt("button_x", 0);
+            buttonParams.y = preferences.getInt("button_y", dp(120));
         } else {
-            edgeOnLeft = false;
+            buttonParams.x =
+                    Math.max(0, displaySize.x - buttonSize - dp(12));
+
+            buttonParams.y =
+                    Math.max(dp(80), displaySize.y / 3);
         }
-        buttonParams.x = edgeOnLeft ? 0 : Math.max(0, displaySize.x - handleWidth);
-        floatingButton.invalidate();
-        buttonParams.y = preferences.getInt(
-                "button_y", Math.max(dp(80), displaySize.y / 3));
 
         clampPosition(displaySize);
 
@@ -365,22 +363,44 @@ public class FloatingOverlayService extends Service {
 
     private void createOverlayButton() {
 
-        EdgeHandleView handle = new EdgeHandleView(this);
-        floatingButton = handle;
+        GradientDrawable background = new GradientDrawable();
+        background.setShape(GradientDrawable.OVAL);
+        background.setColor(Color.rgb(42, 46, 52));
+        background.setStroke(dp(1), 0x665E6874);
+
+        RippleDrawable ripple = new RippleDrawable(
+                ColorStateList.valueOf(0x33FFFFFF),
+                background,
+                null
+        );
+
+        ImageView button = new ImageView(this);
+
+        button.setImageResource(R.drawable.ic_screenshot_camera);
+        button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        button.setPadding(dp(12), dp(12), dp(12), dp(12));
+        button.setBackground(ripple);
+        button.setElevation(dp(6));
+        button.setAlpha(0.97f);
+        button.setContentDescription("Take screenshot");
+
+        floatingButton = button;
 
         int windowType =
                 Build.VERSION.SDK_INT >= 26
                         ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                         : WindowManager.LayoutParams.TYPE_PHONE;
 
-        // Keep the handle touchable without taking focus. Split-touch behavior
-        // remains the same as the previous overlay implementation.
+        // Match the original split-touch setup from commit 52496e0.
+        // FLAG_NOT_FOCUSABLE also implies FLAG_NOT_TOUCH_MODAL; SPLIT_TOUCH lets
+        // Android assign a second pointer to this overlay as a separate window.
+        // The app under the first finger must itself support split touch.
         final int overlayWindowFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_SPLIT_TOUCH;
 
         buttonParams = new WindowManager.LayoutParams(
-                dp(HANDLE_WIDTH_DP),
-                dp(HANDLE_HEIGHT_DP),
+                dp(BUTTON_SIZE_DP),
+                dp(BUTTON_SIZE_DP),
                 windowType,
                 overlayWindowFlags,
                 PixelFormat.TRANSLUCENT
@@ -388,23 +408,18 @@ public class FloatingOverlayService extends Service {
 
         buttonParams.gravity = Gravity.TOP | Gravity.START;
 
-        handle.setElevation(dp(5));
-        handle.setAlpha(0.97f);
-        handle.setContentDescription(
-                "Screenshot edge handle. Single tap to capture, double tap for assistant menu.");
-        handle.setClickable(true);
-        handle.setFocusable(true);
-        handle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        button.setOnTouchListener(new View.OnTouchListener() {
 
-        handle.setOnTouchListener(new View.OnTouchListener() {
-
+            private int initialX;
             private int initialY;
+            private float initialTouchX;
             private float initialTouchY;
             private boolean moved;
 
             private final int touchSlop =
-                    ViewConfiguration.get(FloatingOverlayService.this)
-                            .getScaledTouchSlop();
+                    ViewConfiguration.get(
+                            FloatingOverlayService.this
+                    ).getScaledTouchSlop();
 
             @Override
             public boolean onTouch(View view, MotionEvent event) {
@@ -412,51 +427,66 @@ public class FloatingOverlayService extends Service {
                 switch (event.getActionMasked()) {
 
                     case MotionEvent.ACTION_DOWN:
+
+                        initialX = buttonParams.x;
                         initialY = buttonParams.y;
+
+                        initialTouchX = event.getRawX();
                         initialTouchY = event.getRawY();
+
                         moved = false;
+
                         view.setPressed(true);
+
                         view.animate()
-                                .scaleX(0.92f)
-                                .scaleY(0.96f)
-                                .alpha(0.82f)
+                                .scaleX(0.88f)
+                                .scaleY(0.88f)
+                                .rotation(-5f)
                                 .setDuration(100)
                                 .start();
+
                         return true;
 
                     case MotionEvent.ACTION_MOVE: {
+
+                        float dx = event.getRawX() - initialTouchX;
                         float dy = event.getRawY() - initialTouchY;
 
-                        if (!moved && Math.abs(dy) > touchSlop) {
+                        if (!moved
+                                && (Math.abs(dx) > touchSlop
+                                || Math.abs(dy) > touchSlop)) {
                             moved = true;
                             view.setPressed(false);
                         }
 
                         if (moved) {
-                            // The handle stays attached to the edge while it
-                            // follows the finger vertically.
+
+                            buttonParams.x = initialX + Math.round(dx);
                             buttonParams.y = initialY + Math.round(dy);
+
                             Point displaySize = new Point();
                             getDisplaySize(displaySize);
                             clampPosition(displaySize);
+
                             updateOverlayPosition();
                         }
+
                         return true;
                     }
 
-                    case MotionEvent.ACTION_UP: {
+                    case MotionEvent.ACTION_UP:
+
                         view.setPressed(false);
+
                         view.animate()
                                 .scaleX(1f)
                                 .scaleY(1f)
-                                .alpha(0.97f)
+                                .rotation(0f)
                                 .setDuration(180)
-                                .setInterpolator(new android.view.animation.OvershootInterpolator(1.1f))
+                                .setInterpolator(new android.view.animation.OvershootInterpolator(1.15f))
                                 .start();
 
                         if (moved) {
-                            // Keep the handle edge-locked: horizontal pulls are
-                            // reserved for the system's back gesture.
                             snapToNearestEdge();
                         } else {
                             mainHandler.postDelayed(
@@ -464,18 +494,23 @@ public class FloatingOverlayService extends Service {
                                     45
                             );
                         }
+
                         return true;
-                    }
 
                     case MotionEvent.ACTION_CANCEL:
+
                         view.setPressed(false);
+
                         view.animate()
                                 .scaleX(1f)
                                 .scaleY(1f)
-                                .alpha(0.97f)
                                 .setDuration(100)
                                 .start();
-                        if (moved) snapToNearestEdge();
+
+                        if (moved) {
+                            snapToNearestEdge();
+                        }
+
                         return true;
 
                     default:
@@ -485,87 +520,19 @@ public class FloatingOverlayService extends Service {
         });
     }
 
-    /**
-     * A compact, edge-attached grip rather than a floating circular button.
-     * Its inward-facing edge is curved and its outer edge is flush with the
-     * display. Cool-blue grip marks distinguish it from Samsung's gray handle.
-     */
-    private final class EdgeHandleView extends View {
-
-        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint gripPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path shape = new Path();
-
-        EdgeHandleView(android.content.Context context) {
-            super(context);
-            fillPaint.setColor(Color.rgb(38, 55, 75));
-            outlinePaint.setColor(Color.argb(150, 139, 174, 207));
-            outlinePaint.setStyle(Paint.Style.STROKE);
-            outlinePaint.setStrokeWidth(dp(1));
-            gripPaint.setColor(Color.rgb(190, 225, 255));
-            gripPaint.setStrokeWidth(dp(2));
-            gripPaint.setStrokeCap(Paint.Cap.ROUND);
-            setWillNotDraw(false);
-        }
-
-        @Override
-        public boolean performClick() {
-            super.performClick();
-            handleOverlayTap();
-            return true;
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            float width = getWidth();
-            float height = getHeight();
-            float radius = dp(17);
-            shape.reset();
-
-            if (edgeOnLeft) {
-                shape.moveTo(0f, 0f);
-                shape.lineTo(width - radius, 0f);
-                shape.quadTo(width, 0f, width, radius);
-                shape.lineTo(width, height - radius);
-                shape.quadTo(width, height, width - radius, height);
-                shape.lineTo(0f, height);
-            } else {
-                shape.moveTo(width, 0f);
-                shape.lineTo(radius, 0f);
-                shape.quadTo(0f, 0f, 0f, radius);
-                shape.lineTo(0f, height - radius);
-                shape.quadTo(0f, height, radius, height);
-                shape.lineTo(width, height);
-            }
-            shape.close();
-            canvas.drawPath(shape, fillPaint);
-            canvas.drawPath(shape, outlinePaint);
-
-            float centerY = height / 2f;
-            float centerX = width / 2f;
-            float halfGrip = dp(5);
-            float spacing = dp(6);
-            for (int i = -1; i <= 1; i++) {
-                float y = centerY + i * spacing;
-                canvas.drawLine(centerX - halfGrip, y,
-                        centerX + halfGrip, y, gripPaint);
-            }
-        }
-    }
-
     private void clampPosition(Point displaySize) {
 
         if (buttonParams == null) {
             return;
         }
 
-        int width = dp(HANDLE_WIDTH_DP);
-        int height = dp(HANDLE_HEIGHT_DP);
+        int width = dp(BUTTON_SIZE_DP);
+        int height = dp(BUTTON_SIZE_DP);
 
-        buttonParams.x = edgeOnLeft
-                ? 0 : Math.max(0, displaySize.x - width);
+        buttonParams.x = Math.max(
+                0,
+                Math.min(buttonParams.x, displaySize.x - width)
+        );
 
         buttonParams.y = Math.max(
                 0,
@@ -597,11 +564,35 @@ public class FloatingOverlayService extends Service {
 
         Point displaySize = new Point();
         getDisplaySize(displaySize);
-        buttonParams.x = edgeOnLeft
-                ? 0 : Math.max(0, displaySize.x - dp(HANDLE_WIDTH_DP));
-        clampPosition(displaySize);
-        updateOverlayPosition();
-        persistButtonPosition();
+
+        int buttonWidth = dp(BUTTON_SIZE_DP);
+
+        int targetX =
+                buttonParams.x + buttonWidth / 2 < displaySize.x / 2
+                        ? 0
+                        : displaySize.x - buttonWidth;
+
+        int startX = buttonParams.x;
+
+        ValueAnimator animator =
+                ValueAnimator.ofInt(startX, targetX);
+
+        animator.setDuration(SNAP_DURATION_MS);
+        animator.setInterpolator(new DecelerateInterpolator());
+
+        animator.addUpdateListener(animation -> {
+            buttonParams.x = (Integer) animation.getAnimatedValue();
+            updateOverlayPosition();
+        });
+
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                persistButtonPosition();
+            }
+        });
+
+        animator.start();
     }
 
     private void persistButtonPosition() {
@@ -614,7 +605,6 @@ public class FloatingOverlayService extends Service {
                 .edit()
                 .putInt("button_x", buttonParams.x)
                 .putInt("button_y", buttonParams.y)
-                .putBoolean("edge_on_left", edgeOnLeft)
                 .apply();
     }
 
