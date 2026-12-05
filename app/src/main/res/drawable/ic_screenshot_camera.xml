@@ -1,21 +1,21 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="22dp"
-    android:height="22dp"
+    android:width="40dp"
+    android:height="40dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
 
-    <!-- Minimal camera outline: open body contour and a simple lens ring. -->
+    <!-- Large, clean white camera skeleton with an open, transparent center. -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FFE8EDF1"
-        android:strokeWidth="1.65"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.25"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M4.1,7.8h3.25l1.55,-2.1h6.2l1.55,2.1h3.25a1.9,1.9 0,0 1,1.9 1.9v8.1a1.9,1.9 0,0 1,-1.9 1.9H4.1a1.9,1.9 0,0 1,-1.9 -1.9V9.7a1.9,1.9 0,0 1,1.9 -1.9z" />
+        android:pathData="M3.05,6.9h4.2l1.65,-2.1h6.2l1.65,2.1h4.2a2.1,2.1 0,0 1,2.1 2.1v11.1a2.1,2.1 0,0 1,-2.1 2.1H3.05a2.1,2.1 0,0 1,-2.1 -2.1V9a2.1,2.1 0,0 1,2.1 -2.1z" />
 
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FFE8EDF1"
-        android:strokeWidth="1.55"
-        android:pathData="M16.05,13.75a4.05,4.05 0,1 1,-8.1 0a4.05,4.05 0,1 1,8.1 0z" />
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.25"
+        android:pathData="M16.8,14.1a4.8,4.8 0,1 1,-9.6 0a4.8,4.8 0,1 1,9.6 0z" />
 </vector>
