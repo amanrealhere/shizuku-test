@@ -7,7 +7,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.font.FontWeight
@@ -131,7 +128,7 @@ class FloatingAssistantMenu(
             }
         }
         view.setContent {
-            MaterialTheme(colorScheme = AssistantOverlayColors) {
+            AppTheme {
                 AssistantMenuContent(
                     timerRunning = timerRunning,
                     remainingSeconds = remainingSeconds,
@@ -147,8 +144,8 @@ class FloatingAssistantMenu(
             }
         }
 
-        val menuWidth = minOf(dp(352), (displayWidth - dp(24)).coerceAtLeast(dp(260)))
-        val menuHeightEstimate = minOf(dp(560), (displayHeight - dp(32)).coerceAtLeast(dp(300)))
+        val menuWidth = minOf(dp(372), (displayWidth - dp(24)).coerceAtLeast(dp(260)))
+        val menuHeightEstimate = minOf(dp(620), (displayHeight - dp(32)).coerceAtLeast(dp(300)))
         val fitsToRight = anchorX + dp(56) + dp(12) + menuWidth <= displayWidth
         val preferredX = if (fitsToRight) anchorX + dp(60) else anchorX - menuWidth - dp(12)
         val maximumX = (displayWidth - menuWidth - dp(8)).coerceAtLeast(dp(8))
@@ -242,25 +239,22 @@ private fun AssistantMenuContent(
     val seconds = selectedSeconds.toIntOrNull()
     val valid = seconds != null && seconds in 1..999
     val activeCategory = categories.firstOrNull { it.id == currentCategoryId }
-    val desiredWidth = minOf(340f, maxWidthDp).coerceAtLeast(240f).dp
+    val desiredWidth = minOf(360f, maxWidthDp).coerceAtLeast(240f).dp
 
     Surface(
         modifier = Modifier.width(desiredWidth),
-        shape = RoundedCornerShape(30.dp),
-        color = Color(0xFF151A21),
-        contentColor = Color(0xFFF4F6FA),
-        border = BorderStroke(1.dp, Color(0xFF394453)),
-        shadowElevation = 26.dp
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 18.dp,
+        tonalElevation = 3.dp
     ) {
         Column(
-            Modifier.padding(horizontal = 18.dp, vertical = 16.dp)
-                .heightIn(max = maxHeightDp.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(13.dp)
+            Modifier.padding(16.dp).heightIn(max = maxHeightDp.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("SCREENSHOT", style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF9DB8DD), fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Assistant", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text("Quick controls", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -380,28 +374,13 @@ private fun AssistantMenuContent(
     }
 }
 
-private val AssistantOverlayColors = darkColorScheme(
-    primary = Color(0xFFB9D5F5),
-    onPrimary = Color(0xFF102033),
-    secondary = Color(0xFF9DB8DD),
-    onSecondary = Color(0xFF102033),
-    background = Color(0xFF151A21),
-    onBackground = Color(0xFFF4F6FA),
-    surface = Color(0xFF151A21),
-    onSurface = Color(0xFFF4F6FA),
-    surfaceVariant = Color(0xFF202936),
-    onSurfaceVariant = Color(0xFFB8C2D0),
-    outline = Color(0xFF394453)
-)
-
 @Composable
 private fun AssistantTab(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     if (selected) {
         Button(onClick = onClick, modifier = modifier.heightIn(min = 42.dp),
-            shape = RoundedCornerShape(13.dp)) { Text(label, maxLines = 1) }
+            shape = RoundedCornerShape(12.dp)) { Text(label, maxLines = 1) }
     } else {
-        TextButton(onClick = onClick, modifier = modifier.heightIn(min = 42.dp),
-            shape = RoundedCornerShape(13.dp)) { Text(label, maxLines = 1) }
+        TextButton(onClick = onClick, modifier = modifier.heightIn(min = 42.dp)) { Text(label, maxLines = 1) }
     }
 }
 
