@@ -12,10 +12,6 @@ on:
         description: GitHub Release title
         required: true
         type: string
-      release_tag:
-        description: Unique release tag (screenshot-SHORTSHA)
-        required: true
-        type: string
       build_date:
         description: Build date (YYYY-MM-DD)
         required: true
@@ -52,7 +48,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_NAME: ${{ inputs.run_name }}
           RELEASE_TITLE: ${{ inputs.release_title }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
           BUILD_DATE: ${{ inputs.build_date }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
@@ -61,9 +56,8 @@ jobs:
           [[ -n "$RUN_NAME" && -n "$RELEASE_TITLE" && -n "$RELEASE_NOTES" ]] || {
             echo "::error::Run name, release title and release notes are required."; exit 1;
           }
-          [[ "$RELEASE_TAG" == "screenshot-$SHORT_SHA" ]] || {
-            echo "::error::Release tag must be screenshot-$SHORT_SHA."; exit 1;
-          }
+          RELEASE_TAG="screenshot-$SHORT_SHA"
+          echo "Automatically generated release tag: $RELEASE_TAG"
           [[ "$BUILD_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] &&
             [[ "$(date -d "$BUILD_DATE" +%F 2>/dev/null || true)" == "$BUILD_DATE" ]] || {
               echo "::error::Build date must be a valid YYYY-MM-DD date."; exit 1;
@@ -288,11 +282,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TITLE: ${{ inputs.release_title }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
           BUILD_DATE: ${{ inputs.build_date }}
         run: |
           set -euo pipefail
+          RELEASE_TAG="screenshot-${GITHUB_SHA:0:7}"
+          echo "Publishing automatically generated tag: $RELEASE_TAG"
           cat > "$RUNNER_TEMP/release-notes.md" <<EOF
           $RELEASE_NOTES
 
