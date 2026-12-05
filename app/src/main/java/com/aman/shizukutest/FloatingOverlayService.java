@@ -378,7 +378,7 @@ public class FloatingOverlayService extends Service {
 
         button.setImageResource(R.drawable.ic_screenshot_camera);
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        button.setPadding(dp(7), dp(7), dp(7), dp(7));
+        button.setPadding(dp(14), dp(14), dp(14), dp(14));
         button.setBackground(ripple);
         button.setElevation(dp(7));
         button.setAlpha(0.97f);
