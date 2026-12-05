@@ -399,7 +399,6 @@ public class FloatingOverlayService extends Service {
         handle.setOnTouchListener(new View.OnTouchListener() {
 
             private int initialY;
-            private float initialTouchX;
             private boolean moved;
 
             private final int touchSlop =
@@ -413,7 +412,6 @@ public class FloatingOverlayService extends Service {
 
                     case MotionEvent.ACTION_DOWN:
                         initialY = buttonParams.y;
-                        initialTouchX = event.getRawX();
                         moved = false;
                         view.setPressed(true);
                         view.animate()
