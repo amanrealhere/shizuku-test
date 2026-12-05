@@ -30,7 +30,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.Toast;
 
 import java.util.Locale;
@@ -60,7 +59,6 @@ public class FloatingOverlayService extends Service {
     private static final int NOTIFICATION_ID = 4101;
     private static final int HANDLE_WIDTH_DP = 24;
     private static final int HANDLE_HEIGHT_DP = 72;
-    private static final int SNAP_DURATION_MS = 180;
     private static final long DOUBLE_TAP_WINDOW_MS = 200L;
     private static final String KEY_TIMER_END = "assistant_timer_end_elapsed";
     private static final String KEY_TIMER_START = "assistant_timer_start_elapsed";
@@ -196,7 +194,7 @@ public class FloatingOverlayService extends Service {
     private void startAsForegroundService() {
 
         Notification notification =
-                buildNotification("Floating screenshot button is active.");
+                buildNotification("Edge screenshot handle is active.");
 
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(
@@ -217,7 +215,7 @@ public class FloatingOverlayService extends Service {
 
         NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
-                "Floating screenshot button",
+                "Edge screenshot handle",
                 NotificationManager.IMPORTANCE_LOW
         );
 
@@ -341,8 +339,17 @@ public class FloatingOverlayService extends Service {
         android.content.SharedPreferences preferences =
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
 
-        edgeOnLeft = preferences.getBoolean("edge_on_left", false);
+        if (preferences.contains("edge_on_left")) {
+            edgeOnLeft = preferences.getBoolean("edge_on_left", false);
+        } else if (preferences.contains("button_x")) {
+            // Preserve the previous floating button's chosen screen side.
+            edgeOnLeft = preferences.getInt("button_x", displaySize.x)
+                    < displaySize.x / 2;
+        } else {
+            edgeOnLeft = false;
+        }
         buttonParams.x = edgeOnLeft ? 0 : Math.max(0, displaySize.x - handleWidth);
+        floatingButton.invalidate();
         buttonParams.y = preferences.getInt(
                 "button_y", Math.max(dp(80), displaySize.y / 3));
 
@@ -390,7 +397,6 @@ public class FloatingOverlayService extends Service {
 
             private int initialY;
             private float initialTouchX;
-            private float initialTouchY;
             private boolean moved;
 
             private final int touchSlop =
@@ -405,7 +411,6 @@ public class FloatingOverlayService extends Service {
                     case MotionEvent.ACTION_DOWN:
                         initialY = buttonParams.y;
                         initialTouchX = event.getRawX();
-                        initialTouchY = event.getRawY();
                         moved = false;
                         view.setPressed(true);
                         view.animate()
@@ -456,6 +461,7 @@ public class FloatingOverlayService extends Service {
                             if ((!edgeOnLeft && dx < -dp(72))
                                     || (edgeOnLeft && dx > dp(72))) {
                                 edgeOnLeft = !edgeOnLeft;
+                                floatingButton.invalidate();
                             }
                             snapToNearestEdge();
                         } else {
