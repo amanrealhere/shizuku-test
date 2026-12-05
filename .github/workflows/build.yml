@@ -12,10 +12,6 @@ on:
         description: GitHub Release title
         required: true
         type: string
-      build_date:
-        description: Build date (YYYY-MM-DD)
-        required: true
-        type: string
       release_notes:
         description: Changes included in this build only
         required: true
@@ -35,6 +31,8 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+    outputs:
+      build_date: ${{ steps.validate.outputs.build_date }}
     env:
       ANDROID_NDK_VERSION: '27.2.12479018'
       ANDROID_API_LEVEL: '24'
@@ -43,12 +41,12 @@ jobs:
 
     steps:
       - name: Check inputs and release tag
+        id: validate
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_NAME: ${{ inputs.run_name }}
           RELEASE_TITLE: ${{ inputs.release_title }}
-          BUILD_DATE: ${{ inputs.build_date }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
           set -euo pipefail
@@ -58,10 +56,10 @@ jobs:
           }
           RELEASE_TAG="screenshot-$SHORT_SHA"
           echo "Automatically generated release tag: $RELEASE_TAG"
-          [[ "$BUILD_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] &&
-            [[ "$(date -d "$BUILD_DATE" +%F 2>/dev/null || true)" == "$BUILD_DATE" ]] || {
-              echo "::error::Build date must be a valid YYYY-MM-DD date."; exit 1;
-            }
+          BUILD_DATE="$(TZ=Asia/Kolkata date +%F)"
+          echo "build_date=$BUILD_DATE" >> "$GITHUB_OUTPUT"
+          echo "BUILD_DATE=$BUILD_DATE" >> "$GITHUB_ENV"
+          echo "Automatically generated build date (Asia/Kolkata): $BUILD_DATE"
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
             echo "::error::Tag already exists: $RELEASE_TAG"; exit 1
           fi
@@ -211,8 +209,6 @@ jobs:
 
       - name: Sign and verify APK
         shell: bash
-        env:
-          BUILD_DATE: ${{ inputs.build_date }}
         run: |
           set -euo pipefail
           SHORT_SHA="${GITHUB_SHA:0:7}"
@@ -283,7 +279,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TITLE: ${{ inputs.release_title }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
-          BUILD_DATE: ${{ inputs.build_date }}
+          BUILD_DATE: ${{ needs.build.outputs.build_date }}
         run: |
           set -euo pipefail
           RELEASE_TAG="screenshot-${GITHUB_SHA:0:7}"
