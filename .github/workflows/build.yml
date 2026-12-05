@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      contents: read
+      contents: write
     outputs:
       build_date: ${{ steps.validate.outputs.build_date }}
     env:
@@ -244,42 +244,18 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload APK for publishing
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-assets
-          path: release/
-          if-no-files-found: error
-          retention-days: 1
-
       - name: Remove signing files
         if: always()
         shell: bash
         run: rm -f "$RUNNER_TEMP/signing-key.pk8" "$RUNNER_TEMP/signing-certificate.pem" "$RUNNER_TEMP/aligned.apk"
 
-  publish:
-    name: Publish latest GitHub Release
-    needs: build
-    if: needs.build.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      actions: write
-      contents: write
-    steps:
-      - name: Download release assets
-        uses: actions/download-artifact@v4
-        with:
-          name: release-assets
-          path: release-assets
-
-      - name: Create latest GitHub Release with APK and checksum
+      - name: Publish latest GitHub Release with APK and checksum
+        if: success()
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TITLE: ${{ inputs.release_title }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
-          BUILD_DATE: ${{ needs.build.outputs.build_date }}
         run: |
           set -euo pipefail
           RELEASE_TAG="screenshot-${GITHUB_SHA:0:7}"
@@ -294,8 +270,8 @@ jobs:
           - Commit: $GITHUB_SHA
           - Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
           EOF
-          APK="$(find release-assets -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          CHECKSUM="$(find release-assets -maxdepth 1 -type f -name '*.sha256' -print -quit)"
+          APK="release/$APK_NAME"
+          CHECKSUM="release/$APK_NAME.sha256"
           test -s "$APK" && test -s "$CHECKSUM"
           gh release create "$RELEASE_TAG" "$APK" "$CHECKSUM" \
             --repo "$GITHUB_REPOSITORY" \
@@ -307,8 +283,8 @@ jobs:
 
   trigger-log-upload:
     name: Trigger build log upload
-    needs: publish
-    if: needs.publish.result == 'success'
+    needs: build
+    if: needs.build.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
