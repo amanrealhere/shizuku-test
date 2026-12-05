@@ -59,7 +59,7 @@ public class FloatingOverlayService extends Service {
             "floating_screenshot_service";
 
     private static final int NOTIFICATION_ID = 4101;
-    private static final int BUTTON_SIZE_DP = 44;
+    private static final int BUTTON_SIZE_DP = 42;
     private static final int SNAP_DURATION_MS = 180;
     private static final long DOUBLE_TAP_WINDOW_MS = 200L;
     private static final String KEY_TIMER_END = "assistant_timer_end_elapsed";
@@ -378,7 +378,7 @@ public class FloatingOverlayService extends Service {
 
         button.setImageResource(R.drawable.ic_screenshot_camera);
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        button.setPadding(dp(10), dp(10), dp(10), dp(10));
+        button.setPadding(dp(1), dp(1), dp(1), dp(1));
         button.setBackground(ripple);
         button.setElevation(dp(6));
         button.setAlpha(0.97f);
