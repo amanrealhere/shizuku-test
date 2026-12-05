@@ -392,6 +392,9 @@ public class FloatingOverlayService extends Service {
         handle.setAlpha(0.97f);
         handle.setContentDescription(
                 "Screenshot edge handle. Single tap to capture, double tap for assistant menu.");
+        handle.setClickable(true);
+        handle.setFocusable(true);
+        handle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
 
         handle.setOnTouchListener(new View.OnTouchListener() {
 
@@ -455,14 +458,8 @@ public class FloatingOverlayService extends Service {
                                 .start();
 
                         if (moved) {
-                            float dx = event.getRawX() - initialTouchX;
-                            // A deliberate horizontal pull switches edges;
-                            // ordinary drags only change vertical position.
-                            if ((!edgeOnLeft && dx < -dp(72))
-                                    || (edgeOnLeft && dx > dp(72))) {
-                                edgeOnLeft = !edgeOnLeft;
-                                floatingButton.invalidate();
-                            }
+                            // Keep the handle edge-locked: horizontal pulls are
+                            // reserved for the system's back gesture.
                             snapToNearestEdge();
                         } else {
                             mainHandler.postDelayed(
@@ -513,6 +510,13 @@ public class FloatingOverlayService extends Service {
             gripPaint.setStrokeWidth(dp(2));
             gripPaint.setStrokeCap(Paint.Cap.ROUND);
             setWillNotDraw(false);
+        }
+
+        @Override
+        public boolean performClick() {
+            super.performClick();
+            handleOverlayTap();
+            return true;
         }
 
         @Override
