@@ -793,9 +793,6 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
     }
     @Override public void onRequestShizukuPermission() { requestShizukuPermission(); }
     @Override public void onRequestOverlayPermission() { requestOverlayPermission(); }
-    @Override public void onEnableOverlayGlass() {
-        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-    }
     @Override public void onOverlayEnabledChanged(boolean enabled) {
         getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
                 .edit().putBoolean(FloatingOverlayService.KEY_OVERLAY_ENABLED, enabled).apply();
