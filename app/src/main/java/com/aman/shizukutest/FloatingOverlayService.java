@@ -77,12 +77,12 @@ public class FloatingOverlayService extends Service {
 
     private WindowManager windowManager;
     private ImageView floatingButton;
+    private boolean overlayAdded;
     private final Runnable idleDimRunnable = () -> {
         if (floatingButton != null && overlayAdded) floatingButton.animate().alpha(0.52f).setDuration(350).start();
     };
     private WindowManager.LayoutParams buttonParams;
 
-    private boolean overlayAdded;
     private boolean captureInProgress;
 
     private FloatingAssistantMenu assistantMenu;
