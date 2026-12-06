@@ -13,6 +13,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.Rect;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.graphics.drawable.GradientDrawable;
@@ -44,6 +46,7 @@ import rikka.shizuku.Shizuku;
 public class FloatingOverlayService extends Service {
 
     private static final String TAG = "FloatingOverlay";
+    private static volatile FloatingOverlayService activeInstance;
 
     public static final String PREFS_NAME = "floating_overlay";
     public static final String KEY_COMPRESSION_LEVEL = "compression_level";
@@ -77,6 +80,7 @@ public class FloatingOverlayService extends Service {
 
     private WindowManager windowManager;
     private ImageView floatingButton;
+    private CircularBlurDrawable glassDrawable;
     private WindowManager.LayoutParams buttonParams;
 
     private boolean overlayAdded;
@@ -132,6 +136,7 @@ public class FloatingOverlayService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        activeInstance = this;
 
         windowManager =
                 (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -363,17 +368,12 @@ public class FloatingOverlayService extends Service {
 
     private void createOverlayButton() {
 
-        // Translucent graphite glass keeps the underlying app visible.
-        // Android's public blur-behind API blurs the entire display, not just
-        // this small overlay, so avoid enabling it for a floating camera button.
-        GradientDrawable background = new GradientDrawable();
-        background.setShape(GradientDrawable.OVAL);
-        background.setColor(0xB3262B33);
-        background.setStroke(dp(1), 0x66FFFFFF);
-
+        // The bitmap background is refreshed from the app window beneath
+        // this icon. Until the first frame arrives, retain the graphite glass tint.
+        glassDrawable = new CircularBlurDrawable();
         RippleDrawable ripple = new RippleDrawable(
                 ColorStateList.valueOf(0x33FFFFFF),
-                background,
+                glassDrawable,
                 null
         );
 
@@ -521,6 +521,100 @@ public class FloatingOverlayService extends Service {
                 }
             }
         });
+    }
+
+    /** True only while the floating camera window is attached and visible. */
+    public static boolean isOverlayVisible() {
+        FloatingOverlayService service = activeInstance;
+        return service != null && service.overlayAdded && service.floatingButton != null
+                && service.floatingButton.getVisibility() == View.VISIBLE;
+    }
+
+    /** Screen-space bounds used to locate the underlying app window. */
+    public static Rect getOverlayScreenBounds() {
+        FloatingOverlayService service = activeInstance;
+        if (service == null || !service.overlayAdded || service.floatingButton == null) return null;
+        int[] location = new int[2];
+        service.floatingButton.getLocationOnScreen(location);
+        return new Rect(location[0], location[1],
+                location[0] + service.floatingButton.getWidth(),
+                location[1] + service.floatingButton.getHeight());
+    }
+
+    /**
+     * Receives a single underlying-window frame and updates only the icon's
+     * circular background. This does not touch the capture service or gestures.
+     */
+    public static void updateOverlayBlur(Bitmap windowBitmap, Rect windowBounds) {
+        FloatingOverlayService service = activeInstance;
+        if (service == null || windowBitmap == null || windowBitmap.isRecycled()
+                || windowBounds == null || service.glassDrawable == null) return;
+        Rect overlay = getOverlayScreenBounds();
+        if (overlay == null) return;
+
+        int centerX = overlay.centerX() - windowBounds.left;
+        int centerY = overlay.centerY() - windowBounds.top;
+        int sampleSize = Math.max(overlay.width(), overlay.height()) * 2;
+        int left = Math.max(0, centerX - sampleSize / 2);
+        int top = Math.max(0, centerY - sampleSize / 2);
+        int right = Math.min(windowBitmap.getWidth(), centerX + sampleSize / 2);
+        int bottom = Math.min(windowBitmap.getHeight(), centerY + sampleSize / 2);
+        if (right <= left || bottom <= top) return;
+
+        Bitmap region = null;
+        Bitmap tiny = null;
+        Bitmap softened = null;
+        Bitmap output = null;
+        try {
+            region = Bitmap.createBitmap(windowBitmap, left, top, right - left, bottom - top);
+            tiny = Bitmap.createScaledBitmap(region, 28, 28, true);
+            blurSmallBitmap(tiny, 3);
+            int target = Math.max(1, overlay.width());
+            output = Bitmap.createScaledBitmap(tiny, target, target, true);
+            service.glassDrawable.setBitmap(output);
+            output = null; // Drawable owns the bitmap from this point.
+        } catch (RuntimeException error) {
+            Log.d(TAG, "Could not update local glass background", error);
+        } finally {
+            if (region != null && region != windowBitmap && !region.isRecycled()) region.recycle();
+            if (tiny != null && tiny != region && !tiny.isRecycled()) tiny.recycle();
+            if (softened != null && !softened.isRecycled()) softened.recycle();
+            if (output != null && !output.isRecycled()) output.recycle();
+        }
+    }
+
+    /** Three inexpensive box-blur passes on a tiny 28x28 sample. */
+    private static void blurSmallBitmap(Bitmap bitmap, int radius) {
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        int[] pixels = new int[width * height];
+        int[] temp = new int[pixels.length];
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+        for (int pass = 0; pass < 3; pass++) {
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int a=0, r=0, g=0, b=0, count=0;
+                    for (int k=-radius; k<=radius; k++) {
+                        int xx=Math.max(0, Math.min(width-1, x+k));
+                        int c=pixels[y*width+xx];
+                        a+=Color.alpha(c); r+=Color.red(c); g+=Color.green(c); b+=Color.blue(c); count++;
+                    }
+                    temp[y*width+x]=Color.argb(a/count,r/count,g/count,b/count);
+                }
+            }
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int a=0, r=0, g=0, b=0, count=0;
+                    for (int k=-radius; k<=radius; k++) {
+                        int yy=Math.max(0, Math.min(height-1, y+k));
+                        int c=temp[yy*width+x];
+                        a+=Color.alpha(c); r+=Color.red(c); g+=Color.green(c); b+=Color.blue(c); count++;
+                    }
+                    pixels[y*width+x]=Color.argb(a/count,r/count,g/count,b/count);
+                }
+            }
+        }
+        bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
     }
 
     private void clampPosition(Point displaySize) {
