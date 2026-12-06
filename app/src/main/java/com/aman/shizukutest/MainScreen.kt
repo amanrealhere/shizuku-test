@@ -129,8 +129,7 @@ private fun MainScreen(state: MainScreenState, holder: MainScreenStateHolder, ac
                         actions::onRefreshReports, actions::onExportReports, actions::onExportLogs, actions::onCopyText
                     )
                     "more" -> MoreDestination(
-                        openSystem = { destination = "diagnostics" },
-                        enableOverlayGlass = actions::onEnableOverlayGlass
+                        openSystem = { destination = "diagnostics" }
                     )
                     "categories" -> CategoriesDestination(state, holder, actions)
                     else -> DiagnosticsDestination(state, actions)
@@ -148,7 +147,7 @@ private fun MainTopBar(destination: String) {
 }
 
 @Composable
-private fun MoreDestination(openSystem: () -> Unit, enableOverlayGlass: () -> Unit) {
+private fun MoreDestination(openSystem: () -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -163,12 +162,6 @@ private fun MoreDestination(openSystem: () -> Unit, enableOverlayGlass: () -> Un
             "Shizuku status, permissions and diagnostics.",
             R.drawable.ic_nav_system,
             openSystem
-        )
-        MoreRow(
-            "Floating icon glass",
-            "Enable the accessibility service for a blurred background behind the icon (Android 14+).",
-            R.drawable.ic_nav_system,
-            enableOverlayGlass
         )
     }
 }
