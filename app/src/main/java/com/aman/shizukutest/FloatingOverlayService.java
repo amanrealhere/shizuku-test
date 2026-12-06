@@ -59,7 +59,7 @@ public class FloatingOverlayService extends Service {
             "floating_screenshot_service";
 
     private static final int NOTIFICATION_ID = 4101;
-    private static final int BUTTON_SIZE_DP = 42;
+    private static final int BUTTON_SIZE_DP = 46;
     private static final int SNAP_DURATION_MS = 180;
     private static final long DOUBLE_TAP_WINDOW_MS = 200L;
     private static final String KEY_TIMER_END = "assistant_timer_end_elapsed";
@@ -363,10 +363,13 @@ public class FloatingOverlayService extends Service {
 
     private void createOverlayButton() {
 
+        // Translucent graphite glass keeps the underlying app visible.
+        // Android's public blur-behind API blurs the entire display, not just
+        // this small overlay, so avoid enabling it for a floating camera button.
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.OVAL);
-        background.setColor(Color.rgb(42, 46, 52));
-        background.setStroke(dp(1), 0x665E6874);
+        background.setColor(0xB3262B33);
+        background.setStroke(dp(1), 0x66FFFFFF);
 
         RippleDrawable ripple = new RippleDrawable(
                 ColorStateList.valueOf(0x33FFFFFF),
@@ -380,8 +383,8 @@ public class FloatingOverlayService extends Service {
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         button.setPadding(dp(1), dp(1), dp(1), dp(1));
         button.setBackground(ripple);
-        button.setElevation(dp(6));
-        button.setAlpha(0.97f);
+        button.setElevation(dp(8));
+        button.setAlpha(1f);
         button.setContentDescription("Take screenshot");
 
         floatingButton = button;
