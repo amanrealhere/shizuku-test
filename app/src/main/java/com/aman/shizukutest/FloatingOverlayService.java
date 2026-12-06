@@ -563,14 +563,17 @@ public class FloatingOverlayService extends Service {
 
         Bitmap region = null;
         Bitmap tiny = null;
-        Bitmap softened = null;
+        Bitmap center = null;
         Bitmap output = null;
         try {
             region = Bitmap.createBitmap(windowBitmap, left, top, right - left, bottom - top);
             tiny = Bitmap.createScaledBitmap(region, 28, 28, true);
             blurSmallBitmap(tiny, 3);
+            // The sample includes a margin so blur can draw naturally at the
+            // circular edge; display only the center region matching the icon.
+            center = Bitmap.createBitmap(tiny, 7, 7, 14, 14);
             int target = Math.max(1, overlay.width());
-            output = Bitmap.createScaledBitmap(tiny, target, target, true);
+            output = Bitmap.createScaledBitmap(center, target, target, true);
             service.glassDrawable.setBitmap(output);
             output = null; // Drawable owns the bitmap from this point.
         } catch (RuntimeException error) {
@@ -578,7 +581,7 @@ public class FloatingOverlayService extends Service {
         } finally {
             if (region != null && region != windowBitmap && !region.isRecycled()) region.recycle();
             if (tiny != null && tiny != region && !tiny.isRecycled()) tiny.recycle();
-            if (softened != null && !softened.isRecycled()) softened.recycle();
+            if (center != null && center != tiny && !center.isRecycled()) center.recycle();
             if (output != null && !output.isRecycled()) output.recycle();
         }
     }
