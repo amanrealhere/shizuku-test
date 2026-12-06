@@ -113,7 +113,6 @@ interface MainScreenActions {
     fun onRetryUserServiceConnection()
     fun onRequestShizukuPermission()
     fun onRequestOverlayPermission()
-    fun onEnableOverlayGlass()
     fun onRequestStorageAccess()
     fun onOverlayEnabledChanged(enabled: Boolean)
     fun onCompressionChanged(level: Int)
