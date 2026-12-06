@@ -83,7 +83,10 @@ public class FloatingOverlayService extends Service {
     private Dialog overlayDialog;
     private boolean overlayAdded;
     private final Runnable idleDimRunnable = () -> {
-        if (floatingButton != null && overlayAdded) floatingButton.animate().alpha(0.52f).setDuration(350).start();
+        if (overlayDialog != null && overlayAdded && overlayDialog.getWindow() != null) {
+            overlayDialog.getWindow().getDecorView().animate()
+                    .alpha(0.52f).setDuration(350).start();
+        }
     };
     private WindowManager.LayoutParams buttonParams;
 
@@ -364,6 +367,7 @@ public class FloatingOverlayService extends Service {
             overlayDialog.show();
             Window window = overlayDialog.getWindow();
             if (window != null) {
+                window.getDecorView().setAlpha(0.84f);
                 window.setLayout(buttonSize, buttonSize);
                 WindowManager.LayoutParams attributes = window.getAttributes();
                 attributes.x = buttonParams.x;
@@ -396,7 +400,7 @@ public class FloatingOverlayService extends Service {
         button.setPadding(dp(1), dp(1), dp(1), dp(1));
         button.setBackground(ripple);
         button.setElevation(dp(8));
-        button.setAlpha(0.84f);
+        button.setAlpha(1f);
         button.setContentDescription("Take screenshot");
         floatingButton = button;
 
@@ -449,7 +453,11 @@ public class FloatingOverlayService extends Service {
                         initialTouchY = event.getRawY();
                         moved = false;
                         mainHandler.removeCallbacks(idleDimRunnable);
-                        view.animate().alpha(0.84f).setDuration(120).start();
+                        Window overlayWindow = overlayDialog == null ? null : overlayDialog.getWindow();
+                        if (overlayWindow != null) {
+                            overlayWindow.getDecorView().animate()
+                                    .alpha(0.84f).setDuration(120).start();
+                        }
                         view.setPressed(true);
                         view.animate().scaleX(0.88f).scaleY(0.88f)
                                 .rotation(-5f).setDuration(100).start();
