@@ -103,7 +103,7 @@ public final class ScreenshotUserServiceManager {
             new Shizuku.UserServiceArgs(new ComponentName(
                     "com.aman.shizukutest", ScreenshotUserService.class.getName()))
                     .daemon(false)
-                    .version(2)
+                    .version(3)
                     .processNameSuffix("screenshot")
                     .tag("ScreenshotUserService");
 
