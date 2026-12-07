@@ -31,8 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,7 +98,7 @@ internal fun AssistantMenuContent(
                     remainingSeconds = remainingSeconds,
                     selectedSeconds = selectedSeconds,
                     validSeconds = validSeconds,
-                    onSecondsChanged = { selectedSeconds = it.filter(Char::isDigit).take(3) },
+                    onSecondsChanged = { selectedSeconds = it.filter { character -> character in '0'..'9' }.take(3) },
                     onTimerAction = onTimerAction
                 )
                 AssistantMenuSection.CATEGORIES -> CategoriesSection(
@@ -143,8 +141,7 @@ private fun AssistantMenuSectionPicker(
             val isSelected = selected == section
             Surface(
                 modifier = Modifier.weight(1f).heightIn(min = 44.dp)
-                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelected(section) })
-                    .semantics { this.selected = isSelected },
+                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelected(section) }),
                 shape = RoundedCornerShape(12.dp),
                 color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer
                     else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
