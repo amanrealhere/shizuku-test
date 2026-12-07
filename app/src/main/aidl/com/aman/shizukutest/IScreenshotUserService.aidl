@@ -53,6 +53,10 @@ interface IScreenshotUserService {
             String displayName,
             in byte[] data) = 9;
 
+    String deleteScreenshot(String screenshotPath, String expectedDirectory) = 17;
+
+    byte[] readScreenshotThumbnail(String screenshotPath, String expectedDirectory) = 18;
+
     String recordDiagnosticEvent(
             String captureId,
             String event,
