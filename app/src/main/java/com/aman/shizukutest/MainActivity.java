@@ -526,6 +526,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
         final String captureId = activeCaptureId;
         final long captureCreatedAtMillis = activeCaptureCreatedAtMillis;
+        final String captureDestinationDirectory = activeCaptureCategoryPath;
 
         new Thread(() -> {
 
@@ -537,11 +538,11 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                         SystemClock.elapsedRealtimeNanos();
                 logDiagnosticEvent(captureId, "APP_CAPTURE_IPC_STARTED",
                         "Calling unified captureScreenshot; compressionLevel=" + selectedCompressionLevel
-                                + "; source=Main Activity; destination=" + activeCaptureCategoryPath);
+                                + "; source=Main Activity; destination=" + captureDestinationDirectory);
 
                 result =
                         remote.captureScreenshot(
-                                        activeCaptureCategoryPath,
+                                        captureDestinationDirectory,
                                         selectedCompressionLevel,
                                         captureId,
                                         captureCreatedAtMillis,
@@ -550,7 +551,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                                         0L,
                                         activeCaptureCategoryId,
                                         activeCaptureCategoryName,
-                                        activeCaptureCategoryPath,
+                                        captureDestinationDirectory,
                                         userServiceManager.getAppBridge());
 
                 screenshotReturnNanos =
@@ -695,7 +696,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                         );
                     }
 
-                    startFloatingOverlayService(finalPath, activeCaptureCategoryPath);
+                    startFloatingOverlayService(finalPath, captureDestinationDirectory);
 
                 } else {
 
