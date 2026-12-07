@@ -1,5 +1,7 @@
 package com.aman.shizukutest;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.RemoteException;
 import android.os.SystemClock;
 
@@ -119,6 +121,76 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         return captureEngine;
     }
 
+
+    /** Resolve one capture output without ever accepting a directory as a target. */
+    private File resolveScreenshotFileForAction(
+            String screenshotPath, String expectedDirectory) throws IOException {
+        if (screenshotPath == null || screenshotPath.trim().isEmpty()
+                || expectedDirectory == null || expectedDirectory.trim().isEmpty()) {
+            throw new IOException("Screenshot path or expected directory is missing");
+        }
+        File requested = new File(screenshotPath);
+        if (!requested.isAbsolute()) throw new IOException("Screenshot path must be absolute");
+        File screenshot = requested.getCanonicalFile();
+        File directory = new File(expectedDirectory).getCanonicalFile();
+        File parent = screenshot.getParentFile();
+        if (!screenshot.getAbsolutePath().equals(requested.getAbsolutePath())
+                || parent == null || !parent.equals(directory)) {
+            throw new IOException("Screenshot is outside its expected destination");
+        }
+        if (!directory.isDirectory()) throw new IOException("Screenshot destination is not an existing directory");
+        if (!screenshot.getName().matches("Screenshot_[0-9]{8}_[0-9]{6}_[0-9]{3}_.+\\.png")) {
+            throw new IOException("Target is not a finalized screenshot filename");
+        }
+        return screenshot;
+    }
+
+    @Override
+    public String deleteScreenshot(String screenshotPath, String expectedDirectory)
+            throws RemoteException {
+        try {
+            File screenshot = resolveScreenshotFileForAction(screenshotPath, expectedDirectory);
+            if (!screenshot.exists()) return "SCREENSHOT_DELETE_NOT_FOUND";
+            if (!screenshot.isFile() || screenshot.length() <= 8L) {
+                return "SCREENSHOT_DELETE_REJECTED";
+            }
+            if (!screenshot.delete()) return "SCREENSHOT_DELETE_FAILED";
+            return screenshot.exists() ? "SCREENSHOT_DELETE_FAILED" : "SCREENSHOT_DELETE_SUCCESS";
+        } catch (Exception e) {
+            return "SCREENSHOT_DELETE_REJECTED\n"
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
+        }
+    }
+
+    @Override
+    public byte[] readScreenshotThumbnail(
+            String screenshotPath, String expectedDirectory) throws RemoteException {
+        Bitmap bitmap = null;
+        try {
+            File screenshot = resolveScreenshotFileForAction(screenshotPath, expectedDirectory);
+            if (!screenshot.isFile() || screenshot.length() <= 8L) return null;
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(screenshot.getAbsolutePath(), bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            int sample = 1;
+            while (Math.max(bounds.outWidth / sample, bounds.outHeight / sample) > 512) sample *= 2;
+            BitmapFactory.Options decode = new BitmapFactory.Options();
+            decode.inSampleSize = sample;
+            decode.inPreferredConfig = Bitmap.Config.RGB_565;
+            bitmap = BitmapFactory.decodeFile(screenshot.getAbsolutePath(), decode);
+            if (bitmap == null) return null;
+            ByteArrayOutputStream output = new ByteArrayOutputStream(64 * 1024);
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 82, output)) return null;
+            byte[] thumbnail = output.toByteArray();
+            return thumbnail.length <= 512 * 1024 ? thumbnail : null;
+        } catch (Exception e) {
+            android.util.Log.w("ScreenshotTest", "Could not create notification screenshot preview", e);
+            return null;
+        } finally {
+            if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
+        }
+    }
 
     @Override
     public boolean isDiagnosticLoggingEnabled() throws RemoteException {
