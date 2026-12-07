@@ -139,8 +139,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             throw new IOException("Screenshot is outside its expected destination");
         }
         if (!directory.isDirectory()) throw new IOException("Screenshot destination is not an existing directory");
-        if (!screenshot.getName().matches("Screenshot_[0-9]{8}_[0-9]{6}_[0-9]{3}_.+\\.png")) {
-            throw new IOException("Target is not a finalized screenshot filename");
+        String name = screenshot.getName();
+        boolean finalizedScreenshot = name.matches(
+                "Screenshot_[0-9]{8}_[0-9]{6}_[0-9]{3}_.+\\.png");
+        boolean captureOutputScreenshot = name.matches(
+                "Screenshot_capture_[0-9a-fA-F-]{36}\\.png");
+        if (!finalizedScreenshot && !captureOutputScreenshot) {
+            throw new IOException("Target is not a screenshot output filename");
         }
         return screenshot;
     }
