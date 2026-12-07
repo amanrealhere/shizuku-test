@@ -3,7 +3,6 @@ package com.aman.shizukutest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
-import android.app.Dialog;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -29,8 +28,6 @@ import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.Window;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
@@ -80,13 +77,9 @@ public class FloatingOverlayService extends Service {
 
     private WindowManager windowManager;
     private ImageView floatingButton;
-    private Dialog overlayDialog;
     private boolean overlayAdded;
     private final Runnable idleDimRunnable = () -> {
-        if (overlayDialog != null && overlayAdded && overlayDialog.getWindow() != null) {
-            overlayDialog.getWindow().getDecorView().animate()
-                    .alpha(0.52f).setDuration(350).start();
-        }
+        if (floatingButton != null && overlayAdded) floatingButton.animate().alpha(0.52f).setDuration(350).start();
     };
     private WindowManager.LayoutParams buttonParams;
 
@@ -364,16 +357,7 @@ public class FloatingOverlayService extends Service {
         clampPosition(displaySize);
 
         try {
-            overlayDialog.show();
-            Window window = overlayDialog.getWindow();
-            if (window != null) {
-                window.getDecorView().setAlpha(0.84f);
-                window.setLayout(buttonSize, buttonSize);
-                WindowManager.LayoutParams attributes = window.getAttributes();
-                attributes.x = buttonParams.x;
-                attributes.y = buttonParams.y;
-                window.setAttributes(attributes);
-            }
+            windowManager.addView(floatingButton, buttonParams);
             overlayAdded = true;
             mainHandler.removeCallbacks(idleDimRunnable);
             mainHandler.postDelayed(idleDimRunnable, 2200L);
@@ -383,123 +367,167 @@ public class FloatingOverlayService extends Service {
     }
 
     private void createOverlayButton() {
-        GradientDrawable windowBackground = new GradientDrawable();
-        windowBackground.setShape(GradientDrawable.OVAL);
-        windowBackground.setColor(0xB3262B33);
-        windowBackground.setStroke(dp(1), 0x66FFFFFF);
 
-        GradientDrawable rippleMask = new GradientDrawable();
-        rippleMask.setShape(GradientDrawable.OVAL);
-        rippleMask.setColor(Color.WHITE);
+        // Translucent graphite glass keeps the underlying app visible.
+        // Android's public blur-behind API blurs the entire display, not just
+        // this small overlay, so avoid enabling it for a floating camera button.
+        GradientDrawable background = new GradientDrawable();
+        background.setShape(GradientDrawable.OVAL);
+        background.setColor(0xB3262B33);
+        background.setStroke(dp(1), 0x66FFFFFF);
+
         RippleDrawable ripple = new RippleDrawable(
-                ColorStateList.valueOf(0x33FFFFFF), null, rippleMask);
+                ColorStateList.valueOf(0x33FFFFFF),
+                background,
+                null
+        );
 
         ImageView button = new ImageView(this);
+
         button.setImageResource(R.drawable.ic_screenshot_camera);
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         button.setPadding(dp(1), dp(1), dp(1), dp(1));
         button.setBackground(ripple);
         button.setElevation(dp(8));
-        button.setAlpha(1f);
+        button.setAlpha(0.84f);
         button.setContentDescription("Take screenshot");
+
         floatingButton = button;
 
-        overlayDialog = new Dialog(this, R.style.OverlayWindowTheme);
-        overlayDialog.setContentView(button, new ViewGroup.LayoutParams(
-                dp(BUTTON_SIZE_DP), dp(BUTTON_SIZE_DP)));
-        overlayDialog.setCancelable(false);
-        overlayDialog.setCanceledOnTouchOutside(false);
+        int windowType =
+                Build.VERSION.SDK_INT >= 26
+                        ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                        : WindowManager.LayoutParams.TYPE_PHONE;
 
-        int windowType = Build.VERSION.SDK_INT >= 26
-                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                : WindowManager.LayoutParams.TYPE_PHONE;
+        // Match the original split-touch setup from commit 52496e0.
+        // FLAG_NOT_FOCUSABLE also implies FLAG_NOT_TOUCH_MODAL; SPLIT_TOUCH lets
+        // Android assign a second pointer to this overlay as a separate window.
+        // The app under the first finger must itself support split touch.
         final int overlayWindowFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_SPLIT_TOUCH;
 
         buttonParams = new WindowManager.LayoutParams(
-                dp(BUTTON_SIZE_DP), dp(BUTTON_SIZE_DP), windowType,
-                overlayWindowFlags, PixelFormat.TRANSLUCENT);
+                dp(BUTTON_SIZE_DP),
+                dp(BUTTON_SIZE_DP),
+                windowType,
+                overlayWindowFlags,
+                PixelFormat.TRANSLUCENT
+        );
+
         buttonParams.gravity = Gravity.TOP | Gravity.START;
 
-        Window window = overlayDialog.getWindow();
-        if (window != null) {
-            window.setType(windowType);
-            window.addFlags(overlayWindowFlags);
-            window.setGravity(Gravity.TOP | Gravity.START);
-            window.setBackgroundDrawable(windowBackground);
-            window.setDimAmount(0f);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                // Clip blur to the oval window background; never blur the whole screen.
-                window.setBackgroundBlurRadius(dp(48));
-            }
-        }
-
         button.setOnTouchListener(new View.OnTouchListener() {
+
             private int initialX;
             private int initialY;
             private float initialTouchX;
             private float initialTouchY;
             private boolean moved;
-            private final int touchSlop = ViewConfiguration.get(
-                    FloatingOverlayService.this).getScaledTouchSlop();
+
+            private final int touchSlop =
+                    ViewConfiguration.get(
+                            FloatingOverlayService.this
+                    ).getScaledTouchSlop();
 
             @Override
             public boolean onTouch(View view, MotionEvent event) {
+
                 switch (event.getActionMasked()) {
+
                     case MotionEvent.ACTION_DOWN:
+
                         initialX = buttonParams.x;
                         initialY = buttonParams.y;
+
                         initialTouchX = event.getRawX();
                         initialTouchY = event.getRawY();
+
                         moved = false;
+
                         mainHandler.removeCallbacks(idleDimRunnable);
-                        Window overlayWindow = overlayDialog == null ? null : overlayDialog.getWindow();
-                        if (overlayWindow != null) {
-                            overlayWindow.getDecorView().animate()
-                                    .alpha(0.84f).setDuration(120).start();
-                        }
+                        view.animate().alpha(0.84f).setDuration(120).start();
                         view.setPressed(true);
-                        view.animate().scaleX(0.88f).scaleY(0.88f)
-                                .rotation(-5f).setDuration(100).start();
+
+                        view.animate()
+                                .scaleX(0.88f)
+                                .scaleY(0.88f)
+                                .rotation(-5f)
+                                .setDuration(100)
+                                .start();
+
                         return true;
+
                     case MotionEvent.ACTION_MOVE: {
+
                         float dx = event.getRawX() - initialTouchX;
                         float dy = event.getRawY() - initialTouchY;
-                        if (!moved && (Math.abs(dx) > touchSlop
+
+                        if (!moved
+                                && (Math.abs(dx) > touchSlop
                                 || Math.abs(dy) > touchSlop)) {
                             moved = true;
                             view.setPressed(false);
                         }
+
                         if (moved) {
+
                             buttonParams.x = initialX + Math.round(dx);
                             buttonParams.y = initialY + Math.round(dy);
+
                             Point displaySize = new Point();
                             getDisplaySize(displaySize);
                             clampPosition(displaySize);
+
                             updateOverlayPosition();
                         }
+
                         return true;
                     }
+
                     case MotionEvent.ACTION_UP:
+
                         view.setPressed(false);
-                        view.animate().scaleX(1f).scaleY(1f).rotation(0f)
+
+                        view.animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .rotation(0f)
                                 .setDuration(180)
                                 .setInterpolator(new android.view.animation.OvershootInterpolator(1.15f))
                                 .start();
+
                         mainHandler.removeCallbacks(idleDimRunnable);
                         mainHandler.postDelayed(idleDimRunnable, 2200L);
-                        if (moved) snapToNearestEdge();
-                        else mainHandler.postDelayed(
-                                FloatingOverlayService.this::handleOverlayTap, 45);
+
+                        if (moved) {
+                            snapToNearestEdge();
+                        } else {
+                            mainHandler.postDelayed(
+                                    FloatingOverlayService.this::handleOverlayTap,
+                                    45
+                            );
+                        }
+
                         return true;
+
                     case MotionEvent.ACTION_CANCEL:
+
                         view.setPressed(false);
-                        view.animate().scaleX(1f).scaleY(1f)
-                                .setDuration(100).start();
+
+                        view.animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .setDuration(100)
+                                .start();
+
                         mainHandler.removeCallbacks(idleDimRunnable);
                         mainHandler.postDelayed(idleDimRunnable, 2200L);
-                        if (moved) snapToNearestEdge();
+                        if (moved) {
+                            snapToNearestEdge();
+                        }
+
                         return true;
+
                     default:
                         return true;
                 }
@@ -534,13 +562,10 @@ public class FloatingOverlayService extends Service {
         }
 
         try {
-            Window window = overlayDialog == null ? null : overlayDialog.getWindow();
-            if (window != null) {
-                WindowManager.LayoutParams attributes = window.getAttributes();
-                attributes.x = buttonParams.x;
-                attributes.y = buttonParams.y;
-                window.setAttributes(attributes);
-            }
+            windowManager.updateViewLayout(
+                    floatingButton,
+                    buttonParams
+            );
         } catch (Exception e) {
             Log.w(TAG, "Overlay position update failed", e);
         }
@@ -903,15 +928,12 @@ public class FloatingOverlayService extends Service {
         }
 
         try {
-            if (overlayDialog != null && overlayDialog.isShowing()) {
-                overlayDialog.dismiss();
-            }
+            windowManager.removeView(floatingButton);
         } catch (Exception e) {
             Log.w(TAG, "Could not remove floating button", e);
         }
+
         overlayAdded = false;
-        overlayDialog = null;
-        floatingButton = null;
     }
 
     private void startCaptureFromOverlay(
