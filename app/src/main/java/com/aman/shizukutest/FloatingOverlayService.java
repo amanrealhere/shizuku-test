@@ -139,7 +139,7 @@ public class FloatingOverlayService extends Service {
 
                 @Override
                 public void onConnectionStateChanged(ScreenshotUserServiceManager.ConnectionSnapshot snapshot) {
-                    if (!snapshot.isConnected()) updateNotification(snapshot.getMessage());
+                    if (!snapshot.isConnected()) updateNotification("Screenshot service unavailable. Check Shizuku.");
                 }
             };
 
@@ -1089,7 +1089,7 @@ public class FloatingOverlayService extends Service {
                     "reasonCode=" + reasonCode + "; state=" + snapshot.getState()
                             + "; message=" + detail);
             Toast.makeText(this, "Cannot capture: " + detail, Toast.LENGTH_LONG).show();
-            updateNotification("Screenshot unavailable: " + snapshot.getMessage());
+            updateNotification("Screenshot service unavailable. Check Shizuku.");
             showOverlay();
             // Reconnect in the background, but do not hold this capture request
             // open. The user can try again once the manager reports CONNECTED.
