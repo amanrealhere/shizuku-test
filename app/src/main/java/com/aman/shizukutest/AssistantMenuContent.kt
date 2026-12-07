@@ -127,7 +127,7 @@ private fun AssistantMenuHeader(onDismiss: () -> Unit) {
             Text("Screenshot", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TextButton(onClick = onDismiss) { Text("Close") }
+        TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Close") }
     }
 }
 
@@ -140,7 +140,7 @@ private fun AssistantMenuSectionPicker(
         AssistantMenuSection.values().forEach { section ->
             val isSelected = selected == section
             Surface(
-                modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                     .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelected(section) }),
                 shape = RoundedCornerShape(12.dp),
                 color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer
