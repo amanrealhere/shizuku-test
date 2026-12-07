@@ -7,6 +7,9 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -36,8 +39,8 @@ class FloatingAssistantMenu(
     private val savedStateController = SavedStateRegistryController.create(this)
     private var composeView: ComposeView? = null
     private var activeWindowManager: WindowManager? = null
-    private var timerRunning = false
-    private var remainingSeconds = 0
+    private var timerRunning by mutableStateOf(false)
+    private var remainingSeconds by mutableStateOf(0)
 
     override val lifecycle: Lifecycle
         get() = lifecycleRegistry
@@ -174,8 +177,7 @@ class FloatingAssistantMenu(
     fun updateTimerState(running: Boolean, remaining: Int) {
         timerRunning = running
         remainingSeconds = remaining.coerceAtLeast(0)
-        // Timer state is rendered by Compose. The window's content observes
-        // these values through the state holder used by the menu presentation.
+        // Compose observes these state holders and redraws the visible timer.
     }
 
     fun dismiss() {
