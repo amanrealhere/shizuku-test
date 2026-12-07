@@ -12,6 +12,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
@@ -54,6 +56,10 @@ public class FloatingOverlayService extends Service {
 
     public static final String ACTION_REPORT_UPDATED =
             "com.aman.shizukutest.action.REPORT_UPDATED";
+    public static final String ACTION_DELETE_SCREENSHOT =
+            "com.aman.shizukutest.action.DELETE_SCREENSHOT";
+    private static final String PREF_LATEST_SCREENSHOT_PATH = "latest_notification_screenshot_path";
+    private static final String PREF_LATEST_SCREENSHOT_DIRECTORY = "latest_notification_screenshot_directory";
 
     private static final String CHANNEL_ID =
             "floating_screenshot_service";
@@ -84,6 +90,10 @@ public class FloatingOverlayService extends Service {
     private WindowManager.LayoutParams buttonParams;
 
     private boolean captureInProgress;
+    private boolean screenshotDeleteInProgress;
+    private String latestScreenshotPath;
+    private String latestScreenshotDirectory;
+    private byte[] latestScreenshotPreview;
 
     private FloatingAssistantMenu assistantMenu;
     private Runnable pendingSingleTap;
@@ -118,7 +128,8 @@ public class FloatingOverlayService extends Service {
             new ScreenshotUserServiceManager.Listener() {
                 @Override
                 public void onUserServiceConnected(IScreenshotUserService service) {
-                    updateNotification("Floating screenshot button is active. Screenshot service connected.");
+                    loadLatestScreenshotPreview(service);
+                    updateNotification("Floating screenshot button is active.");
                 }
 
                 @Override
@@ -141,6 +152,9 @@ public class FloatingOverlayService extends Service {
 
         createNotificationChannel();
 
+        android.content.SharedPreferences preferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        latestScreenshotPath = preferences.getString(PREF_LATEST_SCREENSHOT_PATH, null);
+        latestScreenshotDirectory = preferences.getString(PREF_LATEST_SCREENSHOT_DIRECTORY, null);
         userServiceManager = ScreenshotUserServiceManager.get(this);
         userServiceManager.addListener(userServiceListener);
     }
@@ -149,6 +163,11 @@ public class FloatingOverlayService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
 
         String action = intent == null ? null : intent.getAction();
+
+        if (ACTION_DELETE_SCREENSHOT.equals(action)) {
+            handleDeleteScreenshot(intent);
+            return START_STICKY;
+        }
 
         if (ACTION_STOP.equals(action)) {
             cancelAssistantTimer();
@@ -257,47 +276,58 @@ public class FloatingOverlayService extends Service {
                 this, 4102, stopIntent, flags);
     }
 
+    private PendingIntent createDeleteScreenshotPendingIntent() {
+        Intent deleteIntent = new Intent(this, FloatingOverlayService.class)
+                .setAction(ACTION_DELETE_SCREENSHOT)
+                .putExtra("screenshot_path", latestScreenshotPath)
+                .putExtra("screenshot_directory", latestScreenshotDirectory);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        if (Build.VERSION.SDK_INT >= 26) {
+            return PendingIntent.getForegroundService(this, 4103, deleteIntent, flags);
+        }
+        return PendingIntent.getService(this, 4103, deleteIntent, flags);
+    }
+
     private Notification buildNotification(String message) {
-
         Intent openIntent = new Intent(this, MainActivity.class);
-
-        openIntent.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        | Intent.FLAG_ACTIVITY_SINGLE_TOP
-        );
-
-        PendingIntent openPendingIntent =
-                PendingIntent.getActivity(
-                        this,
-                        4101,
-                        openIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT
-                                | PendingIntent.FLAG_IMMUTABLE
-                );
-
+        openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent openPendingIntent = PendingIntent.getActivity(
+                this, 4101, openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder builder;
-
         if (Build.VERSION.SDK_INT >= 26) {
             builder = new Notification.Builder(this, CHANNEL_ID);
         } else {
             builder = new Notification.Builder(this);
             builder.setPriority(Notification.PRIORITY_LOW);
         }
-
-        return builder
-                .setSmallIcon(R.drawable.ic_screenshot_camera)
-                .setContentTitle("Screenshot Test")
+        builder.setSmallIcon(R.drawable.ic_screenshot_camera)
+                .setContentTitle("Screenshot")
                 .setContentText(message)
                 .setContentIntent(openPendingIntent)
                 .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .addAction(
-                        R.drawable.ic_screenshot_camera,
-                        "Stop",
-                        createStopPendingIntent()
-                )
-                .build();
+                .setOnlyAlertOnce(true);
+
+        Bitmap preview = null;
+        if (latestScreenshotPreview != null && latestScreenshotPreview.length > 0) {
+            preview = BitmapFactory.decodeByteArray(
+                    latestScreenshotPreview, 0, latestScreenshotPreview.length);
+        }
+        if (preview != null) {
+            builder.setLargeIcon(preview);
+            builder.setStyle(new Notification.BigPictureStyle()
+                    .bigPicture(preview).bigLargeIcon((Bitmap) null)
+                    .setSummaryText(message));
+        }
+        if (latestScreenshotPath != null && !latestScreenshotPath.isEmpty()
+                && latestScreenshotDirectory != null && !latestScreenshotDirectory.isEmpty()) {
+            builder.addAction(android.R.drawable.ic_menu_delete,
+                    "Delete screenshot", createDeleteScreenshotPendingIntent());
+        }
+        builder.addAction(R.drawable.ic_screenshot_camera,
+                "Stop overlay", createStopPendingIntent());
+        return builder.build();
     }
 
     private void updateNotification(String message) {
@@ -312,6 +342,79 @@ public class FloatingOverlayService extends Service {
                     buildNotification(message)
             );
         }
+    }
+
+    private void loadLatestScreenshotPreview(IScreenshotUserService remote) {
+        final String path = latestScreenshotPath;
+        final String directory = latestScreenshotDirectory;
+        if (remote == null || path == null || directory == null) return;
+        captureExecutor.execute(() -> {
+            byte[] preview = null;
+            try { preview = remote.readScreenshotThumbnail(path, directory); }
+            catch (Exception e) { Log.w(TAG, "Could not reload latest screenshot preview", e); }
+            final byte[] result = preview;
+            mainHandler.post(() -> {
+                if (path.equals(latestScreenshotPath) && directory.equals(latestScreenshotDirectory)) {
+                    latestScreenshotPreview = result;
+                    updateNotification("Latest screenshot: " + new java.io.File(path).getName());
+                }
+            });
+        });
+    }
+
+    private void handleDeleteScreenshot(Intent intent) {
+        final String path = intent == null ? null : intent.getStringExtra("screenshot_path");
+        final String directory = intent == null ? null : intent.getStringExtra("screenshot_directory");
+        if (screenshotDeleteInProgress) return;
+        if (path == null || directory == null || !path.equals(latestScreenshotPath)
+                || !directory.equals(latestScreenshotDirectory)) {
+            Toast.makeText(this, "That screenshot is no longer the latest item.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final IScreenshotUserService remote = userServiceManager.getService();
+        if (remote == null) {
+            userServiceManager.ensureConnected();
+            Toast.makeText(this, "Cannot delete: Shizuku screenshot service is unavailable.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        screenshotDeleteInProgress = true;
+        updateNotification("Deleting screenshot…");
+        captureExecutor.execute(() -> {
+            String result;
+            try { result = remote.deleteScreenshot(path, directory); }
+            catch (Exception e) {
+                result = "SCREENSHOT_DELETE_FAILED\n"
+                        + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
+                Log.e(TAG, "Screenshot deletion failed", e);
+            }
+            final String deleteResult = result;
+            mainHandler.post(() -> {
+                screenshotDeleteInProgress = false;
+                if ("SCREENSHOT_DELETE_SUCCESS".equals(deleteResult)
+                        || "SCREENSHOT_DELETE_NOT_FOUND".equals(deleteResult)) {
+                    boolean deleted = "SCREENSHOT_DELETE_SUCCESS".equals(deleteResult);
+                    if (path.equals(latestScreenshotPath)) {
+                        latestScreenshotPath = null;
+                        latestScreenshotDirectory = null;
+                        latestScreenshotPreview = null;
+                        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                                .remove(PREF_LATEST_SCREENSHOT_PATH)
+                                .remove(PREF_LATEST_SCREENSHOT_DIRECTORY).apply();
+                    }
+                    Toast.makeText(this, deleted ? "Screenshot deleted."
+                            : "Screenshot was already missing.", Toast.LENGTH_SHORT).show();
+                    updateNotification(deleted ? "Screenshot deleted."
+                            : "Screenshot is no longer available.");
+                } else {
+                    Log.w(TAG, "Screenshot deletion was not completed: " + deleteResult);
+                    Toast.makeText(this, "Could not delete screenshot. Nothing else was removed.",
+                            Toast.LENGTH_LONG).show();
+                    updateNotification("Screenshot deletion was not completed.");
+                }
+            });
+        });
     }
 
     private int dp(float value) {
@@ -1318,6 +1421,15 @@ public class FloatingOverlayService extends Service {
         final String finalStatus = status;
         final String finalPath = screenshotPath;
         final String finalSource = source;
+        final String finalDirectory = categoryPath;
+        byte[] finalPreview = null;
+        if ("SUCCESS".equals(finalStatus) && finalPath != null) {
+            try { finalPreview = remote.readScreenshotThumbnail(finalPath, finalDirectory); }
+            catch (Exception previewError) {
+                Log.w(TAG, "Screenshot saved, but notification preview could not be prepared.", previewError);
+            }
+        }
+        final byte[] notificationPreview = finalPreview;
 
         if ("SUCCESS".equals(finalStatus) && finalPath != null) {
 
@@ -1335,6 +1447,14 @@ public class FloatingOverlayService extends Service {
 
             showOverlay();
 
+            if ("SUCCESS".equals(finalStatus) && finalPath != null) {
+                latestScreenshotPath = finalPath;
+                latestScreenshotDirectory = finalDirectory;
+                latestScreenshotPreview = notificationPreview;
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                        .putString(PREF_LATEST_SCREENSHOT_PATH, finalPath)
+                        .putString(PREF_LATEST_SCREENSHOT_DIRECTORY, finalDirectory).apply();
+            }
             updateNotification(
                     "SUCCESS".equals(finalStatus)
                             ? "Screenshot saved."
