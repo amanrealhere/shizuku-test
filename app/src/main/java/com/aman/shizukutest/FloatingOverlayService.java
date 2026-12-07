@@ -58,6 +58,8 @@ public class FloatingOverlayService extends Service {
             "com.aman.shizukutest.action.REPORT_UPDATED";
     public static final String ACTION_DELETE_SCREENSHOT =
             "com.aman.shizukutest.action.DELETE_SCREENSHOT";
+    public static final String EXTRA_LATEST_SCREENSHOT_PATH = "latest_screenshot_path";
+    public static final String EXTRA_LATEST_SCREENSHOT_DIRECTORY = "latest_screenshot_directory";
     private static final String PREF_LATEST_SCREENSHOT_PATH = "latest_notification_screenshot_path";
     private static final String PREF_LATEST_SCREENSHOT_DIRECTORY = "latest_notification_screenshot_directory";
 
@@ -169,6 +171,23 @@ public class FloatingOverlayService extends Service {
             return START_STICKY;
         }
 
+        if (intent != null
+                && intent.hasExtra(EXTRA_LATEST_SCREENSHOT_PATH)
+                && intent.hasExtra(EXTRA_LATEST_SCREENSHOT_DIRECTORY)) {
+            String incomingPath = intent.getStringExtra(EXTRA_LATEST_SCREENSHOT_PATH);
+            String incomingDirectory = intent.getStringExtra(EXTRA_LATEST_SCREENSHOT_DIRECTORY);
+            if (incomingPath != null && !incomingPath.isEmpty()
+                    && incomingDirectory != null && !incomingDirectory.isEmpty()) {
+                latestScreenshotPath = incomingPath;
+                latestScreenshotDirectory = incomingDirectory;
+                latestScreenshotPreview = null;
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                        .putString(PREF_LATEST_SCREENSHOT_PATH, incomingPath)
+                        .putString(PREF_LATEST_SCREENSHOT_DIRECTORY, incomingDirectory)
+                        .apply();
+            }
+        }
+
         if (ACTION_STOP.equals(action)) {
             cancelAssistantTimer();
             dismissAssistantMenu();
@@ -199,6 +218,7 @@ public class FloatingOverlayService extends Service {
         }
 
         userServiceManager.ensureConnected();
+        loadLatestScreenshotPreview(userServiceManager.getService());
 
         if (!Settings.canDrawOverlays(this)) {
             updateNotification("Overlay permission is unavailable.");
