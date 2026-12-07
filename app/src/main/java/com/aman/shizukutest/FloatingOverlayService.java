@@ -502,10 +502,9 @@ public class FloatingOverlayService extends Service {
                         if (moved) {
                             snapToNearestEdge();
                         } else {
-                            mainHandler.postDelayed(
-                                    FloatingOverlayService.this::handleOverlayTap,
-                                    45
-                            );
+                            // The double-tap recognizer owns the only intentional
+                            // tap delay. Do not add another dispatch delay here.
+                            handleOverlayTap();
                         }
 
                         return true;
@@ -907,18 +906,15 @@ public class FloatingOverlayService extends Service {
         final String categoryName = CaptureCategoryStore.getActiveName(this);
         final String categoryPath = CaptureCategoryStore.getActivePath(this);
 
-        floatingButton.animate()
-                .scaleX(0.88f)
-                .scaleY(0.88f)
-                .setDuration(75)
-                .withEndAction(() -> {
-                    hideOverlay();
-                    mainHandler.postDelayed(
-                            () -> startCaptureFromOverlay("Floating Overlay", 0, 0L,
-                                    categoryId, categoryName, categoryPath),
-                            100L);
-                })
-                .start();
+        // Remove the overlay before capture so it cannot appear in the
+        // screenshot. Wait only briefly for WindowManager's removal to reach
+        // the display; the previous shrink animation plus 100 ms pause added
+        // latency without contributing to gesture recognition.
+        hideOverlay();
+        mainHandler.postDelayed(
+                () -> startCaptureFromOverlay("Floating Overlay", 0, 0L,
+                        categoryId, categoryName, categoryPath),
+                32L);
     }
 
     private void hideOverlay() {
