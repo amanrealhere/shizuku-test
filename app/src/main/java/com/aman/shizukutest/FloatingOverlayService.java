@@ -96,6 +96,7 @@ public class FloatingOverlayService extends Service {
     private String latestScreenshotPath;
     private String latestScreenshotDirectory;
     private byte[] latestScreenshotPreview;
+    private Bitmap latestScreenshotPreviewBitmap;
 
     private FloatingAssistantMenu assistantMenu;
     private Runnable pendingSingleTap;
@@ -167,6 +168,15 @@ public class FloatingOverlayService extends Service {
         String action = intent == null ? null : intent.getAction();
 
         if (ACTION_DELETE_SCREENSHOT.equals(action)) {
+            try {
+                // A notification action can recreate the service after process death.
+                // Re-enter foreground state before returning from that start request.
+                startAsForegroundService();
+            } catch (Exception e) {
+                Log.e(TAG, "Could not restore foreground state for screenshot deletion", e);
+                stopSelf();
+                return START_NOT_STICKY;
+            }
             handleDeleteScreenshot(intent);
             return START_STICKY;
         }
@@ -329,11 +339,12 @@ public class FloatingOverlayService extends Service {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true);
 
-        Bitmap preview = null;
-        if (latestScreenshotPreview != null && latestScreenshotPreview.length > 0) {
-            preview = BitmapFactory.decodeByteArray(
+        if (latestScreenshotPreviewBitmap == null
+                && latestScreenshotPreview != null && latestScreenshotPreview.length > 0) {
+            latestScreenshotPreviewBitmap = BitmapFactory.decodeByteArray(
                     latestScreenshotPreview, 0, latestScreenshotPreview.length);
         }
+        Bitmap preview = latestScreenshotPreviewBitmap;
         if (preview != null) {
             builder.setLargeIcon(preview);
             builder.setStyle(new Notification.BigPictureStyle()
