@@ -307,7 +307,7 @@ jobs:
             exit 1
           }
 
-          LOG_FILE="$RUNNER_TEMP/build-logs-run-${GITHUB_RUN_ID}.log"
+          LOG_FILE="$RUNNER_TEMP/run-${GITHUB_RUN_ID}-job-${JOB_ID}-${RELEASE_TAG}.log"
           {
             echo "Workflow run name: $RUN_NAME"
             echo "Workflow: $GITHUB_WORKFLOW"
