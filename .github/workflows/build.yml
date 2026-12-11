@@ -355,12 +355,14 @@ jobs:
             if [[ "$STEP_STATUS" == "completed" ]]; then
               STEP_LOG="$RUNNER_TEMP/step-$STEP_NUMBER.log"
               STEP_ERROR="$RUNNER_TEMP/step-$STEP_NUMBER-error.txt"
-              if gh api --allow-escape-sequences \
+              if gh api --include --allow-escape-sequences \
                 -H "Accept: application/vnd.github+json" \
                 -H "X-GitHub-Api-Version: 2022-11-28" \
                 "repos/$GITHUB_REPOSITORY/actions/jobs/$JOB_ID/steps/$STEP_NUMBER/logs" \
                 > "$STEP_LOG" 2> "$STEP_ERROR" && [[ -s "$STEP_LOG" ]]; then
-                cat "$STEP_LOG" >> "$LOG_FILE"
+                # Keep the verbose response status/headers, but never publish the
+                # temporary signed download URL returned in the redirect Location header.
+                awk 'BEGIN { IGNORECASE = 1 } !/^Location:/' "$STEP_LOG" >> "$LOG_FILE"
                 echo >> "$LOG_FILE"
               else
                 echo "[No downloadable log was returned for this step.]" >> "$LOG_FILE"
