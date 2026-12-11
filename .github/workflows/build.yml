@@ -325,8 +325,14 @@ jobs:
           while IFS= read -r STEP_JSON; do
             STEP_NUMBER="$(jq -r '.number' <<< "$STEP_JSON")"
             STEP_NAME="$(jq -r '.name // "Unnamed step"' <<< "$STEP_JSON")"
-            STEP_STATUS="$(jq -r '.status // "unknown"' <<< "$STEP_JSON")"
+            STEP_API_STATUS="$(jq -r '.status // "unknown"' <<< "$STEP_JSON")"
             STEP_CONCLUSION="$(jq -r '.conclusion // "none"' <<< "$STEP_JSON")"
+            # A populated conclusion is authoritative evidence that the step is terminal.
+            # Prefer it over a stale/inconsistent status value from the jobs response.
+            STEP_STATUS="$STEP_API_STATUS"
+            if [[ "$STEP_CONCLUSION" != "none" && "$STEP_CONCLUSION" != "null" ]]; then
+              STEP_STATUS="completed"
+            fi
             STEP_STARTED="$(jq -r '.started_at // "not recorded"' <<< "$STEP_JSON")"
             STEP_COMPLETED="$(jq -r '.completed_at // "not recorded"' <<< "$STEP_JSON")"
             STEP_STARTED_IST="not recorded"
@@ -342,32 +348,39 @@ jobs:
               echo "================================================================"
               echo "STEP $STEP_NUMBER: $STEP_NAME"
               echo "Status: $STEP_STATUS"
+              echo "API-reported status: $STEP_API_STATUS"
               echo "Conclusion: $STEP_CONCLUSION"
               echo "Started at (IST): $STEP_STARTED_IST"
               echo "Completed at (IST): $STEP_COMPLETED_IST"
               echo "----------------------------------------------------------------"
             } >> "$LOG_FILE"
 
-            if [[ "$STEP_STATUS" == "completed" ]]; then
-              STEP_LOG="$RUNNER_TEMP/step-$STEP_NUMBER.log"
-              STEP_ERROR="$RUNNER_TEMP/step-$STEP_NUMBER-error.txt"
-              if gh api --include --allow-escape-sequences \
-                -H "Accept: application/vnd.github+json" \
-                -H "X-GitHub-Api-Version: 2022-11-28" \
-                "repos/$GITHUB_REPOSITORY/actions/jobs/$JOB_ID/steps/$STEP_NUMBER/logs" \
-                > "$STEP_LOG" 2> "$STEP_ERROR" && [[ -s "$STEP_LOG" ]]; then
+            # Try the step-log endpoint for every preceding step. Do not gate this
+            # on the status field: GitHub can briefly report a stale/non-terminal value
+            # even when the step has already failed and has a terminal conclusion.
+            STEP_LOG="$RUNNER_TEMP/step-$STEP_NUMBER.log"
+            STEP_ERROR="$RUNNER_TEMP/step-$STEP_NUMBER-error.txt"
+            if gh api --include --allow-escape-sequences \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "repos/$GITHUB_REPOSITORY/actions/jobs/$JOB_ID/steps/$STEP_NUMBER/logs" \
+              > "$STEP_LOG" 2> "$STEP_ERROR"; then
+              if [[ -s "$STEP_LOG" ]]; then
                 cat "$STEP_LOG" >> "$LOG_FILE"
-                echo >> "$LOG_FILE"
               else
-                echo "[No downloadable log was returned for this step.]" >> "$LOG_FILE"
-                if [[ -s "$STEP_ERROR" ]]; then
-                  sed 's/^/[GitHub API] /' "$STEP_ERROR" >> "$LOG_FILE"
-                fi
+                echo "[The step-log endpoint returned an empty response.]" >> "$LOG_FILE"
               fi
-              rm -f "$STEP_LOG" "$STEP_ERROR"
             else
-              echo "[No step log requested because this step status is: $STEP_STATUS.]" >> "$LOG_FILE"
+              echo "[The step-log request did not succeed; raw response follows if available.]" >> "$LOG_FILE"
+              if [[ -s "$STEP_LOG" ]]; then
+                cat "$STEP_LOG" >> "$LOG_FILE"
+              fi
+              if [[ -s "$STEP_ERROR" ]]; then
+                cat "$STEP_ERROR" >> "$LOG_FILE"
+              fi
             fi
+            echo >> "$LOG_FILE"
+            rm -f "$STEP_LOG" "$STEP_ERROR"
             echo >> "$LOG_FILE"
           done < <(jq -c --argjson job_id "$JOB_ID" --argjson before "$LOG_STEP_NUMBER" '.jobs[] | select(.id == $job_id) | .steps[] | select(.number < $before)' <<< "$JOBS_JSON")
 
