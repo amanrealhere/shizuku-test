@@ -317,7 +317,7 @@ jobs:
             echo "Job name: Build APK"
             echo "Job ID: $JOB_ID"
             echo "Source release tag: $RELEASE_TAG"
-            echo "Collected at (UTC): $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo "Collected at: $(TZ=Asia/Kolkata date +'%Y-%m-%d %H:%M:%S IST')"
             echo
             echo "This file contains the available logs for every step preceding the log-collection step."
             echo
@@ -330,14 +330,22 @@ jobs:
             STEP_CONCLUSION="$(jq -r '.conclusion // "none"' <<< "$STEP_JSON")"
             STEP_STARTED="$(jq -r '.started_at // "not recorded"' <<< "$STEP_JSON")"
             STEP_COMPLETED="$(jq -r '.completed_at // "not recorded"' <<< "$STEP_JSON")"
+            STEP_STARTED_IST="not recorded"
+            STEP_COMPLETED_IST="not recorded"
+            if [[ "$STEP_STARTED" != "not recorded" ]]; then
+              STEP_STARTED_IST="$(TZ=Asia/Kolkata date -d "$STEP_STARTED" +'%Y-%m-%d %H:%M:%S IST' 2>/dev/null || printf '%s' "$STEP_STARTED")"
+            fi
+            if [[ "$STEP_COMPLETED" != "not recorded" ]]; then
+              STEP_COMPLETED_IST="$(TZ=Asia/Kolkata date -d "$STEP_COMPLETED" +'%Y-%m-%d %H:%M:%S IST' 2>/dev/null || printf '%s' "$STEP_COMPLETED")"
+            fi
 
             {
               echo "================================================================"
               echo "STEP $STEP_NUMBER: $STEP_NAME"
               echo "Status: $STEP_STATUS"
               echo "Conclusion: $STEP_CONCLUSION"
-              echo "Started at (UTC): $STEP_STARTED"
-              echo "Completed at (UTC): $STEP_COMPLETED"
+              echo "Started at (IST): $STEP_STARTED_IST"
+              echo "Completed at (IST): $STEP_COMPLETED_IST"
               echo "----------------------------------------------------------------"
             } >> "$LOG_FILE"
 
