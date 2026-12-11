@@ -30,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
+      actions: read
       contents: write
     outputs:
       build_date: ${{ steps.validate.outputs.build_date }}
@@ -281,21 +282,88 @@ jobs:
             --latest
           echo "Published $RELEASE_TAG as the latest GitHub Release."
 
-  trigger-log-upload:
-    name: Trigger build log upload
-    needs: build
-    if: needs.build.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-      contents: read
-    steps:
-      - name: Dispatch build log upload workflow
+      - name: Collect and upload per-step build logs
+        if: always()
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+          RUN_NAME: ${{ inputs.run_name }}
         run: |
-          set -euo pipefail
-          gh workflow run attach-build-log.yml --repo "$GITHUB_REPOSITORY" --ref main -f run_id="$GITHUB_RUN_ID"
-          echo "Dispatched build log upload for run $GITHUB_RUN_ID."
+          set -uo pipefail
+          RELEASE_TAG="screenshot-${GITHUB_SHA:0:7}"
+          SAFE_RUN_NAME="$(printf '%s' "$RUN_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//' | cut -c1-60)"
+          [[ -n "$SAFE_RUN_NAME" ]] || SAFE_RUN_NAME="workflow-run"
+          JOBS_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs")" || {
+            echo "::error::Unable to retrieve workflow job and step metadata."
+            exit 1
+          }
+          JOB_ID="$(jq -r '.jobs[] | select(.name == "Build APK") | .id' <<< "$JOBS_JSON" | head -n1)"
+          [[ "$JOB_ID" =~ ^[0-9]+$ ]] || {
+            echo "::error::Unable to identify the Build APK job ID."
+            exit 1
+          }
+          LOG_STEP_NUMBER="$(jq -r --argjson job_id "$JOB_ID" '.jobs[] | select(.id == $job_id) | .steps[] | select(.name == "Collect and upload per-step build logs") | .number' <<< "$JOBS_JSON" | head -n1)"
+          [[ "$LOG_STEP_NUMBER" =~ ^[0-9]+$ ]] || {
+            echo "::error::Unable to identify this log-collection step in the job metadata."
+            exit 1
+          }
+
+          LOG_FILE="$RUNNER_TEMP/build-logs-${SAFE_RUN_NAME}-run-${GITHUB_RUN_ID}-job-${JOB_ID}-${RELEASE_TAG}.log"
+          {
+            echo "Workflow run name: $RUN_NAME"
+            echo "Workflow: $GITHUB_WORKFLOW"
+            echo "Run ID: $GITHUB_RUN_ID"
+            echo "Run attempt: $GITHUB_RUN_ATTEMPT"
+            echo "Job name: Build APK"
+            echo "Job ID: $JOB_ID"
+            echo "Source release tag: $RELEASE_TAG"
+            echo "Collected at (UTC): $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo
+            echo "This file contains the available logs for every step preceding the log-collection step."
+            echo
+          } > "$LOG_FILE"
+
+          while IFS= read -r STEP_JSON; do
+            STEP_NUMBER="$(jq -r '.number' <<< "$STEP_JSON")"
+            STEP_NAME="$(jq -r '.name // "Unnamed step"' <<< "$STEP_JSON")"
+            STEP_STATUS="$(jq -r '.status // "unknown"' <<< "$STEP_JSON")"
+            STEP_CONCLUSION="$(jq -r '.conclusion // "none"' <<< "$STEP_JSON")"
+            STEP_STARTED="$(jq -r '.started_at // "not recorded"' <<< "$STEP_JSON")"
+            STEP_COMPLETED="$(jq -r '.completed_at // "not recorded"' <<< "$STEP_JSON")"
+
+            {
+              echo "================================================================"
+              echo "STEP $STEP_NUMBER: $STEP_NAME"
+              echo "Status: $STEP_STATUS"
+              echo "Conclusion: $STEP_CONCLUSION"
+              echo "Started at (UTC): $STEP_STARTED"
+              echo "Completed at (UTC): $STEP_COMPLETED"
+              echo "----------------------------------------------------------------"
+            } >> "$LOG_FILE"
+
+            if [[ "$STEP_STATUS" == "completed" ]]; then
+              STEP_LOG="$RUNNER_TEMP/step-$STEP_NUMBER.log"
+              STEP_ERROR="$RUNNER_TEMP/step-$STEP_NUMBER-error.txt"
+              if gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$JOB_ID/steps/$STEP_NUMBER/logs" > "$STEP_LOG" 2> "$STEP_ERROR" && [[ -s "$STEP_LOG" ]]; then
+                cat "$STEP_LOG" >> "$LOG_FILE"
+                echo >> "$LOG_FILE"
+              else
+                echo "[No downloadable log was returned for this step.]" >> "$LOG_FILE"
+                if [[ -s "$STEP_ERROR" ]]; then
+                  sed 's/^/[GitHub API] /' "$STEP_ERROR" >> "$LOG_FILE"
+                fi
+              fi
+              rm -f "$STEP_LOG" "$STEP_ERROR"
+            else
+              echo "[No step log requested because this step status is: $STEP_STATUS.]" >> "$LOG_FILE"
+            fi
+            echo >> "$LOG_FILE"
+          done < <(jq -c --argjson job_id "$JOB_ID" --argjson before "$LOG_STEP_NUMBER" '.jobs[] | select(.id == $job_id) | .steps[] | select(.number < $before)' <<< "$JOBS_JSON")
+
+          test -s "$LOG_FILE"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null || {
+            echo "::error::Release $RELEASE_TAG is not available; the collected log cannot be attached to it."
+            exit 1
+          }
+          gh release upload "$RELEASE_TAG" "$LOG_FILE" --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Attached per-step build logs to release $RELEASE_TAG as $(basename "$LOG_FILE")."
