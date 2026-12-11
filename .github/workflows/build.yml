@@ -271,8 +271,6 @@ jobs:
           - Commit: $GITHUB_SHA
           - Workflow run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
 
-          ## APK SHA-256
-          `$APK_SHA256`
           EOF
           APK="release/$APK_NAME"
           CHECKSUM="release/$APK_NAME.sha256"
@@ -294,8 +292,6 @@ jobs:
         run: |
           set -uo pipefail
           RELEASE_TAG="screenshot-${GITHUB_SHA:0:7}"
-          SAFE_RUN_NAME="$(printf '%s' "$RUN_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//' | cut -c1-60)"
-          [[ -n "$SAFE_RUN_NAME" ]] || SAFE_RUN_NAME="workflow-run"
           JOBS_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs")" || {
             echo "::error::Unable to retrieve workflow job and step metadata."
             exit 1
@@ -311,7 +307,7 @@ jobs:
             exit 1
           }
 
-          LOG_FILE="$RUNNER_TEMP/build-logs-${SAFE_RUN_NAME}-run-${GITHUB_RUN_ID}-job-${JOB_ID}-${RELEASE_TAG}.log"
+          LOG_FILE="$RUNNER_TEMP/build-logs-run-${GITHUB_RUN_ID}.log"
           {
             echo "Workflow run name: $RUN_NAME"
             echo "Workflow: $GITHUB_WORKFLOW"
@@ -388,11 +384,6 @@ jobs:
 
           - Workflow: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
           - Source commit: $GITHUB_SHA"
-            if [[ -n "${APK_SHA256:-}" ]]; then
-              FALLBACK_NOTES="$FALLBACK_NOTES
-
-          APK SHA-256: $APK_SHA256"
-            fi
             gh release create "$DESTINATION_TAG" \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
