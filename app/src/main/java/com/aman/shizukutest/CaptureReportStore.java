@@ -678,10 +678,10 @@ public final class CaptureReportStore {
             }
             String raw = new String(data, StandardCharsets.UTF_8);
             if (sourceBytes > bytesToRead) {
-                int firstLineBreak = raw.indexOf('\\n');
+                int firstLineBreak = raw.indexOf('\n');
                 raw = firstLineBreak >= 0 ? raw.substring(firstLineBreak + 1) : "";
             }
-            for (String line : raw.split("\\\\n")) {
+            for (String line : raw.split("\\n")) {
                 if (line.isEmpty()) continue;
                 try {
                     JSONObject event = new JSONObject(line);
