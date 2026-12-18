@@ -543,8 +543,6 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Raw report JSON"            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Raw report JSON", style = MaterialTheme.typography.titleMedium)
                 Text(rawJson, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
