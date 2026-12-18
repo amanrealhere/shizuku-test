@@ -70,6 +70,8 @@ public class FloatingOverlayService extends Service {
     public static final String ACTION_CANCEL_DELETE_CONFIRMATION =
             "com.aman.shizukutest.action.CANCEL_DELETE_CONFIRMATION";
     private static final String EXTRA_SCREENSHOT_PATH = "screenshot_path";
+    public static final String EXTRA_SCREENSHOT_ABSOLUTE_PATH =
+            "com.aman.shizukutest.extra.SCREENSHOT_ABSOLUTE_PATH";
     private static final String EXTRA_SCREENSHOT_DIRECTORY = "screenshot_directory";
     public static final String EXTRA_LATEST_SCREENSHOT_PATH = "latest_screenshot_path";
     public static final String EXTRA_LATEST_SCREENSHOT_DIRECTORY = "latest_screenshot_directory";
@@ -405,8 +407,10 @@ public class FloatingOverlayService extends Service {
 
     /**
      * Opens only the current screenshot through Android's standard app chooser.
-     * FileProvider grants temporary read access; no filesystem path is exposed
-     * to receiving apps and no write permission is granted.
+     * FileProvider grants temporary read access to the selected image. The
+     * absolute path is included only as metadata for compatible apps that already
+     * have filesystem access; it does not grant that access. No write permission
+     * is granted.
      */
     private PendingIntent createScreenshotOpenPendingIntent() {
         if (latestScreenshotPath == null || latestScreenshotDirectory == null) return null;
@@ -428,6 +432,7 @@ public class FloatingOverlayService extends Service {
                     this, getPackageName() + ".fileprovider", screenshot);
             Intent viewIntent = new Intent(Intent.ACTION_VIEW)
                     .setDataAndType(uri, "image/png")
+                    .putExtra(EXTRA_SCREENSHOT_ABSOLUTE_PATH, screenshot.getAbsolutePath())
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             viewIntent.setClipData(ClipData.newRawUri("Screenshot", uri));
             Intent chooser = Intent.createChooser(viewIntent, "Open screenshot with");
