@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
@@ -457,6 +458,114 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
                 val metricsForDetails = report.optJSONObject("metrics") ?: JSONObject()
                 DetailLine("Foreground package", jsonText(metricsForDetails, "packageName", "Unavailable"))
                 DetailLine("Foreground activity", jsonText(metricsForDetails, "activityName", "Unavailable"))
+            }
+            val pipeline = report.optJSONObject("capturePipeline")
+            if (pipeline != null) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Capture pipeline", style = MaterialTheme.typography.titleMedium)
+                    DetailLine("Capture engine", jsonText(pipeline, "captureEngine", "Unavailable"))
+                    DetailLine("Execution service", jsonText(pipeline, "executionService", "Unavailable"))
+                    DetailLine("Image format", jsonText(pipeline, "imageFormat", "Unavailable"))
+                    DetailLine("Metadata format", jsonText(pipeline, "metadataFormat", "Unavailable"))
+                    DetailLine("File finalization", jsonText(pipeline, "finalizationStatus", "Unavailable"))
+                    DetailLine("Metadata verification", jsonText(pipeline, "metadataVerificationStatus", "Unavailable"))
+                }
+            }
+            val preview = report.optJSONObject("notificationPreview")
+            if (preview != null) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Notification preview", style = MaterialTheme.typography.titleMedium)
+                    DetailLine("Result", jsonText(preview, "status", "Unknown"))
+                    DetailLine("Preview format", jsonText(preview, "format", "Unavailable"))
+                    DetailLine("Processing", jsonText(preview, "processing", "Unavailable"))
+                    if (preview.has("maximumDimensionPx")) DetailLine("Maximum dimension", preview.optInt("maximumDimensionPx").toString() + " px")
+                    if (preview.has("quality")) DetailLine("JPEG quality", preview.optInt("quality").toString() + "/100")
+                    if (preview.has("maximumBytes")) DetailLine("Maximum size", formatBytes(preview.optLong("maximumBytes")))
+                    if (preview.has("processingDurationMs")) DetailLine("Processing time", preview.optLong("processingDurationMs").toString() + " ms")
+                    if (preview.has("generatedBytes")) DetailLine("Generated preview", formatBytes(preview.optLong("generatedBytes")))
+                    if (preview.has("detail")) DetailLine("Result details", jsonText(preview, "detail", ""))
+                    Text("The preview is generated asynchronously for the latest-screenshot notification. It is not another saved screenshot file.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            val fileAccess = report.optJSONObject("fileAccess")
+            if (fileAccess != null) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Screenshot access and deletion", style = MaterialTheme.typography.titleMedium)
+                    DetailLine("Open With", if (fileAccess.optBoolean("openWithSupported")) "Android chooser available" else "Unavailable")
+                    DetailLine("Open method", jsonText(fileAccess, "openWithMethod", "Unavailable"))
+                    DetailLine("Shared URI", jsonText(fileAccess, "uriType", "Unavailable"))
+                    DetailLine("Image type", jsonText(fileAccess, "mimeType", "Unavailable"))
+                    DetailLine("Permission", jsonText(fileAccess, "readGrant", "Unavailable") + " read-only")
+                    DetailLine("Write permission", if (fileAccess.optBoolean("writeGrant")) "Granted" else "Not granted")
+                    DetailLine("Delete confirmation", if (fileAccess.optBoolean("deleteConfirmationRequired")) "Required" else "Not required")
+                    DetailLine("Deletion scope", jsonText(fileAccess, "deleteScope", "Unavailable"))
+                    DetailLine("Recursive deletion", if (fileAccess.optBoolean("recursiveDeletion")) "Allowed" else "Never")
+                    val checks = fileAccess.optJSONArray("deletionValidation")
+                    if (checks != null) {
+                        val values = (0 until checks.length()).map { checks.optString(it) }
+                        DetailLine("Deletion checks", values.joinToString(" · "))
+                    }
+                }
+            }
+            val environment = report.optJSONObject("environment")
+            if (environment != null) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Device and app", style = MaterialTheme.typography.titleMedium)
+                    DetailLine("App version", jsonText(environment, "appVersionName", "Unavailable") +
+                        " (" + jsonText(environment, "appVersionCode", "—") + ")")
+                    DetailLine("Android API", jsonText(environment, "androidApiLevel", "Unavailable"))
+                    DetailLine("Device", (jsonText(environment, "deviceManufacturer", "") + " " +
+                        jsonText(environment, "deviceModel", "")).trim())
+                }
+            }
+            val captureDiagnostics = report.optJSONObject("captureDiagnostics")
+            if (captureDiagnostics != null) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Capture diagnostic timeline", style = MaterialTheme.typography.titleMedium)
+                    DetailLine("Logging enabled at save", if (captureDiagnostics.optBoolean("loggingEnabledAtSave")) "Yes" else "No")
+                    DetailLine("Related events", captureDiagnostics.optInt("eventCount").toString())
+                    if (captureDiagnostics.optBoolean("eventsTruncated")) {
+                        Text("Showing the latest " + captureDiagnostics.optInt("includedEventCount") +
+                            " related events. The complete history remains in Export logs.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    val events = captureDiagnostics.optJSONArray("events") ?: JSONArray()
+                    if (events.length() == 0) {
+                        Text("No capture-linked diagnostic events were recorded.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        for (index in 0 until events.length()) {
+                            val event = events.optJSONObject(index) ?: continue
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(jsonText(event, "event", "Unknown event"),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium)
+                                val timestamp = event.optLong("timestampMillis", 0L)
+                                if (timestamp > 0L) DetailLine("Time",
+                                    DateFormat.format("yyyy-MM-dd HH:mm:ss.SSS", timestamp).toString())
+                                DetailLine("Severity", jsonText(event, "severity", "INFO"))
+                                DetailLine("Category", jsonText(event, "category", "SYSTEM"))
+                                val details = event.optJSONObject("details")
+                                val detailText = if (details != null) details.toString(2)
+                                    else jsonText(event, "detailsText", "")
+                                if (detailText.isNotBlank()) {
+                                    Text(detailText,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
             }
             val timer = report.optJSONObject("timer")
             if (timer != null) {
