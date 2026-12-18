@@ -8,7 +8,6 @@ import android.os.SystemClock;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -67,7 +66,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
                                 + "; serviceUptimeAtStoreOpenMs="
                                 + ((SystemClock.elapsedRealtimeNanos() - serviceCreatedNanos) / 1_000_000L)
                                 + "; root=" + root.getAbsolutePath()
-                                + "; reportSchema=7; diagnosticSchema=6");
+                                + "; reportSchema=9; diagnosticSchema=6");
             } catch (Exception ignored) {
                 // A diagnostic write must not block report-store initialization.
             }
@@ -219,29 +218,35 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     }
 
     @Override
-    public byte[] readScreenshotThumbnail(
+    public Bitmap readScreenshotThumbnail(
             String screenshotPath, String expectedDirectory) throws RemoteException {
         Bitmap bitmap = null;
         try {
             File screenshot = resolveScreenshotFileForAction(screenshotPath, expectedDirectory);
             if (!screenshot.isFile() || screenshot.length() <= 8L) return null;
+
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(screenshot.getAbsolutePath(), bounds);
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+
             int sample = 1;
-            while (Math.max(bounds.outWidth / sample, bounds.outHeight / sample) > 512) sample *= 2;
+            while (Math.max(bounds.outWidth, bounds.outHeight) / sample > 512) {
+                sample *= 2;
+            }
+
             BitmapFactory.Options decode = new BitmapFactory.Options();
             decode.inSampleSize = sample;
             decode.inPreferredConfig = Bitmap.Config.RGB_565;
+            decode.inDither = false;
             bitmap = BitmapFactory.decodeFile(screenshot.getAbsolutePath(), decode);
             if (bitmap == null) return null;
-            ByteArrayOutputStream output = new ByteArrayOutputStream(64 * 1024);
-            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 82, output)) return null;
-            byte[] thumbnail = output.toByteArray();
-            return thumbnail.length <= 512 * 1024 ? thumbnail : null;
+
+            Bitmap result = bitmap;
+            bitmap = null;
+            return result;
         } catch (Exception e) {
-            android.util.Log.w("ScreenshotTest", "Could not create notification screenshot preview", e);
+            android.util.Log.w("ScreenshotTest", "Could not decode notification screenshot preview", e);
             return null;
         } finally {
             if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
@@ -335,18 +340,17 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     }
 
     @Override
-    public String updateCaptureNotificationPreview(
-            String captureId, String status, long processingDurationMs,
-            long generatedBytes, String detail) throws RemoteException {
+    public String updateCaptureThumbnailDuration(
+            String captureId, double processingDurationMs) throws RemoteException {
         try {
-            getReportStore().updateNotificationPreview(
-                    captureId, status, processingDurationMs, generatedBytes, detail);
-            return "PREVIEW_REPORT_UPDATE_SUCCESS";
+            getReportStore().updateThumbnailGenerationDuration(
+                    captureId, processingDurationMs);
+            return "THUMBNAIL_DURATION_UPDATE_SUCCESS";
         } catch (Exception e) {
             appendDiagnosticEventQuietly(captureId,
-                    "NOTIFICATION_PREVIEW_REPORT_UPDATE_FAILED",
+                    "THUMBNAIL_DURATION_REPORT_UPDATE_FAILED",
                     e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
-            return "PREVIEW_REPORT_UPDATE_FAILED\n"
+            return "THUMBNAIL_DURATION_UPDATE_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
         }
     }
