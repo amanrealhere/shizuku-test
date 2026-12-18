@@ -244,6 +244,7 @@ public class FloatingOverlayService extends Service {
                 latestScreenshotDirectory = incomingDirectory;
                 latestScreenshotCaptureId = incomingCaptureId;
                 if (screenshotChanged) {
+                    latestScreenshotMediaStoreUri = null;
                     latestScreenshotPreviewBitmap = null;
                     pendingDeleteConfirmationPath = null;
                     pendingDeleteConfirmationDirectory = null;
@@ -258,6 +259,7 @@ public class FloatingOverlayService extends Service {
                     latestEditor.putString(PREF_LATEST_SCREENSHOT_CAPTURE_ID, incomingCaptureId);
                 }
                 latestEditor.apply();
+                if (screenshotChanged) scanScreenshotIntoMediaStore(incomingPath);
             }
         }
 
@@ -722,7 +724,8 @@ public class FloatingOverlayService extends Service {
                         latestScreenshotPath = null;
                         latestScreenshotDirectory = null;
                         latestScreenshotCaptureId = null;
-                            latestScreenshotPreviewBitmap = null;
+                        latestScreenshotMediaStoreUri = null;
+                        latestScreenshotPreviewBitmap = null;
                         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                                 .remove(PREF_LATEST_SCREENSHOT_PATH)
                                 .remove(PREF_LATEST_SCREENSHOT_DIRECTORY)
