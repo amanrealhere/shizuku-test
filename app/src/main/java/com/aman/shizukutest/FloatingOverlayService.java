@@ -15,8 +15,11 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.graphics.drawable.GradientDrawable;
@@ -114,7 +117,6 @@ public class FloatingOverlayService extends Service {
     private String latestScreenshotPath;
     private String latestScreenshotDirectory;
     private String latestScreenshotCaptureId;
-    private byte[] latestScreenshotPreview;
     private Bitmap latestScreenshotPreviewBitmap;
 
     private FloatingAssistantMenu assistantMenu;
@@ -238,7 +240,6 @@ public class FloatingOverlayService extends Service {
                 latestScreenshotDirectory = incomingDirectory;
                 latestScreenshotCaptureId = incomingCaptureId;
                 if (screenshotChanged) {
-                    latestScreenshotPreview = null;
                     latestScreenshotPreviewBitmap = null;
                     pendingDeleteConfirmationPath = null;
                     pendingDeleteConfirmationDirectory = null;
@@ -457,30 +458,50 @@ public class FloatingOverlayService extends Service {
             builder = new Notification.Builder(this);
             builder.setPriority(Notification.PRIORITY_LOW);
         }
+        CharSequence styledTitle = title == null || title.isEmpty()
+                ? null : new SpannableString(title);
+        if (styledTitle instanceof SpannableString) {
+            ((SpannableString) styledTitle).setSpan(
+                    new StyleSpan(Typeface.BOLD), 0, styledTitle.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         builder.setSmallIcon(R.drawable.ic_screenshot_camera)
-                .setContentTitle(title)
-                .setContentText(message)
+                .setContentTitle(styledTitle)
+                .setContentText(message == null || message.isEmpty() ? null : message)
                 .setContentIntent(openPendingIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true);
 
-        if (latestScreenshotPreviewBitmap == null
-                && latestScreenshotPreview != null && latestScreenshotPreview.length > 0) {
-            latestScreenshotPreviewBitmap = BitmapFactory.decodeByteArray(
-                    latestScreenshotPreview, 0, latestScreenshotPreview.length);
-        }
         Bitmap preview = latestScreenshotPreviewBitmap;
-        if (preview != null) {
+        if (preview != null && !preview.isRecycled()) {
             builder.setLargeIcon(preview);
-            builder.setStyle(new Notification.BigPictureStyle()
-                    .bigPicture(preview).bigLargeIcon((Bitmap) null)
-                    .setSummaryText(message));
+            Notification.BigPictureStyle style = new Notification.BigPictureStyle()
+                    .bigPicture(preview).bigLargeIcon((Bitmap) null);
+            if (message != null && !message.isEmpty()) style.setSummaryText(message);
+            builder.setStyle(style);
         }
         return builder;
     }
 
+    private String latestScreenshotNotificationTitle() {
+        if (latestScreenshotPath == null || latestScreenshotPath.isEmpty()) return null;
+        String name = new java.io.File(latestScreenshotPath).getName();
+        if (name.toLowerCase(Locale.US).endsWith(".png")) {
+            name = name.substring(0, name.length() - 4);
+        }
+        return name;
+    }
+
     private Notification buildNotification(String message) {
-        Notification.Builder builder = createNotificationBuilder("Screenshot", message);
+        String title = latestScreenshotNotificationTitle();
+        String content = message;
+        if (title != null && (content == null
+                || "Screenshot saved.".equals(content)
+                || "Floating screenshot button is active.".equals(content)
+                || content.startsWith("Latest screenshot:"))) {
+            content = null;
+        }
+        Notification.Builder builder = createNotificationBuilder(title, content);
         if (latestScreenshotPath != null && !latestScreenshotPath.isEmpty()
                 && latestScreenshotDirectory != null && !latestScreenshotDirectory.isEmpty()) {
             builder.addAction(android.R.drawable.ic_menu_delete,
@@ -525,46 +546,41 @@ public class FloatingOverlayService extends Service {
         if (path == null || directory == null) return;
         previewExecutor.execute(() -> {
             long startedNanos = SystemClock.elapsedRealtimeNanos();
-            byte[] preview = null;
-            String failureDetail = "";
+            Bitmap preview = null;
             try {
                 if (remote == null) {
                     throw new IllegalStateException("Shizuku screenshot service is unavailable");
                 }
                 preview = remote.readScreenshotThumbnail(path, directory);
-                if (preview == null) failureDetail = "The thumbnail could not be generated or read.";
             } catch (Exception e) {
-                failureDetail = e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
                 Log.w(TAG, "Could not reload latest screenshot preview", e);
             }
-            final byte[] result = preview;
-            final long processingDurationMs =
-                    (SystemClock.elapsedRealtimeNanos() - startedNanos) / 1_000_000L;
-            final String previewStatus = result == null ? "UNAVAILABLE" : "READY";
-            final String reportDetail = failureDetail;
+            final Bitmap result = preview;
+            final double processingDurationMs =
+                    (SystemClock.elapsedRealtimeNanos() - startedNanos) / 1_000_000.0;
             mainHandler.post(() -> {
                 if (path.equals(latestScreenshotPath)
                         && directory.equals(latestScreenshotDirectory)
                         && (captureId == null || captureId.equals(latestScreenshotCaptureId))) {
-                    latestScreenshotPreview = result;
-                    latestScreenshotPreviewBitmap = null;
-                    updateNotification("Latest screenshot: " + new java.io.File(path).getName());
+                    latestScreenshotPreviewBitmap = result;
+                    updateNotification(null);
+                } else if (result != null && !result.isRecycled()) {
+                    result.recycle();
                 }
             });
             if (captureId != null && !captureId.isEmpty()) {
                 try {
-                    String updateResult = ReportStorage.updateCaptureNotificationPreview(
-                            remote, captureId, previewStatus, processingDurationMs,
-                            result == null ? 0L : result.length, reportDetail);
+                    String updateResult = ReportStorage.updateCaptureThumbnailDuration(
+                            remote, captureId, processingDurationMs);
                     if (updateResult == null
-                            || !updateResult.startsWith("PREVIEW_REPORT_UPDATE_SUCCESS")) {
-                        Log.w(TAG, "Could not record notification preview outcome: " + updateResult);
+                            || !updateResult.startsWith("THUMBNAIL_DURATION_UPDATE_SUCCESS")) {
+                        Log.w(TAG, "Could not record thumbnail generation time: " + updateResult);
                     } else {
                         sendBroadcast(new Intent(ACTION_REPORT_UPDATED)
                                 .setPackage(getPackageName()));
                     }
                 } catch (Exception reportError) {
-                    Log.w(TAG, "Could not update capture report with notification preview outcome",
+                    Log.w(TAG, "Could not update capture report with thumbnail generation time",
                             reportError);
                 }
             }
@@ -610,8 +626,8 @@ public class FloatingOverlayService extends Service {
             updateNotification("Screenshot is no longer available.");
             return;
         }
-        updateNotification("Latest screenshot: " + new java.io.File(path).getName());
-        if (latestScreenshotPreview == null) {
+        updateNotification(null);
+        if (latestScreenshotPreviewBitmap == null) {
             loadLatestScreenshotPreview(userServiceManager.getService());
         }
     }
@@ -665,8 +681,7 @@ public class FloatingOverlayService extends Service {
                         latestScreenshotPath = null;
                         latestScreenshotDirectory = null;
                         latestScreenshotCaptureId = null;
-                        latestScreenshotPreview = null;
-                        latestScreenshotPreviewBitmap = null;
+                            latestScreenshotPreviewBitmap = null;
                         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                                 .remove(PREF_LATEST_SCREENSHOT_PATH)
                                 .remove(PREF_LATEST_SCREENSHOT_DIRECTORY)
@@ -1380,6 +1395,7 @@ public class FloatingOverlayService extends Service {
             return;
         }
 
+        final long captureRequestedNanos = SystemClock.elapsedRealtimeNanos();
         activeCaptureSource = source == null ? "Floating Overlay" : source;
         activeTimerDurationSeconds = timerDurationSeconds;
         activeTimerElapsedMillis = timerElapsedMillis;
@@ -1420,7 +1436,7 @@ public class FloatingOverlayService extends Service {
         final String categoryPathSnapshot = activeCaptureCategoryPath;
         captureExecutor.execute(() -> performCapture(remote, captureSource,
                 timerDuration, timerStartedAt, categoryIdSnapshot,
-                categoryNameSnapshot, categoryPathSnapshot));
+                categoryNameSnapshot, categoryPathSnapshot, captureRequestedNanos));
     }
 
     private void persistPreCaptureFailure(
@@ -1567,7 +1583,8 @@ public class FloatingOverlayService extends Service {
             long timerStartedAtElapsedRealtime,
             String categoryId,
             String categoryName,
-            String categoryPath) {
+            String categoryPath,
+            long captureRequestedNanos) {
 
         final long timerElapsedMillis = "Assistant Timer".equals(source)
                 && timerStartedAtElapsedRealtime > 0
@@ -1577,8 +1594,8 @@ public class FloatingOverlayService extends Service {
         final String captureId = UUID.randomUUID().toString();
         final long createdAtMillis = System.currentTimeMillis();
 
-        final long startedNanos =
-                SystemClock.elapsedRealtimeNanos();
+        final long startedNanos = captureRequestedNanos > 0L
+                ? captureRequestedNanos : SystemClock.elapsedRealtimeNanos();
         recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_STARTED",
                 "source=" + source + "; compressionLevel will be read from preferences"
                         + "; categoryId=" + categoryId + "; categoryName=" + categoryName
@@ -1760,7 +1777,6 @@ public class FloatingOverlayService extends Service {
                 pendingDeleteConfirmationDirectory = null;
                 // Preview data is transient. Load the new thumbnail separately
                 // after restoring the overlay and publishing capture completion.
-                latestScreenshotPreview = null;
                 latestScreenshotPreviewBitmap = null;
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                         .putString(PREF_LATEST_SCREENSHOT_PATH, finalPath)
@@ -1769,7 +1785,7 @@ public class FloatingOverlayService extends Service {
             }
             updateNotification(
                     "SUCCESS".equals(finalStatus)
-                            ? "Screenshot saved."
+                            ? null
                             : "Screenshot failed. Open the app for details."
             );
             if ("SUCCESS".equals(finalStatus) && finalPath != null) {
