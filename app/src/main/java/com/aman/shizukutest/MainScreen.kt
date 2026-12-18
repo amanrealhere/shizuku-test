@@ -530,12 +530,23 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Capture diagnostic timeline", style = MaterialTheme.typography.titleMedium)
                     DetailLine("Logging enabled at save", if (captureDiagnostics.optBoolean("loggingEnabledAtSave")) "Yes" else "No")
-                    DetailLine("Related events", captureDiagnostics.optInt("eventCount").toString())
-                    if (captureDiagnostics.optBoolean("eventsTruncated")) {
-                        Text("Showing the latest " + captureDiagnostics.optInt("includedEventCount") +
-                            " related events. The complete history remains in Export logs.",
+                    if (!captureDiagnostics.optBoolean("available", true)) {
+                        DetailLine("Diagnostic data", "Unavailable")
+                        Text(jsonText(captureDiagnostics, "error", "The event history could not be read."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        DetailLine("Related events", captureDiagnostics.optInt("eventCount").toString())
+                        if (captureDiagnostics.optBoolean("scanWindowLimited")) {
+                            Text("Only the most recent 512 KiB of the diagnostic file was checked for this capture. Export logs contains the full available history.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else if (captureDiagnostics.optBoolean("eventsTruncated")) {
+                            Text("Showing the latest " + captureDiagnostics.optInt("includedEventCount") +
+                                " related events. Export logs contains the full available history.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                     val events = captureDiagnostics.optJSONArray("events") ?: JSONArray()
                     if (events.length() == 0) {
