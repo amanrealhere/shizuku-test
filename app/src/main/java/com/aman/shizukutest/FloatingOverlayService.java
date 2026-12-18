@@ -93,6 +93,10 @@ public class FloatingOverlayService extends Service {
     private final ExecutorService captureExecutor =
             Executors.newSingleThreadExecutor();
 
+    // Thumbnail decoding and compression must never hold up a screenshot capture.
+    private final ExecutorService previewExecutor =
+            Executors.newSingleThreadExecutor();
+
     private WindowManager windowManager;
     private ImageView floatingButton;
     private boolean overlayAdded;
@@ -485,7 +489,7 @@ public class FloatingOverlayService extends Service {
         final String path = latestScreenshotPath;
         final String directory = latestScreenshotDirectory;
         if (remote == null || path == null || directory == null) return;
-        captureExecutor.execute(() -> {
+        previewExecutor.execute(() -> {
             byte[] preview = null;
             try { preview = remote.readScreenshotThumbnail(path, directory); }
             catch (Exception e) { Log.w(TAG, "Could not reload latest screenshot preview", e); }
@@ -1662,14 +1666,6 @@ public class FloatingOverlayService extends Service {
         final String finalPath = screenshotPath;
         final String finalSource = source;
         final String finalDirectory = categoryPath;
-        byte[] finalPreview = null;
-        if ("SUCCESS".equals(finalStatus) && finalPath != null) {
-            try { finalPreview = remote.readScreenshotThumbnail(finalPath, finalDirectory); }
-            catch (Exception previewError) {
-                Log.w(TAG, "Screenshot saved, but notification preview could not be prepared.", previewError);
-            }
-        }
-        final byte[] notificationPreview = finalPreview;
 
         if ("SUCCESS".equals(finalStatus) && finalPath != null) {
 
@@ -1690,9 +1686,11 @@ public class FloatingOverlayService extends Service {
             if ("SUCCESS".equals(finalStatus) && finalPath != null) {
                 latestScreenshotPath = finalPath;
                 latestScreenshotDirectory = finalDirectory;
-                // Preview data is transient. Drop the decoded previous image
-                // whenever the latest screenshot changes.
-                latestScreenshotPreview = notificationPreview;
+                pendingDeleteConfirmationPath = null;
+                pendingDeleteConfirmationDirectory = null;
+                // Preview data is transient. Load the new thumbnail separately
+                // after restoring the overlay and publishing capture completion.
+                latestScreenshotPreview = null;
                 latestScreenshotPreviewBitmap = null;
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                         .putString(PREF_LATEST_SCREENSHOT_PATH, finalPath)
@@ -1703,6 +1701,9 @@ public class FloatingOverlayService extends Service {
                             ? "Screenshot saved."
                             : "Screenshot failed. Open the app for details."
             );
+            if ("SUCCESS".equals(finalStatus) && finalPath != null) {
+                loadLatestScreenshotPreview(remote);
+            }
 
             if ("Assistant Timer".equals(finalSource)
                     && "SUCCESS".equals(finalStatus)
@@ -1766,6 +1767,7 @@ public class FloatingOverlayService extends Service {
         userServiceManager.removeListener(userServiceListener);
 
         captureExecutor.shutdownNow();
+        previewExecutor.shutdownNow();
 
         super.onDestroy();
     }
