@@ -527,6 +527,10 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         final String captureId = activeCaptureId;
         final long captureCreatedAtMillis = activeCaptureCreatedAtMillis;
         final String captureDestinationDirectory = activeCaptureCategoryPath;
+        // Keep the category identity and destination tied to this capture even
+        // if the user changes the active category while the IPC call is running.
+        final String captureCategoryId = activeCaptureCategoryId;
+        final String captureCategoryName = activeCaptureCategoryName;
 
         new Thread(() -> {
 
@@ -549,8 +553,8 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                                         "Main Activity",
                                         0,
                                         0L,
-                                        activeCaptureCategoryId,
-                                        activeCaptureCategoryName,
+                                        captureCategoryId,
+                                        captureCategoryName,
                                         captureDestinationDirectory,
                                         userServiceManager.getAppBridge());
 
