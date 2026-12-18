@@ -186,6 +186,18 @@ public class FloatingOverlayService extends Service {
         if (ACTION_REQUEST_DELETE_CONFIRMATION.equals(action)
                 || ACTION_DELETE_SCREENSHOT.equals(action)
                 || ACTION_CANCEL_DELETE_CONFIRMATION.equals(action)) {
+            String actionPath = intent == null ? null
+                    : intent.getStringExtra(EXTRA_SCREENSHOT_PATH);
+            String actionDirectory = intent == null ? null
+                    : intent.getStringExtra(EXTRA_SCREENSHOT_DIRECTORY);
+            if (actionPath != null && actionDirectory != null
+                    && actionPath.equals(latestScreenshotPath)
+                    && actionDirectory.equals(latestScreenshotDirectory)) {
+                // Preserve the confirmation presentation while Android restores
+                // the foreground service to handle Yes, No, or the initial tap.
+                pendingDeleteConfirmationPath = actionPath;
+                pendingDeleteConfirmationDirectory = actionDirectory;
+            }
             try {
                 // A notification action can recreate the service after process death.
                 // Re-enter foreground state before handling the action.
@@ -277,8 +289,10 @@ public class FloatingOverlayService extends Service {
 
     private void startAsForegroundService() {
 
-        Notification notification =
-                buildNotification("Floating screenshot button is active.");
+        Notification notification = pendingDeleteConfirmationPath != null
+                && pendingDeleteConfirmationDirectory != null
+                ? buildDeleteConfirmationNotification()
+                : buildNotification("Floating screenshot button is active.");
 
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(
@@ -655,9 +669,9 @@ public class FloatingOverlayService extends Service {
                 break;
         }
         StringBuilder message = new StringBuilder(reason)
-                .append("\\nCode: ").append(code.isEmpty() ? "UNKNOWN" : code);
-        if (!detail.isEmpty()) message.append("\\nDetails: ").append(detail);
-        if (path != null && !path.isEmpty()) message.append("\\nPath: ").append(path);
+                .append("\nCode: ").append(code.isEmpty() ? "UNKNOWN" : code);
+        if (!detail.isEmpty()) message.append("\nDetails: ").append(detail);
+        if (path != null && !path.isEmpty()) message.append("\nPath: ").append(path);
         return message.toString();
     }
 
