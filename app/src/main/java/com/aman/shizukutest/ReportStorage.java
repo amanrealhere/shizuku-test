@@ -339,22 +339,17 @@ public final class ReportStorage {
                 + "\nExisting report preserved: " + (existing != null);
     }
 
-    /**
-     * Persist the result of the asynchronous notification thumbnail operation.
-     * The pending capture journal is updated if the final report is still being
-     * written by the app process.
-     */
-    public static synchronized String updateCaptureNotificationPreview(
-            IScreenshotUserService remote, String captureId, String status,
-            long processingDurationMs, long generatedBytes, String detail)
-            throws Exception {
+    /** Persist only the elapsed time for generating the in-memory notification thumbnail. */
+    public static synchronized String updateCaptureThumbnailDuration(
+            IScreenshotUserService remote, String captureId,
+            double processingDurationMs) throws Exception {
         LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
         String shizukuFailure = null;
         if (remote != null) {
             try {
-                String result = remote.updateCaptureNotificationPreview(
-                        captureId, status, processingDurationMs, generatedBytes, detail);
-                if (result != null && result.startsWith("PREVIEW_REPORT_UPDATE_SUCCESS")) {
+                String result = remote.updateCaptureThumbnailDuration(
+                        captureId, processingDurationMs);
+                if (result != null && result.startsWith("THUMBNAIL_DURATION_UPDATE_SUCCESS")) {
                     return result;
                 }
                 shizukuFailure = result == null ? "Shizuku returned null" : result;
@@ -368,16 +363,12 @@ public final class ReportStorage {
         CaptureReportStore store = directStore();
         LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
         try {
-            appendFallbackMarker(store, "updateCaptureNotificationPreview", shizukuFailure);
+            appendFallbackMarker(store, "updateCaptureThumbnailDuration", shizukuFailure);
         } catch (Exception ignored) {
-            // Preview report persistence remains the primary operation.
+            // Report persistence remains the primary operation.
         }
-        store.updateNotificationPreview(
-                captureId, status, processingDurationMs, generatedBytes,
-                (detail == null ? "" : detail)
-                        + (detail == null || detail.isEmpty() ? "" : "; ")
-                        + "Shizuku update fallback: " + shizukuFailure);
-        return "PREVIEW_REPORT_UPDATE_SUCCESS_FALLBACK\n" + shizukuFailure;
+        store.updateThumbnailGenerationDuration(captureId, processingDurationMs);
+        return "THUMBNAIL_DURATION_UPDATE_SUCCESS_FALLBACK\n" + shizukuFailure;
     }
 
     public static synchronized JSONArray listReports(
