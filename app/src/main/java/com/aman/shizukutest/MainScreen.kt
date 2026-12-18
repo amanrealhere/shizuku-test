@@ -484,9 +484,9 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Total time", style = MaterialTheme.typography.titleMedium)
-                        DetailLine("Button to finalized image",
+                        DetailLine("Capture request to finalized image",
                             String.format(Locale.US, "%.3f ms", totalTime))
-                        Text("Measured until screenshot finalization and XMP metadata verification have returned.",
+                        Text("Measured from the capture request until screenshot finalization and XMP metadata verification have returned.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
