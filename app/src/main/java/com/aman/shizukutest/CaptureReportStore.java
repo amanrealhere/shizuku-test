@@ -933,7 +933,8 @@ public final class CaptureReportStore {
         if (captureId == null || !captureId.matches("[a-fA-F0-9-]{36}")) {
             throw new IllegalArgumentException("Invalid capture ID");
         }
-        if (!"READY".equals(status) && !"UNAVAILABLE".equals(status)) {
+        if (!"READY".equals(status) && !"UNAVAILABLE".equals(status)
+                && !"NOT_APPLICABLE".equals(status)) {
             throw new IllegalArgumentException("Invalid notification preview status");
         }
         if (processingDurationMs < 0L || generatedBytes < 0L) {
