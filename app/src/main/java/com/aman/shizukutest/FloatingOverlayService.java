@@ -119,6 +119,7 @@ public class FloatingOverlayService extends Service {
     private String latestScreenshotPath;
     private String latestScreenshotDirectory;
     private String latestScreenshotCaptureId;
+    private Uri latestScreenshotMediaStoreUri;
     private Bitmap latestScreenshotPreviewBitmap;
 
     private FloatingAssistantMenu assistantMenu;
@@ -184,6 +185,7 @@ public class FloatingOverlayService extends Service {
         latestScreenshotCaptureId = preferences.getString(PREF_LATEST_SCREENSHOT_CAPTURE_ID, null);
         userServiceManager = ScreenshotUserServiceManager.get(this);
         userServiceManager.addListener(userServiceListener);
+        scanScreenshotIntoMediaStore(latestScreenshotPath);
     }
 
     @Override
@@ -406,11 +408,41 @@ public class FloatingOverlayService extends Service {
     }
 
     /**
+     * Indexes the current screenshot with Android's media scanner. Its callback
+     * supplies the MediaStore content URI used by other apps to open the image.
+     * This also lets file managers with their own storage access resolve the
+     * image's original filesystem location and browse its containing directory.
+     */
+    private void scanScreenshotIntoMediaStore(String screenshotPath) {
+        if (screenshotPath == null || screenshotPath.isEmpty()) return;
+        java.io.File screenshot = new java.io.File(screenshotPath);
+        if (!screenshot.isFile()) return;
+        MediaScannerConnection.scanFile(
+                this,
+                new String[]{screenshotPath},
+                new String[]{"image/png"},
+                (scannedPath, mediaStoreUri) -> {
+                    if (mediaStoreUri == null) {
+                        Log.w(TAG, "Media scanner did not return a content URI for " + screenshotPath);
+                        return;
+                    }
+                    mainHandler.post(() -> {
+                        if (scannedPath != null && scannedPath.equals(latestScreenshotPath)) {
+                            latestScreenshotMediaStoreUri = mediaStoreUri;
+                            updateNotification(null);
+                        }
+                    });
+                }
+        );
+    }
+
+    /**
      * Opens only the current screenshot through Android's standard app chooser.
-     * FileProvider grants temporary read access to the selected image. The
-     * absolute path is included only as metadata for compatible apps that already
-     * have filesystem access; it does not grant that access. No write permission
-     * is granted.
+     * Prefer the MediaStore content URI returned by Android's media scanner, as
+     * used by common file managers. Keep FileProvider as a fallback until indexing
+     * completes. Grant temporary read access to the selected image, and include
+     * the absolute path as metadata for receiving apps that can use it. No write
+     * permission is granted.
      */
     private PendingIntent createScreenshotOpenPendingIntent() {
         if (latestScreenshotPath == null || latestScreenshotDirectory == null) return null;
@@ -428,10 +460,14 @@ public class FloatingOverlayService extends Service {
                             "Screenshot_[0-9]{8}_[0-9]{6}_[0-9]{3}_.+\\.png|Screenshot_capture_[0-9a-fA-F-]{36}\\.png")) {
                 return null;
             }
-            Uri uri = FileProvider.getUriForFile(
-                    this, getPackageName() + ".fileprovider", screenshot);
+            Uri uri = latestScreenshotMediaStoreUri;
+            if (uri == null) {
+                uri = FileProvider.getUriForFile(
+                        this, getPackageName() + ".fileprovider", screenshot);
+            }
             Intent viewIntent = new Intent(Intent.ACTION_VIEW)
                     .setDataAndType(uri, "image/png")
+                    .putExtra("AbsolutePath", screenshot.getAbsolutePath())
                     .putExtra(EXTRA_SCREENSHOT_ABSOLUTE_PATH, screenshot.getAbsolutePath())
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             viewIntent.setClipData(ClipData.newRawUri("Screenshot", uri));
@@ -1758,16 +1794,6 @@ public class FloatingOverlayService extends Service {
         final String finalSource = source;
         final String finalDirectory = categoryPath;
 
-        if ("SUCCESS".equals(finalStatus) && finalPath != null) {
-
-            MediaScannerConnection.scanFile(
-                    this,
-                    new String[]{finalPath},
-                    new String[]{"image/png"},
-                    null
-            );
-        }
-
         mainHandler.post(() -> {
 
             captureInProgress = false;
@@ -1778,6 +1804,7 @@ public class FloatingOverlayService extends Service {
                 latestScreenshotPath = finalPath;
                 latestScreenshotDirectory = finalDirectory;
                 latestScreenshotCaptureId = captureId;
+                latestScreenshotMediaStoreUri = null;
                 pendingDeleteConfirmationPath = null;
                 pendingDeleteConfirmationDirectory = null;
                 // Preview data is transient. Load the new thumbnail separately
@@ -1787,6 +1814,7 @@ public class FloatingOverlayService extends Service {
                         .putString(PREF_LATEST_SCREENSHOT_PATH, finalPath)
                         .putString(PREF_LATEST_SCREENSHOT_DIRECTORY, finalDirectory)
                         .putString(PREF_LATEST_SCREENSHOT_CAPTURE_ID, captureId).apply();
+                scanScreenshotIntoMediaStore(finalPath);
             }
             updateNotification(
                     "SUCCESS".equals(finalStatus)
