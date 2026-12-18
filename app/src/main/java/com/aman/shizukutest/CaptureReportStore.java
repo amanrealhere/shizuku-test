@@ -140,8 +140,8 @@ public final class CaptureReportStore {
 
     public synchronized int recoverInterruptedCaptures() throws Exception {
         File[] pendingFiles = reportsDirectory.listFiles(
-                (directory, name) ->
-                        name.startsWith("pending_") && name.endsWith(".json"));
+                (directory, name) -> name.startsWith("pending_")
+                        && (name.endsWith(".json") || name.endsWith(".json.bak")));
 
         if (pendingFiles == null) {
             return 0;
@@ -149,8 +149,14 @@ public final class CaptureReportStore {
 
         int recovered = 0;
         int skipped = 0;
+        Set<String> visitedPending = new HashSet<>();
 
-        for (File pending : pendingFiles) {
+        for (File candidate : pendingFiles) {
+            File pending = candidate.getName().endsWith(".json.bak")
+                    ? new File(reportsDirectory,
+                        candidate.getName().substring(0, candidate.getName().length() - 4))
+                    : candidate;
+            if (!visitedPending.add(pending.getName())) continue;
             try {
                 byte[] data;
                 try (FileInputStream input = new AtomicFile(pending).openRead()) {
