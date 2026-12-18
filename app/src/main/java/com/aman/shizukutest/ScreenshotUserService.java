@@ -150,6 +150,22 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         return screenshot;
     }
 
+    /**
+     * A matching filename is not enough to authorize deletion. Confirm that
+     * the target begins with the PNG signature produced by the capture engine.
+     */
+    private static boolean hasPngSignature(File screenshot) throws IOException {
+        final int[] signature = {
+                0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+        };
+        try (FileInputStream input = new FileInputStream(screenshot)) {
+            for (int expected : signature) {
+                if (input.read() != expected) return false;
+            }
+        }
+        return true;
+    }
+
     @Override
     public String deleteScreenshot(String screenshotPath, String expectedDirectory)
             throws RemoteException {
@@ -178,7 +194,13 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         try {
             if (!screenshot.exists()) return "SCREENSHOT_DELETE_NOT_FOUND";
             if (!screenshot.isFile()) return "SCREENSHOT_DELETE_NOT_REGULAR_FILE";
-            if (screenshot.length() <= 8L) return "SCREENSHOT_DELETE_INVALID_FILE";
+            if (screenshot.length() <= 8L || !hasPngSignature(screenshot)) {
+                return "SCREENSHOT_DELETE_INVALID_FILE";
+            }
+            // Recheck immediately before the non-recursive delete. File.delete()
+            // can also remove an empty directory, so never call it unless the
+            // current target is still a regular file.
+            if (!screenshot.isFile()) return "SCREENSHOT_DELETE_NOT_REGULAR_FILE";
             if (!screenshot.delete()) {
                 // File.delete() reports only a boolean, not the underlying errno.
                 // Do not guess: preserve a distinct raw result for the UI.
