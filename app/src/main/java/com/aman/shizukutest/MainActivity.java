@@ -371,6 +371,28 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         }
     }
 
+    private void warmUserService() {
+        if (userServiceManager != null) {
+            userServiceManager.ensureConnected();
+        }
+    }
+
+    private void requestShizukuPermission() {
+        if (!Shizuku.pingBinder()) {
+            uiState.setNotice("Shizuku is not available. Start it and try again.");
+            return;
+        }
+
+        if (Shizuku.checkSelfPermission()
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            updateStatus();
+            userServiceManager.refreshAvailability();
+            return;
+        }
+
+        Shizuku.requestPermission(SHIZUKU_REQUEST_CODE);
+    }
+
     private void beginCaptureTiming() {
         activeCaptureId = UUID.randomUUID().toString();
         activeCaptureCreatedAtMillis = System.currentTimeMillis();
