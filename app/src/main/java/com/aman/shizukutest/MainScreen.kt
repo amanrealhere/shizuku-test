@@ -531,6 +531,16 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Capture diagnostic timeline", style = MaterialTheme.typography.titleMedium)
                     DetailLine("Logging enabled at save", if (captureDiagnostics.optBoolean("loggingEnabledAtSave")) "Yes" else "No")
+                    val diagnosticSnapshotAt = captureDiagnostics.optLong("snapshotAtMillis", 0L)
+                    if (diagnosticSnapshotAt > 0L) {
+                        DetailLine("Snapshot time",
+                            DateFormat.format("yyyy-MM-dd HH:mm:ss.SSS", diagnosticSnapshotAt).toString())
+                    }
+                    if (captureDiagnostics.has("scope")) {
+                        Text(jsonText(captureDiagnostics, "scope", ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     if (!captureDiagnostics.optBoolean("available", true)) {
                         DetailLine("Diagnostic data", "Unavailable")
                         Text(jsonText(captureDiagnostics, "error", "The event history could not be read."),
