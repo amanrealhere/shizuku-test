@@ -348,7 +348,9 @@ public final class CaptureReportStore {
             deletionChecks.put("exact expected parent directory");
             deletionChecks.put("accepted screenshot filename");
             deletionChecks.put("existing regular file");
+            deletionChecks.put("minimum valid PNG file size");
             deletionChecks.put("PNG file signature");
+            deletionChecks.put("regular-file recheck immediately before deletion");
             fileAccess.put("deletionValidation", deletionChecks);
             report.put("fileAccess", fileAccess);
         }
@@ -643,6 +645,7 @@ public final class CaptureReportStore {
         preview.put("format", "JPEG");
         preview.put("processing", "asynchronous");
         preview.put("maximumDimensionPx", 512);
+        preview.put("bitmapConfig", "RGB_565");
         preview.put("quality", 82);
         preview.put("maximumBytes", 512 * 1024);
         preview.put("scope", "latest screenshot notification only");
