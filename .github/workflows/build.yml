@@ -40,9 +40,9 @@ jobs:
       ANDROID_ABI: arm64-v8a
       ANDROID_COMPILE_SDK_VERSION: '37'
       ANDROID_BUILD_TOOLS_VERSION: '37.0.0'
-      AGP_VERSION: '9.6.0'
+      AGP_VERSION: '9.4.1'
       KOTLIN_VERSION: '2.5.0'
-      GRADLE_VERSION: '9.9.4'
+      GRADLE_VERSION: '9.6.0'
 
     steps:
       - name: Check inputs and release tag
@@ -201,7 +201,7 @@ jobs:
       - name: Set up Gradle with enhanced caching
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          gradle-version: '9.9.4'
+          gradle-version: '9.6.0'
           cache-provider: enhanced
           cache-read-only: false
           cache-cleanup: on-success
