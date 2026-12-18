@@ -9,6 +9,8 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.content.ClipData;
+import android.net.Uri;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.content.res.ColorStateList;
@@ -35,6 +37,8 @@ import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.ImageView;
 import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -188,9 +192,14 @@ public class FloatingOverlayService extends Service {
             String incomingDirectory = intent.getStringExtra(EXTRA_LATEST_SCREENSHOT_DIRECTORY);
             if (incomingPath != null && !incomingPath.isEmpty()
                     && incomingDirectory != null && !incomingDirectory.isEmpty()) {
+                boolean screenshotChanged = !incomingPath.equals(latestScreenshotPath)
+                        || !incomingDirectory.equals(latestScreenshotDirectory);
                 latestScreenshotPath = incomingPath;
                 latestScreenshotDirectory = incomingDirectory;
-                latestScreenshotPreview = null;
+                if (screenshotChanged) {
+                    latestScreenshotPreview = null;
+                    latestScreenshotPreviewBitmap = null;
+                }
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                         .putString(PREF_LATEST_SCREENSHOT_PATH, incomingPath)
                         .putString(PREF_LATEST_SCREENSHOT_DIRECTORY, incomingDirectory)
@@ -318,13 +327,53 @@ public class FloatingOverlayService extends Service {
         return PendingIntent.getService(this, 4103, deleteIntent, flags);
     }
 
+    /**
+     * Opens only the current screenshot through Android's standard app chooser.
+     * FileProvider grants temporary read access; no filesystem path is exposed
+     * to receiving apps and no write permission is granted.
+     */
+    private PendingIntent createScreenshotOpenPendingIntent() {
+        if (latestScreenshotPath == null || latestScreenshotDirectory == null) return null;
+        try {
+            java.io.File requested = new java.io.File(latestScreenshotPath);
+            java.io.File screenshot = requested.getCanonicalFile();
+            java.io.File directory = new java.io.File(latestScreenshotDirectory).getCanonicalFile();
+            if (!requested.isAbsolute()
+                    || !screenshot.getAbsolutePath().equals(requested.getAbsolutePath())
+                    || screenshot.getParentFile() == null
+                    || !directory.equals(screenshot.getParentFile())
+                    || !screenshot.isFile()
+                    || screenshot.length() <= 8L
+                    || !screenshot.getName().matches(
+                            "Screenshot_[0-9]{8}_[0-9]{6}_[0-9]{3}_.+\\.png|Screenshot_capture_[0-9a-fA-F-]{36}\\.png")) {
+                return null;
+            }
+            Uri uri = FileProvider.getUriForFile(
+                    this, getPackageName() + ".fileprovider", screenshot);
+            Intent viewIntent = new Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "image/png")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            viewIntent.setClipData(ClipData.newRawUri("Screenshot", uri));
+            Intent chooser = Intent.createChooser(viewIntent, "Open screenshot with");
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            return PendingIntent.getActivity(this, 4104, chooser,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        } catch (Exception e) {
+            Log.w(TAG, "Could not prepare screenshot open chooser", e);
+            return null;
+        }
+    }
+
     private Notification buildNotification(String message) {
-        Intent openIntent = new Intent(this, MainActivity.class);
-        openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent openPendingIntent = PendingIntent.getActivity(
-                this, 4101, openIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent openPendingIntent = createScreenshotOpenPendingIntent();
+        if (openPendingIntent == null) {
+            Intent openIntent = new Intent(this, MainActivity.class);
+            openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            openPendingIntent = PendingIntent.getActivity(
+                    this, 4101, openIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
         Notification.Builder builder;
         if (Build.VERSION.SDK_INT >= 26) {
             builder = new Notification.Builder(this, CHANNEL_ID);
@@ -430,6 +479,7 @@ public class FloatingOverlayService extends Service {
                         latestScreenshotPath = null;
                         latestScreenshotDirectory = null;
                         latestScreenshotPreview = null;
+                        latestScreenshotPreviewBitmap = null;
                         getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                                 .remove(PREF_LATEST_SCREENSHOT_PATH)
                                 .remove(PREF_LATEST_SCREENSHOT_DIRECTORY).apply();
@@ -1481,7 +1531,10 @@ public class FloatingOverlayService extends Service {
             if ("SUCCESS".equals(finalStatus) && finalPath != null) {
                 latestScreenshotPath = finalPath;
                 latestScreenshotDirectory = finalDirectory;
+                // Preview data is transient. Drop the decoded previous image
+                // whenever the latest screenshot changes.
                 latestScreenshotPreview = notificationPreview;
+                latestScreenshotPreviewBitmap = null;
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
                         .putString(PREF_LATEST_SCREENSHOT_PATH, finalPath)
                         .putString(PREF_LATEST_SCREENSHOT_DIRECTORY, finalDirectory).apply();
