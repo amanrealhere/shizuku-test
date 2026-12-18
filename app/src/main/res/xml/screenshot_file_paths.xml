@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Custom screenshot categories may use any directory on shared external storage.
-         The app validates the exact latest file and parent before issuing a URI grant. -->
-    <external-path
-        name="screenshots"
-        path="." />
+    <!-- Shared-storage volumes, including user-selected category directories.
+         The service validates the exact canonical screenshot and parent before
+         issuing a temporary, read-only URI grant. -->
+    <root-path
+        name="shared_storage"
+        path="storage/" />
 </paths>
