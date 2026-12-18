@@ -485,18 +485,62 @@ public class FloatingOverlayService extends Service {
                                 .remove(PREF_LATEST_SCREENSHOT_PATH)
                                 .remove(PREF_LATEST_SCREENSHOT_DIRECTORY).apply();
                     }
-                    Toast.makeText(this, deleted ? "Screenshot deleted."
-                            : "Screenshot was already missing.", Toast.LENGTH_SHORT).show();
+                    String toastMessage = deleted
+                            ? "Screenshot deleted:\n" + path
+                            : "Screenshot was already missing:\n" + path;
+                    Toast.makeText(this, toastMessage, Toast.LENGTH_LONG).show();
                     updateNotification(deleted ? "Screenshot deleted."
                             : "Screenshot is no longer available.");
                 } else {
                     Log.w(TAG, "Screenshot deletion was not completed: " + deleteResult);
-                    Toast.makeText(this, "Could not delete screenshot. Nothing else was removed.",
+                    Toast.makeText(this, buildScreenshotDeleteFailureMessage(deleteResult, path),
                             Toast.LENGTH_LONG).show();
                     updateNotification("Screenshot deletion was not completed.");
                 }
             });
         });
+    }
+
+    private String buildScreenshotDeleteFailureMessage(String result, String path) {
+        String raw = result == null ? "null" : result;
+        int newline = raw.indexOf('\\n');
+        String code = (newline >= 0 ? raw.substring(0, newline) : raw).trim();
+        String detail = newline >= 0 ? raw.substring(newline + 1).trim() : "";
+        String reason;
+        switch (code) {
+            case "SCREENSHOT_DELETE_PERMISSION_DENIED":
+                reason = "Deletion was denied by filesystem permissions or access controls.";
+                break;
+            case "SCREENSHOT_DELETE_DIRECTORY_MISSING":
+                reason = "The screenshot's category folder no longer exists.";
+                break;
+            case "SCREENSHOT_DELETE_NOT_REGULAR_FILE":
+            case "SCREENSHOT_DELETE_INVALID_TARGET":
+            case "SCREENSHOT_DELETE_INVALID_REQUEST":
+                reason = "The target failed safety validation. Nothing was deleted.";
+                break;
+            case "SCREENSHOT_DELETE_INVALID_FILE":
+                reason = "The target is not a valid screenshot file. Nothing was deleted.";
+                break;
+            case "SCREENSHOT_DELETE_BLOCKED":
+            case "SCREENSHOT_DELETE_FAILED":
+                reason = "Android could not remove the file. Check storage access, whether the folder or filesystem is read-only, and whether another app is using the file.";
+                break;
+            case "SCREENSHOT_DELETE_VERIFY_FAILED":
+                reason = "The delete operation returned success, but the file is still present.";
+                break;
+            case "SCREENSHOT_DELETE_REJECTED":
+                reason = "The screenshot target was rejected by the safety checks.";
+                break;
+            default:
+                reason = "Screenshot deletion could not be completed.";
+                break;
+        }
+        StringBuilder message = new StringBuilder(reason)
+                .append("\\nCode: ").append(code.isEmpty() ? "UNKNOWN" : code);
+        if (!detail.isEmpty()) message.append("\\nDetails: ").append(detail);
+        if (path != null && !path.isEmpty()) message.append("\\nPath: ").append(path);
+        return message.toString();
     }
 
     private int dp(float value) {
