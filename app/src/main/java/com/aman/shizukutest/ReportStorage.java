@@ -367,7 +367,11 @@ public final class ReportStorage {
 
         CaptureReportStore store = directStore();
         LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
-        appendFallbackMarker(store, "updateCaptureNotificationPreview", shizukuFailure);
+        try {
+            appendFallbackMarker(store, "updateCaptureNotificationPreview", shizukuFailure);
+        } catch (Exception ignored) {
+            // Preview report persistence remains the primary operation.
+        }
         store.updateNotificationPreview(
                 captureId, status, processingDurationMs, generatedBytes,
                 (detail == null ? "" : detail)
