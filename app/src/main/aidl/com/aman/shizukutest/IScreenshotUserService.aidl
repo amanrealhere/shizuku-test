@@ -1,5 +1,7 @@
 package com.aman.shizukutest;
 
+import android.graphics.Bitmap;
+
 import com.aman.shizukutest.IScreenshotAppBridge;
 
 interface IScreenshotUserService {
@@ -55,14 +57,11 @@ interface IScreenshotUserService {
 
     String deleteScreenshot(String screenshotPath, String expectedDirectory) = 17;
 
-    byte[] readScreenshotThumbnail(String screenshotPath, String expectedDirectory) = 18;
+    Bitmap readScreenshotThumbnail(String screenshotPath, String expectedDirectory) = 18;
 
-    String updateCaptureNotificationPreview(
+    String updateCaptureThumbnailDuration(
             String captureId,
-            String status,
-            long processingDurationMs,
-            long generatedBytes,
-            String detail) = 19;
+            double processingDurationMs) = 19;
 
     String recordDiagnosticEvent(
             String captureId,
