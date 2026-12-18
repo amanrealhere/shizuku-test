@@ -373,7 +373,7 @@ public final class ReportStorage {
                 (detail == null ? "" : detail)
                         + (detail == null || detail.isEmpty() ? "" : "; ")
                         + "Shizuku update fallback: " + shizukuFailure);
-        return "PREVIEW_REPORT_UPDATE_SUCCESS_FALLBACK\\n" + shizukuFailure;
+        return "PREVIEW_REPORT_UPDATE_SUCCESS_FALLBACK\n" + shizukuFailure;
     }
 
     public static synchronized JSONArray listReports(
