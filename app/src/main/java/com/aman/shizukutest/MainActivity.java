@@ -288,11 +288,17 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
     }
 
     private void startFloatingOverlayService() {
-        startFloatingOverlayService(null, null);
+        startFloatingOverlayService(null, null, null);
     }
 
     private void startFloatingOverlayService(
             String latestScreenshotPath, String latestScreenshotDirectory) {
+        startFloatingOverlayService(latestScreenshotPath, latestScreenshotDirectory, null);
+    }
+
+    private void startFloatingOverlayService(
+            String latestScreenshotPath, String latestScreenshotDirectory,
+            String latestScreenshotCaptureId) {
 
         if (!getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
                 .getBoolean(FloatingOverlayService.KEY_OVERLAY_ENABLED, true)) {
@@ -343,6 +349,11 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                     latestScreenshotPath);
             serviceIntent.putExtra(FloatingOverlayService.EXTRA_LATEST_SCREENSHOT_DIRECTORY,
                     latestScreenshotDirectory);
+            if (latestScreenshotCaptureId != null && !latestScreenshotCaptureId.isEmpty()) {
+                serviceIntent.putExtra(
+                        FloatingOverlayService.EXTRA_LATEST_SCREENSHOT_CAPTURE_ID,
+                        latestScreenshotCaptureId);
+            }
         }
 
         try {
@@ -700,7 +711,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                         );
                     }
 
-                    startFloatingOverlayService(finalPath, captureDestinationDirectory);
+                    startFloatingOverlayService(finalPath, captureDestinationDirectory, captureId);
 
                 } else {
 
