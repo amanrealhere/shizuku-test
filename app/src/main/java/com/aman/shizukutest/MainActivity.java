@@ -302,11 +302,15 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
         if (!getSharedPreferences(FloatingOverlayService.PREFS_NAME, MODE_PRIVATE)
                 .getBoolean(FloatingOverlayService.KEY_OVERLAY_ENABLED, true)) {
+            markNotificationPreviewNotApplicable(latestScreenshotCaptureId,
+                    "The floating overlay is disabled.");
             return;
         }
 
         if (!Settings.canDrawOverlays(this)) {
             requestOverlayPermission();
+            markNotificationPreviewNotApplicable(latestScreenshotCaptureId,
+                    "Overlay permission is unavailable.");
             return;
         }
 
@@ -368,7 +372,25 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
             uiState.setNotice("Floating service failed: "
                     + e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
+            markNotificationPreviewNotApplicable(latestScreenshotCaptureId,
+                    "The floating notification service could not be started: "
+                            + safeErrorMessage(e));
         }
+    }
+
+    private void markNotificationPreviewNotApplicable(String captureId, String reason) {
+        if (captureId == null || captureId.isEmpty()) return;
+        new Thread(() -> {
+            try {
+                ReportStorage.updateCaptureNotificationPreview(
+                        userServiceManager == null ? null : userServiceManager.getService(),
+                        captureId, "NOT_APPLICABLE", 0L, 0L, reason);
+                mainHandler.post(this::onRefreshReports);
+            } catch (Exception e) {
+                android.util.Log.w("ScreenshotTest",
+                        "Could not record that notification preview was not applicable", e);
+            }
+        }, "ScreenshotPreviewReport").start();
     }
 
     private void warmUserService() {
