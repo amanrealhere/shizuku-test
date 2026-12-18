@@ -190,7 +190,8 @@ public class FloatingOverlayService extends Service {
                     : intent.getStringExtra(EXTRA_SCREENSHOT_PATH);
             String actionDirectory = intent == null ? null
                     : intent.getStringExtra(EXTRA_SCREENSHOT_DIRECTORY);
-            if (actionPath != null && actionDirectory != null
+            if (!screenshotDeleteInProgress
+                    && actionPath != null && actionDirectory != null
                     && actionPath.equals(latestScreenshotPath)
                     && actionDirectory.equals(latestScreenshotDirectory)) {
                 // Preserve the confirmation presentation while Android restores
