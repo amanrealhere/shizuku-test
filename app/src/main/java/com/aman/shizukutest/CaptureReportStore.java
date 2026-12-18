@@ -357,7 +357,7 @@ public final class CaptureReportStore {
         environment.put("deviceModel", android.os.Build.MODEL);
         report.put("environment", environment);
 
-        report.put("captureDiagnostics", buildCaptureDiagnostics(captureId));
+        report.put("captureDiagnostics", buildCaptureDiagnosticsSafely(captureId));
 
         JSONObject image = new JSONObject();
         image.put("format", "PNG");
@@ -644,58 +644,89 @@ public final class CaptureReportStore {
         return preview;
     }
 
+    private JSONObject buildCaptureDiagnosticsSafely(String captureId) {
+        try {
+            return buildCaptureDiagnostics(captureId);
+        } catch (Exception e) {
+            JSONObject unavailable = new JSONObject();
+            try {
+                unavailable.put("available", false);
+                unavailable.put("loggingEnabledAtSave", isDiagnosticLoggingEnabled());
+                unavailable.put("eventCount", 0);
+                unavailable.put("includedEventCount", 0);
+                unavailable.put("eventsTruncated", false);
+                unavailable.put("error", e.getClass().getSimpleName() + ": "
+                        + (e.getMessage() == null ? "Diagnostic history could not be read" : e.getMessage()));
+            } catch (Exception ignored) { }
+            return unavailable;
+        }
+    }
+
     private JSONObject buildCaptureDiagnostics(String captureId) throws Exception {
         JSONArray included = new JSONArray();
         int total = 0;
         final int maximumIncludedEvents = 80;
         final int maximumDetailCharacters = 4096;
-        for (File source : getDiagnosticEventFiles()) {
-            if (!source.isFile()) continue;
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                    new FileInputStream(source), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    try {
-                        JSONObject event = new JSONObject(line);
-                        if (!captureId.equals(event.optString("captureId", ""))
-                                || !isCurrentDiagnosticEvent(event)) continue;
-                        total++;
-                        JSONObject compact = new JSONObject();
-                        copyIfPresent(event, compact, "eventId", "eventId");
-                        copyIfPresent(event, compact, "timestampMillis", "timestampMillis");
-                        copyIfPresent(event, compact, "severity", "severity");
-                        copyIfPresent(event, compact, "category", "category");
-                        copyIfPresent(event, compact, "event", "event");
-                        JSONObject details = event.optJSONObject("details");
-                        if (details != null) {
-                            String encoded = details.toString();
-                            if (encoded.length() <= maximumDetailCharacters) {
-                                compact.put("details", details);
-                            } else {
-                                compact.put("detailsText",
-                                        encoded.substring(0, maximumDetailCharacters));
-                                compact.put("detailsTruncated", true);
-                            }
+        final int maximumScanBytes = 512 * 1024;
+        long sourceBytes = diagnosticEventsFile.isFile() ? diagnosticEventsFile.length() : 0L;
+        int bytesToRead = (int) Math.min(sourceBytes, (long) maximumScanBytes);
+        if (bytesToRead > 0) {
+            byte[] data = new byte[bytesToRead];
+            try (RandomAccessFile input = new RandomAccessFile(diagnosticEventsFile, "r")) {
+                input.seek(sourceBytes - bytesToRead);
+                input.readFully(data);
+            }
+            String raw = new String(data, StandardCharsets.UTF_8);
+            if (sourceBytes > bytesToRead) {
+                int firstLineBreak = raw.indexOf('\\n');
+                raw = firstLineBreak >= 0 ? raw.substring(firstLineBreak + 1) : "";
+            }
+            for (String line : raw.split("\\\\n")) {
+                if (line.isEmpty()) continue;
+                try {
+                    JSONObject event = new JSONObject(line);
+                    if (!captureId.equals(event.optString("captureId", ""))
+                            || !isCurrentDiagnosticEvent(event)) continue;
+                    total++;
+                    JSONObject compact = new JSONObject();
+                    copyIfPresent(event, compact, "eventId", "eventId");
+                    copyIfPresent(event, compact, "timestampMillis", "timestampMillis");
+                    copyIfPresent(event, compact, "severity", "severity");
+                    copyIfPresent(event, compact, "category", "category");
+                    copyIfPresent(event, compact, "event", "event");
+                    JSONObject details = event.optJSONObject("details");
+                    if (details != null) {
+                        String encoded = details.toString();
+                        if (encoded.length() <= maximumDetailCharacters) {
+                            compact.put("details", details);
+                        } else {
+                            compact.put("detailsText",
+                                    encoded.substring(0, maximumDetailCharacters));
+                            compact.put("detailsTruncated", true);
                         }
-                        if (included.length() == maximumIncludedEvents) {
-                            JSONArray trimmed = new JSONArray();
-                            for (int i = 1; i < included.length(); i++) {
-                                trimmed.put(included.get(i));
-                            }
-                            included = trimmed;
-                        }
-                        included.put(compact);
-                    } catch (Exception malformed) {
-                        // A malformed diagnostic line must not prevent a report from being saved.
                     }
+                    if (included.length() == maximumIncludedEvents) {
+                        JSONArray trimmed = new JSONArray();
+                        for (int i = 1; i < included.length(); i++) {
+                            trimmed.put(included.get(i));
+                        }
+                        included = trimmed;
+                    }
+                    included.put(compact);
+                } catch (Exception malformed) {
+                    // A malformed diagnostic line must not prevent a report from being saved.
                 }
             }
         }
+        boolean scanWindowLimited = sourceBytes > maximumScanBytes;
         JSONObject diagnostics = new JSONObject();
+        diagnostics.put("available", true);
         diagnostics.put("loggingEnabledAtSave", isDiagnosticLoggingEnabled());
         diagnostics.put("eventCount", total);
         diagnostics.put("includedEventCount", included.length());
-        diagnostics.put("eventsTruncated", total > included.length());
+        diagnostics.put("eventsTruncated", total > included.length() || scanWindowLimited);
+        diagnostics.put("scanWindowBytes", bytesToRead);
+        diagnostics.put("scanWindowLimited", scanWindowLimited);
         diagnostics.put("events", included);
         return diagnostics;
     }
