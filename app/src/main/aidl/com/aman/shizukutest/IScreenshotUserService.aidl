@@ -57,7 +57,7 @@ interface IScreenshotUserService {
 
     String deleteScreenshot(String screenshotPath, String expectedDirectory) = 17;
 
-    Bitmap readScreenshotThumbnail(String screenshotPath, String expectedDirectory) = 18;
+    @nullable Bitmap readScreenshotThumbnail(String screenshotPath, String expectedDirectory) = 18;
 
     String updateCaptureThumbnailDuration(
             String captureId,
