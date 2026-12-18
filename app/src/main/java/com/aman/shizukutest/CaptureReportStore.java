@@ -729,6 +729,8 @@ public final class CaptureReportStore {
         boolean scanWindowLimited = sourceBytes > maximumScanBytes;
         JSONObject diagnostics = new JSONObject();
         diagnostics.put("available", true);
+        diagnostics.put("scope", "matching events already persisted when the capture report was saved");
+        diagnostics.put("snapshotAtMillis", System.currentTimeMillis());
         diagnostics.put("loggingEnabledAtSave", isDiagnosticLoggingEnabled());
         diagnostics.put("eventCount", total);
         diagnostics.put("includedEventCount", included.length());
