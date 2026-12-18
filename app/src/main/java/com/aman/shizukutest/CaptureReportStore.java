@@ -152,17 +152,15 @@ public final class CaptureReportStore {
 
         for (File pending : pendingFiles) {
             try {
-                long pendingLength = pending.length();
-                if (pendingLength <= 0L || pendingLength > MAX_REPORT_FILE_BYTES) {
-                    skipped++;
-                    continue;
-                }
-
                 byte[] data;
-                try (FileInputStream input = new FileInputStream(pending)) {
+                try (FileInputStream input = new AtomicFile(pending).openRead()) {
+                    long pendingLength = input.getChannel().size();
+                    if (pendingLength <= 0L || pendingLength > MAX_REPORT_FILE_BYTES) {
+                        skipped++;
+                        continue;
+                    }
                     data = new byte[(int) pendingLength];
                     int offset = 0;
-
                     while (offset < data.length) {
                         int count = input.read(data, offset, data.length - offset);
                         if (count < 0) {
@@ -504,11 +502,11 @@ public final class CaptureReportStore {
 
 
     private static JSONObject readOptionalJson(File file) {
-        if (file == null || !file.isFile() || file.length() > MAX_REPORT_FILE_BYTES) {
-            return null;
-        }
-        try (FileInputStream input = new FileInputStream(file)) {
-            byte[] data = new byte[(int) file.length()];
+        if (file == null) return null;
+        try (FileInputStream input = new AtomicFile(file).openRead()) {
+            long length = input.getChannel().size();
+            if (length <= 0L || length > MAX_REPORT_FILE_BYTES) return null;
+            byte[] data = new byte[(int) length];
             int offset = 0;
             while (offset < data.length) {
                 int count = input.read(data, offset, data.length - offset);
@@ -516,8 +514,9 @@ public final class CaptureReportStore {
                 offset += count;
             }
             JSONObject object = new JSONObject(new String(data, StandardCharsets.UTF_8));
-            return object.optInt("schemaVersion", -1) == REPORT_SCHEMA_VERSION
-                    ? object : null;
+            int schema = object.optInt("schemaVersion", -1);
+            return schema == REPORT_SCHEMA_VERSION
+                    || schema == LEGACY_REPORT_SCHEMA_VERSION ? object : null;
         } catch (Exception ignored) {
             return null;
         }
