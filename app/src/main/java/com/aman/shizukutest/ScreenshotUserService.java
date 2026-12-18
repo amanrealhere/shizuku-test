@@ -335,6 +335,23 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     }
 
     @Override
+    public String updateCaptureNotificationPreview(
+            String captureId, String status, long processingDurationMs,
+            long generatedBytes, String detail) throws RemoteException {
+        try {
+            getReportStore().updateNotificationPreview(
+                    captureId, status, processingDurationMs, generatedBytes, detail);
+            return "PREVIEW_REPORT_UPDATE_SUCCESS";
+        } catch (Exception e) {
+            appendDiagnosticEventQuietly(captureId,
+                    "NOTIFICATION_PREVIEW_REPORT_UPDATE_FAILED",
+                    e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
+            return "PREVIEW_REPORT_UPDATE_FAILED\\n"
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
+        }
+    }
+
+    @Override
     public String listCaptureReports() throws RemoteException {
         try {
             CaptureReportStore store =
