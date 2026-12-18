@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Custom screenshot categories may use any directory on shared external storage.
+         The app validates the exact latest file and parent before issuing a URI grant. -->
+    <external-path
+        name="screenshots"
+        path="." />
+</paths>
