@@ -481,6 +481,7 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
                     DetailLine("Preview format", jsonText(preview, "format", "Unavailable"))
                     DetailLine("Processing", jsonText(preview, "processing", "Unavailable"))
                     if (preview.has("maximumDimensionPx")) DetailLine("Maximum dimension", preview.optInt("maximumDimensionPx").toString() + " px")
+                    if (preview.has("bitmapConfig")) DetailLine("Decode configuration", jsonText(preview, "bitmapConfig", "Unavailable"))
                     if (preview.has("quality")) DetailLine("JPEG quality", preview.optInt("quality").toString() + "/100")
                     if (preview.has("maximumBytes")) DetailLine("Maximum size", formatBytes(preview.optLong("maximumBytes")))
                     if (preview.has("processingDurationMs")) DetailLine("Processing time", preview.optLong("processingDurationMs").toString() + " ms")
