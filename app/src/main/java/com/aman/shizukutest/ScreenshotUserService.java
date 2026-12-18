@@ -346,7 +346,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             appendDiagnosticEventQuietly(captureId,
                     "NOTIFICATION_PREVIEW_REPORT_UPDATE_FAILED",
                     e.getClass().getSimpleName() + ": " + safeErrorMessage(e));
-            return "PREVIEW_REPORT_UPDATE_FAILED\\n"
+            return "PREVIEW_REPORT_UPDATE_FAILED\n"
                     + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
         }
     }
