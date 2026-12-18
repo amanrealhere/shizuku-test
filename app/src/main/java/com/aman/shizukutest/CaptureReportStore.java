@@ -828,8 +828,12 @@ public final class CaptureReportStore {
         }
         if (report.optInt("schemaVersion", -1) != REPORT_SCHEMA_VERSION) {
             compactLegacyReport(report);
-            writeAtomically(file,
-                    report.toString(2).getBytes(StandardCharsets.UTF_8));
+            try {
+                writeAtomically(file,
+                        report.toString(2).getBytes(StandardCharsets.UTF_8));
+            } catch (Exception migrationError) {
+                // Preserve read access even if a legacy report cannot be rewritten.
+            }
         }
         return report;
     }
