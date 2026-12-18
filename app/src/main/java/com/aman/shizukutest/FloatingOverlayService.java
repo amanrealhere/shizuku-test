@@ -559,6 +559,9 @@ public class FloatingOverlayService extends Service {
                     if (updateResult == null
                             || !updateResult.startsWith("PREVIEW_REPORT_UPDATE_SUCCESS")) {
                         Log.w(TAG, "Could not record notification preview outcome: " + updateResult);
+                    } else {
+                        sendBroadcast(new Intent(ACTION_REPORT_UPDATED)
+                                .setPackage(getPackageName()));
                     }
                 } catch (Exception reportError) {
                     Log.w(TAG, "Could not update capture report with notification preview outcome",
