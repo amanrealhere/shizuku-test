@@ -31,7 +31,8 @@ import java.util.regex.Pattern;
 
 public final class CaptureReportStore {
 
-    private static final int REPORT_SCHEMA_VERSION = 8;
+    private static final int REPORT_SCHEMA_VERSION = 9;
+    private static final int PREVIOUS_REPORT_SCHEMA_VERSION = 8;
     private static final int LEGACY_REPORT_SCHEMA_VERSION = 7;
     private static final int DIAGNOSTIC_EVENT_SCHEMA_VERSION = 6;
     private static final int MAX_REPORT_FILE_BYTES = 2 * 1024 * 1024;
@@ -116,7 +117,6 @@ public final class CaptureReportStore {
         object.put("timerTriggered", timerTriggered);
         object.put("timerDurationSeconds", timerTriggered ? timerDurationSeconds : 0);
         object.put("timerElapsedMillis", timerTriggered ? timerElapsedMillis : 0L);
-        object.put("notificationPreview", createNotificationPreviewRecord("PENDING"));
 
         File temporary = new File(
                 reportsDirectory, ".pending-" + UUID.randomUUID() + ".tmp");
@@ -179,6 +179,7 @@ public final class CaptureReportStore {
                 JSONObject object = new JSONObject(new String(data, StandardCharsets.UTF_8));
                 int pendingSchema = object.optInt("schemaVersion", -1);
                 if (pendingSchema != REPORT_SCHEMA_VERSION
+                        && pendingSchema != PREVIOUS_REPORT_SCHEMA_VERSION
                         && pendingSchema != LEGACY_REPORT_SCHEMA_VERSION) {
                     skipped++;
                     continue;
@@ -284,7 +285,6 @@ public final class CaptureReportStore {
         report.put("schemaVersion", REPORT_SCHEMA_VERSION);
         report.put("captureId", captureId);
         report.put("createdAtMillis", createdAtMillis);
-        report.put("savedAtMillis", System.currentTimeMillis());
         report.put("status", normalizedStatus);
         report.put("source", sourceValue);
 
@@ -310,63 +310,7 @@ public final class CaptureReportStore {
             report.put("screenshot", screenshot);
         }
 
-        JSONObject pipeline = new JSONObject();
-        pipeline.put("captureEngine", "Android screencap");
-        pipeline.put("executionService", "Shizuku UserService");
-        pipeline.put("imageFormat", "PNG");
-        pipeline.put("metadataFormat", "XMP");
-        String finalizationStatus = extractReportValue(text, "CAPTURE_FINALIZATION_STATUS=");
-        if (finalizationStatus != null) pipeline.put("finalizationStatus", finalizationStatus);
-        String metadataVerification = extractReportValue(text, "XMP_VERIFICATION_STATUS=");
-        if (metadataVerification != null) pipeline.put("metadataVerificationStatus", metadataVerification);
-        report.put("capturePipeline", pipeline);
-
-        JSONObject preview = pendingRecord == null
-                ? createNotificationPreviewRecord(resolvedPath == null ? "NOT_APPLICABLE" : "PENDING")
-                : pendingRecord.optJSONObject("notificationPreview");
-        if (preview == null) {
-            preview = createNotificationPreviewRecord(resolvedPath == null ? "NOT_APPLICABLE" : "PENDING");
-        } else {
-            preview = new JSONObject(preview.toString());
-        }
-        if (resolvedPath == null) preview.put("status", "NOT_APPLICABLE");
-        report.put("notificationPreview", preview);
-
-        if (resolvedPath != null) {
-            JSONObject fileAccess = new JSONObject();
-            fileAccess.put("openWithSupported", true);
-            fileAccess.put("openWithMethod", "Android ACTION_VIEW chooser through AndroidX FileProvider");
-            fileAccess.put("uriType", "content");
-            fileAccess.put("mimeType", "image/png");
-            fileAccess.put("readGrant", "temporary");
-            fileAccess.put("writeGrant", false);
-            fileAccess.put("deleteConfirmationRequired", true);
-            fileAccess.put("deleteScope", "single screenshot file");
-            fileAccess.put("recursiveDeletion", false);
-            JSONArray deletionChecks = new JSONArray();
-            deletionChecks.put("canonical absolute path");
-            deletionChecks.put("exact expected parent directory");
-            deletionChecks.put("accepted screenshot filename");
-            deletionChecks.put("existing regular file");
-            deletionChecks.put("minimum valid PNG file size");
-            deletionChecks.put("PNG file signature");
-            deletionChecks.put("regular-file recheck immediately before deletion");
-            fileAccess.put("deletionValidation", deletionChecks);
-            report.put("fileAccess", fileAccess);
-        }
-
-        JSONObject environment = new JSONObject();
-        environment.put("appVersionName", BuildConfig.VERSION_NAME);
-        environment.put("appVersionCode", BuildConfig.VERSION_CODE);
-        environment.put("androidApiLevel", android.os.Build.VERSION.SDK_INT);
-        environment.put("deviceManufacturer", android.os.Build.MANUFACTURER);
-        environment.put("deviceModel", android.os.Build.MODEL);
-        report.put("environment", environment);
-
-        report.put("captureDiagnostics", buildCaptureDiagnosticsSafely(captureId));
-
         JSONObject image = new JSONObject();
-        image.put("format", "PNG");
         image.put("compressionLevel", compressionLevel);
         copyIfPresent(parsed, image, "screenWidth", "width");
         copyIfPresent(parsed, image, "screenHeight", "height");
@@ -378,13 +322,18 @@ public final class CaptureReportStore {
         JSONObject timings = new JSONObject();
         String[] timingKeys = new String[] {
                 "capturePreparationDurationMs", "rawCaptureDurationMs",
-                "pngEncodingDurationMs", "userServiceCallTotalMs",
-                "floatingCaptureDurationMs", "buttonToScheduleMs",
-                "buttonToBindMs", "buttonToUserServiceConnectedMs",
-                "userServiceConnectedToIpcCallMs", "ipcCallToUserServiceReturnMs",
-                "buttonToCaptureReturnMs", "returnToUiUpdateMs", "buttonToUiResultMs"
+                "pngEncodingDurationMs", "userServiceCallTotalMs"
         };
         for (String key : timingKeys) copyIfPresent(parsed, timings, key, key);
+        if ("SUCCESS".equals(normalizedStatus) && resolvedPath != null) {
+            copyIfPresent(parsed, timings, "totalCaptureDurationMs", "totalCaptureDurationMs");
+        }
+        JSONObject pendingTimings = pendingRecord == null
+                ? null : pendingRecord.optJSONObject("timingsMs");
+        if (pendingTimings != null) {
+            copyIfPresent(pendingTimings, timings,
+                    "thumbnailGenerationDurationMs", "thumbnailGenerationDurationMs");
+        }
         if (timings.length() > 0) report.put("timingsMs", timings);
 
         JSONObject foreground = new JSONObject();
@@ -401,7 +350,6 @@ public final class CaptureReportStore {
         String verification = extractReportValue(text, "XMP_VERIFICATION_STATUS=");
         if (verification != null) metadata.put("verificationStatus", verification);
         if (metadata.length() > 0) {
-            metadata.put("format", "XMP");
             report.put("metadata", metadata);
         }
 
@@ -524,6 +472,7 @@ public final class CaptureReportStore {
             JSONObject object = new JSONObject(new String(data, StandardCharsets.UTF_8));
             int schema = object.optInt("schemaVersion", -1);
             return schema == REPORT_SCHEMA_VERSION
+                    || schema == PREVIOUS_REPORT_SCHEMA_VERSION
                     || schema == LEGACY_REPORT_SCHEMA_VERSION ? object : null;
         } catch (Exception ignored) {
             return null;
@@ -582,33 +531,14 @@ public final class CaptureReportStore {
                 extractReportDouble(reportText, "PNG encoding duration: "));
         putMetric(metrics, "userServiceCallTotalMs",
                 extractReportDouble(reportText, "UserService call total: "));
-        putMetric(metrics, "floatingCaptureDurationMs",
-                extractReportDouble(reportText, "Floating capture duration: "));
-        putMetric(metrics, "buttonToScheduleMs",
-                extractReportDouble(reportText, "Button → scheduleScreenshot(): "));
-        double bindDuration = extractReportDouble(reportText, "Button → bindUserService(): ");
-        if (bindDuration < 0.0) {
-            bindDuration = extractReportDouble(reportText, "Button → UserService bind attempt: ");
+        double totalCaptureDuration = extractReportDouble(reportText, "Button → return: ");
+        if (totalCaptureDuration < 0.0) {
+            totalCaptureDuration = extractReportDouble(reportText, "Button → SUCCESS returned: ");
         }
-        putMetric(metrics, "buttonToBindMs", bindDuration);
-        putMetric(metrics, "buttonToUserServiceConnectedMs",
-                extractReportDouble(reportText, "Button → UserService connected: "));
-        putMetric(metrics, "userServiceConnectedToIpcCallMs",
-                extractReportDouble(reportText, "UserService connected → IPC call: "));
-        putMetric(metrics, "ipcCallToUserServiceReturnMs",
-                extractReportDouble(reportText, "IPC call → UserService return: "));
-        double captureReturn = extractReportDouble(reportText, "Button → return: ");
-        if (captureReturn < 0.0) {
-            captureReturn = extractReportDouble(reportText, "Button → SUCCESS returned: ");
+        if (totalCaptureDuration < 0.0) {
+            totalCaptureDuration = extractReportDouble(reportText, "Floating capture duration: ");
         }
-        putMetric(metrics, "buttonToCaptureReturnMs", captureReturn);
-        double returnToUi = extractReportDouble(reportText, "Return → UI update: ");
-        if (returnToUi < 0.0) {
-            returnToUi = extractReportDouble(reportText, "SUCCESS → UI update: ");
-        }
-        putMetric(metrics, "returnToUiUpdateMs", returnToUi);
-        putMetric(metrics, "buttonToUiResultMs",
-                extractReportDouble(reportText, "Button → UI result: "));
+        putMetric(metrics, "totalCaptureDurationMs", totalCaptureDuration);
         putMetric(metrics, "rawRgbaBytes",
                 extractReportLong(reportText, "Raw RGBA bytes: "));
         putMetric(metrics, "pngBytes",
@@ -636,109 +566,6 @@ public final class CaptureReportStore {
             catch (NumberFormatException ignored) { }
         }
         return metrics;
-    }
-
-    private static JSONObject createNotificationPreviewRecord(String status)
-            throws Exception {
-        JSONObject preview = new JSONObject();
-        preview.put("status", status);
-        preview.put("format", "JPEG");
-        preview.put("processing", "asynchronous");
-        preview.put("maximumDimensionPx", 512);
-        preview.put("bitmapConfig", "RGB_565");
-        preview.put("quality", 82);
-        preview.put("maximumBytes", 512 * 1024);
-        preview.put("scope", "latest screenshot notification only");
-        return preview;
-    }
-
-    private JSONObject buildCaptureDiagnosticsSafely(String captureId) {
-        try {
-            return buildCaptureDiagnostics(captureId);
-        } catch (Exception e) {
-            JSONObject unavailable = new JSONObject();
-            try {
-                unavailable.put("available", false);
-                unavailable.put("loggingEnabledAtSave", isDiagnosticLoggingEnabled());
-                unavailable.put("eventCount", 0);
-                unavailable.put("includedEventCount", 0);
-                unavailable.put("eventsTruncated", false);
-                unavailable.put("error", e.getClass().getSimpleName() + ": "
-                        + (e.getMessage() == null ? "Diagnostic history could not be read" : e.getMessage()));
-            } catch (Exception ignored) { }
-            return unavailable;
-        }
-    }
-
-    private JSONObject buildCaptureDiagnostics(String captureId) throws Exception {
-        JSONArray included = new JSONArray();
-        int total = 0;
-        final int maximumIncludedEvents = 80;
-        final int maximumDetailCharacters = 4096;
-        final int maximumScanBytes = 512 * 1024;
-        long sourceBytes = diagnosticEventsFile.isFile() ? diagnosticEventsFile.length() : 0L;
-        int bytesToRead = (int) Math.min(sourceBytes, (long) maximumScanBytes);
-        if (bytesToRead > 0) {
-            byte[] data = new byte[bytesToRead];
-            try (RandomAccessFile input = new RandomAccessFile(diagnosticEventsFile, "r")) {
-                input.seek(sourceBytes - bytesToRead);
-                input.readFully(data);
-            }
-            String raw = new String(data, StandardCharsets.UTF_8);
-            if (sourceBytes > bytesToRead) {
-                int firstLineBreak = raw.indexOf('\n');
-                raw = firstLineBreak >= 0 ? raw.substring(firstLineBreak + 1) : "";
-            }
-            for (String line : raw.split("\\n")) {
-                if (line.isEmpty()) continue;
-                try {
-                    JSONObject event = new JSONObject(line);
-                    if (!captureId.equals(event.optString("captureId", ""))
-                            || !isCurrentDiagnosticEvent(event)) continue;
-                    total++;
-                    JSONObject compact = new JSONObject();
-                    copyIfPresent(event, compact, "eventId", "eventId");
-                    copyIfPresent(event, compact, "timestampMillis", "timestampMillis");
-                    copyIfPresent(event, compact, "severity", "severity");
-                    copyIfPresent(event, compact, "category", "category");
-                    copyIfPresent(event, compact, "event", "event");
-                    JSONObject details = event.optJSONObject("details");
-                    if (details != null) {
-                        String encoded = details.toString();
-                        if (encoded.length() <= maximumDetailCharacters) {
-                            compact.put("details", details);
-                        } else {
-                            compact.put("detailsText",
-                                    encoded.substring(0, maximumDetailCharacters));
-                            compact.put("detailsTruncated", true);
-                        }
-                    }
-                    if (included.length() == maximumIncludedEvents) {
-                        JSONArray trimmed = new JSONArray();
-                        for (int i = 1; i < included.length(); i++) {
-                            trimmed.put(included.get(i));
-                        }
-                        included = trimmed;
-                    }
-                    included.put(compact);
-                } catch (Exception malformed) {
-                    // A malformed diagnostic line must not prevent a report from being saved.
-                }
-            }
-        }
-        boolean scanWindowLimited = sourceBytes > maximumScanBytes;
-        JSONObject diagnostics = new JSONObject();
-        diagnostics.put("available", true);
-        diagnostics.put("scope", "matching events already persisted when the capture report was saved");
-        diagnostics.put("snapshotAtMillis", System.currentTimeMillis());
-        diagnostics.put("loggingEnabledAtSave", isDiagnosticLoggingEnabled());
-        diagnostics.put("eventCount", total);
-        diagnostics.put("includedEventCount", included.length());
-        diagnostics.put("eventsTruncated", total > included.length() || scanWindowLimited);
-        diagnostics.put("scanWindowBytes", bytesToRead);
-        diagnostics.put("scanWindowLimited", scanWindowLimited);
-        diagnostics.put("events", included);
-        return diagnostics;
     }
 
     private static void putMetric(JSONObject object, String key, double value)
@@ -795,7 +622,16 @@ public final class CaptureReportStore {
                             .append(report.optInt("schemaVersion", -1)).append(';');
                     continue;
                 }
-                report.put("__rawJson", rawJson);
+                if (report.optInt("schemaVersion", -1) != REPORT_SCHEMA_VERSION) {
+                    compactLegacyReport(report);
+                    try {
+                        writeAtomically(file,
+                                report.toString(2).getBytes(StandardCharsets.UTF_8));
+                    } catch (Exception migrationError) {
+                        // Keep the compact in-memory view even if storage is temporarily read-only.
+                    }
+                }
+                report.put("__rawJson", report.toString(2));
                 addCurrentReportDisplayFields(report);
                 reports.add(report);
             } catch (Exception ignored) {
@@ -831,8 +667,69 @@ public final class CaptureReportStore {
     private static boolean isCurrentReport(JSONObject report) {
         int schema = report == null ? -1 : report.optInt("schemaVersion", -1);
         return report != null
-                && (schema == REPORT_SCHEMA_VERSION || schema == LEGACY_REPORT_SCHEMA_VERSION)
+                && (schema == REPORT_SCHEMA_VERSION
+                    || schema == PREVIOUS_REPORT_SCHEMA_VERSION
+                    || schema == LEGACY_REPORT_SCHEMA_VERSION)
                 && "screenshot-capture-report".equals(report.optString("format"));
+    }
+
+    /**
+     * Strip implementation details and fields that History can derive. Older
+     * reports are upgraded in place the first time they are read.
+     */
+    private static void compactLegacyReport(JSONObject report) throws Exception {
+        JSONObject pipeline = report.optJSONObject("capturePipeline");
+        JSONObject metadata = report.optJSONObject("metadata");
+        if (metadata == null) metadata = new JSONObject();
+        if (pipeline != null && !metadata.has("verificationStatus")) {
+            copyIfPresent(pipeline, metadata,
+                    "metadataVerificationStatus", "verificationStatus");
+        }
+        metadata.remove("format");
+        if (metadata.length() > 0) report.put("metadata", metadata);
+        else report.remove("metadata");
+
+        JSONObject image = report.optJSONObject("imageEncoding");
+        if (image != null) image.remove("format");
+
+        JSONObject timings = report.optJSONObject("timingsMs");
+        if (timings == null) timings = new JSONObject();
+        JSONObject preview = report.optJSONObject("notificationPreview");
+        if (preview != null && !timings.has("thumbnailGenerationDurationMs")
+                && preview.has("processingDurationMs")) {
+            timings.put("thumbnailGenerationDurationMs",
+                    preview.optLong("processingDurationMs"));
+        }
+        if (!timings.has("totalCaptureDurationMs")
+                && "SUCCESS".equalsIgnoreCase(report.optString("status"))
+                && report.optJSONObject("screenshot") != null) {
+            if (timings.has("buttonToCaptureReturnMs")) {
+                copyIfPresent(timings, timings,
+                        "buttonToCaptureReturnMs", "totalCaptureDurationMs");
+            } else if (timings.has("floatingCaptureDurationMs")) {
+                copyIfPresent(timings, timings,
+                        "floatingCaptureDurationMs", "totalCaptureDurationMs");
+            }
+        }
+
+        JSONObject compactTimings = new JSONObject();
+        String[] usefulTimings = new String[] {
+                "capturePreparationDurationMs", "rawCaptureDurationMs",
+                "pngEncodingDurationMs", "userServiceCallTotalMs",
+                "totalCaptureDurationMs", "thumbnailGenerationDurationMs"
+        };
+        for (String key : usefulTimings) copyIfPresent(timings, compactTimings, key, key);
+        if (compactTimings.length() > 0) report.put("timingsMs", compactTimings);
+        else report.remove("timingsMs");
+
+        report.remove("savedAtMillis");
+        report.remove("capturePipeline");
+        report.remove("notificationPreview");
+        report.remove("fileAccess");
+        report.remove("environment");
+        report.remove("captureDiagnostics");
+        report.remove("metrics");
+        report.put("schemaVersion", REPORT_SCHEMA_VERSION);
     }
 
     private static void addCurrentReportDisplayFields(JSONObject report) throws Exception {
@@ -929,26 +826,23 @@ public final class CaptureReportStore {
         if (!isCurrentReport(report)) {
             throw new IOException("Unsupported capture report format");
         }
+        if (report.optInt("schemaVersion", -1) != REPORT_SCHEMA_VERSION) {
+            compactLegacyReport(report);
+            writeAtomically(file,
+                    report.toString(2).getBytes(StandardCharsets.UTF_8));
+        }
         return report;
     }
 
-    /**
-     * Update the notification preview outcome after thumbnail work completes.
-     * The update is written to the pending journal if the final report has not
-     * yet been committed, avoiding a race with the app-process capture report.
-     */
-    public synchronized void updateNotificationPreview(
-            String captureId, String status, long processingDurationMs,
-            long generatedBytes, String detail) throws Exception {
+    /** Persist only the useful thumbnail-generation duration, not preview settings or status. */
+    public synchronized void updateThumbnailGenerationDuration(
+            String captureId, double processingDurationMs) throws Exception {
         if (captureId == null || !captureId.matches("[a-fA-F0-9-]{36}")) {
             throw new IllegalArgumentException("Invalid capture ID");
         }
-        if (!"READY".equals(status) && !"UNAVAILABLE".equals(status)
-                && !"NOT_APPLICABLE".equals(status)) {
-            throw new IllegalArgumentException("Invalid notification preview status");
-        }
-        if (processingDurationMs < 0L || generatedBytes < 0L) {
-            throw new IllegalArgumentException("Invalid notification preview metrics");
+        if (processingDurationMs < 0.0 || Double.isNaN(processingDurationMs)
+                || Double.isInfinite(processingDurationMs)) {
+            throw new IllegalArgumentException("Invalid thumbnail generation duration");
         }
         File completed = new File(reportsDirectory, "capture_" + captureId + ".json");
         File pending = new File(reportsDirectory, "pending_" + captureId + ".json");
@@ -961,24 +855,19 @@ public final class CaptureReportStore {
             record = readOptionalJson(pending);
             destination = pending;
         }
-        if (record == null || !destination.isFile()) {
+        if (record == null || !(destination.isFile()
+                || new File(destination.getAbsolutePath() + ".bak").isFile())) {
             throw new IOException("Capture report or pending journal was not found");
         }
-        JSONObject preview = record.optJSONObject("notificationPreview");
-        if (preview == null) preview = createNotificationPreviewRecord("PENDING");
-        preview.put("status", status);
-        preview.put("processingDurationMs", processingDurationMs);
-        preview.put("generatedBytes", generatedBytes);
-        preview.put("updatedAtMillis", System.currentTimeMillis());
-        String safeDetail = detail == null ? "" : detail.trim();
-        if (safeDetail.length() > 500) safeDetail = safeDetail.substring(0, 500);
-        if (!safeDetail.isEmpty()) preview.put("detail", safeDetail);
-        record.put("notificationPreview", preview);
+        JSONObject timings = record.optJSONObject("timingsMs");
+        if (timings == null) timings = new JSONObject();
+        timings.put("thumbnailGenerationDurationMs", processingDurationMs);
+        record.put("timingsMs", timings);
         writeAtomically(destination,
                 record.toString(2).getBytes(StandardCharsets.UTF_8));
     }
 
-    /** Diagnostics are enabled by default until the user explicitly pauses them. */
+    /** Diagnostics are enabled by default until the user explicitly pauses them. */    /** Diagnostics are enabled by default until the user explicitly pauses them. */
     public synchronized boolean isDiagnosticLoggingEnabled() {
         return !diagnosticsPausedFile.exists();
     }
