@@ -436,6 +436,7 @@ public class FloatingOverlayService extends Service {
             mainHandler.post(() -> {
                 if (path.equals(latestScreenshotPath) && directory.equals(latestScreenshotDirectory)) {
                     latestScreenshotPreview = result;
+                    latestScreenshotPreviewBitmap = null;
                     updateNotification("Latest screenshot: " + new java.io.File(path).getName());
                 }
             });
