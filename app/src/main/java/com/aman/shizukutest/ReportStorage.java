@@ -339,6 +339,43 @@ public final class ReportStorage {
                 + "\nExisting report preserved: " + (existing != null);
     }
 
+    /**
+     * Persist the result of the asynchronous notification thumbnail operation.
+     * The pending capture journal is updated if the final report is still being
+     * written by the app process.
+     */
+    public static synchronized String updateCaptureNotificationPreview(
+            IScreenshotUserService remote, String captureId, String status,
+            long processingDurationMs, long generatedBytes, String detail)
+            throws Exception {
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(false);
+        String shizukuFailure = null;
+        if (remote != null) {
+            try {
+                String result = remote.updateCaptureNotificationPreview(
+                        captureId, status, processingDurationMs, generatedBytes, detail);
+                if (result != null && result.startsWith("PREVIEW_REPORT_UPDATE_SUCCESS")) {
+                    return result;
+                }
+                shizukuFailure = result == null ? "Shizuku returned null" : result;
+            } catch (Exception e) {
+                shizukuFailure = e.getClass().getSimpleName() + ": " + e.getMessage();
+            }
+        } else {
+            shizukuFailure = "Shizuku UserService unavailable";
+        }
+
+        CaptureReportStore store = directStore();
+        LAST_OPERATION_USED_DIRECT_FALLBACK.set(true);
+        appendFallbackMarker(store, "updateCaptureNotificationPreview", shizukuFailure);
+        store.updateNotificationPreview(
+                captureId, status, processingDurationMs, generatedBytes,
+                (detail == null ? "" : detail)
+                        + (detail == null || detail.isEmpty() ? "" : "; ")
+                        + "Shizuku update fallback: " + shizukuFailure);
+        return "PREVIEW_REPORT_UPDATE_SUCCESS_FALLBACK\\n" + shizukuFailure;
+    }
+
     public static synchronized JSONArray listReports(
             IScreenshotUserService remote) throws Exception {
 
