@@ -57,6 +57,13 @@ interface IScreenshotUserService {
 
     byte[] readScreenshotThumbnail(String screenshotPath, String expectedDirectory) = 18;
 
+    String updateCaptureNotificationPreview(
+            String captureId,
+            String status,
+            long processingDurationMs,
+            long generatedBytes,
+            String detail) = 19;
+
     String recordDiagnosticEvent(
             String captureId,
             String event,
