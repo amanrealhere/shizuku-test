@@ -549,11 +549,11 @@ private fun ReportDetailPane(report: JSONObject?, modifier: Modifier = Modifier,
                         }
                     }
                     val events = captureDiagnostics.optJSONArray("events") ?: JSONArray()
-                    if (events.length() == 0) {
+                    if (captureDiagnostics.optBoolean("available", true) && events.length() == 0) {
                         Text("No capture-linked diagnostic events were recorded.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
+                    } else if (captureDiagnostics.optBoolean("available", true)) {
                         for (index in 0 until events.length()) {
                             val event = events.optJSONObject(index) ?: continue
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
