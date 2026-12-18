@@ -503,7 +503,7 @@ public class FloatingOverlayService extends Service {
 
     private String buildScreenshotDeleteFailureMessage(String result, String path) {
         String raw = result == null ? "null" : result;
-        int newline = raw.indexOf('\\n');
+        int newline = raw.indexOf('\n');
         String code = (newline >= 0 ? raw.substring(0, newline) : raw).trim();
         String detail = newline >= 0 ? raw.substring(newline + 1).trim() : "";
         String reason;
