@@ -153,16 +153,45 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     @Override
     public String deleteScreenshot(String screenshotPath, String expectedDirectory)
             throws RemoteException {
+        final File screenshot;
         try {
-            File screenshot = resolveScreenshotFileForAction(screenshotPath, expectedDirectory);
-            if (!screenshot.exists()) return "SCREENSHOT_DELETE_NOT_FOUND";
-            if (!screenshot.isFile() || screenshot.length() <= 8L) {
-                return "SCREENSHOT_DELETE_REJECTED";
+            screenshot = resolveScreenshotFileForAction(screenshotPath, expectedDirectory);
+        } catch (SecurityException e) {
+            return "SCREENSHOT_DELETE_PERMISSION_DENIED\n"
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
+        } catch (IOException e) {
+            String detail = safeErrorMessage(e);
+            if (detail.contains("not an existing directory")) {
+                return "SCREENSHOT_DELETE_DIRECTORY_MISSING\n" + detail;
             }
-            if (!screenshot.delete()) return "SCREENSHOT_DELETE_FAILED";
-            return screenshot.exists() ? "SCREENSHOT_DELETE_FAILED" : "SCREENSHOT_DELETE_SUCCESS";
+            if (detail.contains("outside its expected destination")
+                    || detail.contains("filename")) {
+                return "SCREENSHOT_DELETE_INVALID_TARGET\n" + detail;
+            }
+            return "SCREENSHOT_DELETE_INVALID_REQUEST\n"
+                    + e.getClass().getSimpleName() + ": " + detail;
         } catch (Exception e) {
-            return "SCREENSHOT_DELETE_REJECTED\n"
+            return "SCREENSHOT_DELETE_ERROR\n"
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
+        }
+
+        try {
+            if (!screenshot.exists()) return "SCREENSHOT_DELETE_NOT_FOUND";
+            if (!screenshot.isFile()) return "SCREENSHOT_DELETE_NOT_REGULAR_FILE";
+            if (screenshot.length() <= 8L) return "SCREENSHOT_DELETE_INVALID_FILE";
+            if (!screenshot.delete()) {
+                // File.delete() reports only a boolean, not the underlying errno.
+                // Do not guess: preserve a distinct raw result for the UI.
+                if (!screenshot.exists()) return "SCREENSHOT_DELETE_NOT_FOUND";
+                return "SCREENSHOT_DELETE_BLOCKED";
+            }
+            if (screenshot.exists()) return "SCREENSHOT_DELETE_VERIFY_FAILED";
+            return "SCREENSHOT_DELETE_SUCCESS";
+        } catch (SecurityException e) {
+            return "SCREENSHOT_DELETE_PERMISSION_DENIED\n"
+                    + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
+        } catch (Exception e) {
+            return "SCREENSHOT_DELETE_ERROR\n"
                     + e.getClass().getSimpleName() + ": " + safeErrorMessage(e);
         }
     }
