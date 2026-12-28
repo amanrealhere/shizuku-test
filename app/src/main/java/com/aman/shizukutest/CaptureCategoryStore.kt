@@ -36,6 +36,7 @@ fun interface CategoryOperationCallback {
 /** One source of truth for category definitions and the active selection. */
 object CaptureCategoryStore {
     const val DEFAULT_DIRECTORY = "/storage/emulated/0/Pictures/Screenshot"
+    private const val LEGACY_DEFAULT_DIRECTORY = "/storage/emulated/0/Pictures/Screenshot Test"
     const val MAX_CATEGORIES = 25
 
     class Category(
@@ -79,6 +80,23 @@ object CaptureCategoryStore {
             scope.launch {
                 while (isActive) {
                     try {
+                        // Upgrade only categories that point to the former built-in default.
+                        // User-defined destinations must remain exactly as the user configured them.
+                        store.updateData { preferences ->
+                            val saved = decode(preferences[categoriesKey] ?: "[]")
+                            var changed = false
+                            val migrated = saved.map { category ->
+                                if (category.path == LEGACY_DEFAULT_DIRECTORY) {
+                                    changed = true
+                                    Category(category.id, category.name, DEFAULT_DIRECTORY)
+                                } else category
+                            }
+                            if (changed) {
+                                preferences.toMutablePreferences().apply {
+                                    this[categoriesKey] = encode(migrated)
+                                }.toPreferences()
+                            } else preferences
+                        }
                         store.data
                             .catch { error ->
                                 publish(Snapshot(
