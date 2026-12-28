@@ -44,9 +44,6 @@ import android.widget.Toast;
 import androidx.core.content.FileProvider;
 
 import java.util.Locale;
-import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import rikka.shizuku.Shizuku;
 
@@ -96,9 +93,6 @@ public class FloatingOverlayService extends Service {
 
     private final Handler mainHandler =
             new Handler(Looper.getMainLooper());
-
-    private final ExecutorService captureExecutor =
-            Executors.newSingleThreadExecutor();
 
     // Thumbnail decoding and compression must never hold up a screenshot capture.
     private final ExecutorService previewExecutor =
@@ -1417,9 +1411,7 @@ public class FloatingOverlayService extends Service {
     }
 
     private void startCaptureFromOverlay(
-            String source,
-            int timerDurationSeconds,
-            long timerElapsedMillis) {
+            String source, int timerDurationSeconds, long timerElapsedMillis) {
         startCaptureFromOverlay(source, timerDurationSeconds, timerElapsedMillis,
                 CaptureCategoryStore.getActiveId(this),
                 CaptureCategoryStore.getActiveName(this),
@@ -1427,19 +1419,13 @@ public class FloatingOverlayService extends Service {
     }
 
     private void startCaptureFromOverlay(
-            String source,
-            int timerDurationSeconds,
-            long timerElapsedMillis,
-            String categoryId,
-            String categoryName,
-            String categoryPath) {
-
+            String source, int timerDurationSeconds, long timerElapsedMillis,
+            String categoryId, String categoryName, String categoryPath) {
         if (captureInProgress) {
             if ("Assistant Timer".equals(source)) {
                 pendingTimerCapture = true;
                 pendingTimerDurationSeconds = timerDurationSeconds;
-                pendingTimerStartedElapsedRealtime =
-                        SystemClock.elapsedRealtime() - timerElapsedMillis;
+                pendingTimerStartedElapsedRealtime = SystemClock.elapsedRealtime() - timerElapsedMillis;
                 pendingTimerCategoryId = categoryId == null ? "" : categoryId;
                 pendingTimerCategoryName = categoryName == null ? "" : categoryName;
                 pendingTimerCategoryPath = categoryPath == null
@@ -1448,142 +1434,58 @@ public class FloatingOverlayService extends Service {
             return;
         }
 
-        final long captureRequestedNanos = SystemClock.elapsedRealtimeNanos();
-        activeCaptureSource = source == null ? "Floating Overlay" : source;
-        activeTimerDurationSeconds = timerDurationSeconds;
-        activeTimerElapsedMillis = timerElapsedMillis;
-        activeCaptureCategoryId = categoryId == null ? "" : categoryId;
-        activeCaptureCategoryName = categoryName == null ? "" : categoryName;
-        activeCaptureCategoryPath = categoryPath == null || categoryPath.isEmpty()
+        final String captureSource = source == null ? "Floating Overlay" : source;
+        final String safeCategoryId = categoryId == null ? "" : categoryId;
+        final String safeCategoryName = categoryName == null || categoryName.isEmpty()
+                ? "Default" : categoryName;
+        final String safeCategoryPath = categoryPath == null || categoryPath.isEmpty()
                 ? CaptureCategoryStore.DEFAULT_DIRECTORY : categoryPath;
-        activeTimerStartedElapsedRealtime = "Assistant Timer".equals(activeCaptureSource)
-                ? SystemClock.elapsedRealtime() - timerElapsedMillis : 0L;
-
-        final IScreenshotUserService remote = userServiceManager.getService();
-        if (remote == null) {
-            ScreenshotUserServiceManager.ConnectionSnapshot snapshot = userServiceManager.getSnapshot();
-            String detail = snapshot.getMessage();
-            if (!snapshot.getError().isEmpty()) detail += " " + snapshot.getError();
-            String reasonCode = "USER_SERVICE_" + snapshot.getState();
-            persistPreCaptureFailure(reasonCode, detail, activeCaptureSource,
-                    activeTimerDurationSeconds, activeTimerElapsedMillis);
-            userServiceManager.recordDiagnosticEvent(null, "OVERLAY_CAPTURE_BLOCKED",
-                    "reasonCode=" + reasonCode + "; state=" + snapshot.getState()
-                            + "; message=" + detail);
-            Toast.makeText(this, "Cannot capture: " + detail, Toast.LENGTH_LONG).show();
-            updateNotification("Screenshot service unavailable. Check Shizuku.");
-            showOverlay();
-            // Reconnect in the background, but do not hold this capture request
-            // open. The user can try again once the manager reports CONNECTED.
-            userServiceManager.ensureConnected();
-            return;
-        }
+        CaptureCategoryStore.Category categorySnapshot =
+                new CaptureCategoryStore.Category(safeCategoryId, safeCategoryName, safeCategoryPath);
+        int compressionLevel = Math.max(0, Math.min(9,
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getInt(KEY_COMPRESSION_LEVEL, 1)));
 
         captureInProgress = true;
         updateNotification("Capturing screenshot…");
-        final String captureSource = activeCaptureSource;
-        final int timerDuration = activeTimerDurationSeconds;
-        final long timerStartedAt = activeTimerStartedElapsedRealtime;
-        final String categoryIdSnapshot = activeCaptureCategoryId;
-        final String categoryNameSnapshot = activeCaptureCategoryName;
-        final String categoryPathSnapshot = activeCaptureCategoryPath;
-        captureExecutor.execute(() -> performCapture(remote, captureSource,
-                timerDuration, timerStartedAt, categoryIdSnapshot,
-                categoryNameSnapshot, categoryPathSnapshot, captureRequestedNanos));
-    }
-
-    private void persistPreCaptureFailure(
-            String reasonCode,
-            String reason) {
-        persistPreCaptureFailure(
-                reasonCode,
-                reason,
-                activeCaptureSource,
-                activeTimerDurationSeconds,
-                activeTimerElapsedMillis);
-    }
-
-    private void persistPreCaptureFailure(
-            String reasonCode,
-            String reason,
-            String source,
-            int timerDurationSeconds,
-            long timerElapsedMillis) {
-
-        final String captureId = UUID.randomUUID().toString();
-        final long createdAtMillis = System.currentTimeMillis();
-
-        final int compressionLevel = Math.max(0, Math.min(9,
-                getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                        .getInt(KEY_COMPRESSION_LEVEL, 1)));
-        final String categoryId = activeCaptureCategoryId;
-        final String categoryName = activeCaptureCategoryName;
-        final String categoryPath = activeCaptureCategoryPath;
-
-        final String report =
-                "===== FLOATING SCREENSHOT REPORT =====\n"
-                + "Capture ID: " + captureId + "\n"
-                + "Created: " + createdAtMillis + "\n"
-                + "Source: " + source + "\n"
-                + "Category: " + (categoryName.isEmpty() ? "Default" : categoryName) + "\n"
-                + "Category path: " + categoryPath + "\n"
-                + ("Assistant Timer".equals(source)
-                ? "Timer triggered: true\nConfigured timer duration: "
-                        + timerDurationSeconds + " seconds\nTimer elapsed before capture: "
-                        + timerElapsedMillis + " ms\n"
-                : "Timer triggered: false\n")
-                + "Status: FAILED\n"
-                + "Screenshot: unavailable\n"
-                + "Compression level: " + compressionLevel + "\n"
-                + "Failure reason: " + reasonCode + "\n"
-                + "Details: " + reason + "\n"
-                + "Screenshot was not attempted because the Shizuku "
-                + "UserService was unavailable.\n"
-                + "======================================";
-
-        captureExecutor.execute(() -> {
-            try {
-                String result = ReportStorage.saveReport(
-                        null,
-                        captureId,
-                        createdAtMillis,
-                        "FAILED",
-                        null,
-                        compressionLevel,
-                        report,
-                        source + ":" + reasonCode,
-                        categoryId,
-                        categoryName,
-                        categoryPath);
-
-                Log.i(TAG, "Pre-capture failure report: " + result);
-                if (result != null && result.startsWith("REPORT_SAVE_SUCCESS_FALLBACK")) {
-                    mainHandler.post(() -> Toast.makeText(this,
-                            "Shizuku report storage unavailable. Used all-files access instead.",
-                            Toast.LENGTH_LONG).show());
-                } else if (result == null || !result.startsWith("REPORT_SAVE_SUCCESS")) {
-                    mainHandler.post(() -> Toast.makeText(this,
-                            "Could not save the pre-capture failure report: " + result,
-                            Toast.LENGTH_LONG).show());
+        ScreenshotCaptureCoordinator.Request request = new ScreenshotCaptureCoordinator.Request(
+                captureSource, timerDurationSeconds, timerElapsedMillis, categorySnapshot,
+                compressionLevel, SystemClock.elapsedRealtimeNanos());
+        ScreenshotCaptureCoordinator.get(this).capture(request, outcome -> {
+            captureInProgress = false;
+            showOverlay();
+            if (outcome.isSuccess()) {
+                latestScreenshotPath = outcome.screenshotPath;
+                latestScreenshotDirectory = outcome.categoryPath;
+                latestScreenshotCaptureId = outcome.captureId;
+                latestScreenshotMediaStoreUri = null;
+                pendingDeleteConfirmationPath = null;
+                pendingDeleteConfirmationDirectory = null;
+                latestScreenshotPreviewBitmap = null;
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+                        .putString(PREF_LATEST_SCREENSHOT_PATH, outcome.screenshotPath)
+                        .putString(PREF_LATEST_SCREENSHOT_DIRECTORY, outcome.categoryPath)
+                        .putString(PREF_LATEST_SCREENSHOT_CAPTURE_ID, outcome.captureId).apply();
+                scanScreenshotIntoMediaStore(outcome.screenshotPath);
+                updateNotification(null);
+                loadLatestScreenshotPreview(userServiceManager.getService(), outcome.captureId);
+                if ("Assistant Timer".equals(outcome.source)) {
+                    Toast.makeText(this, "Timer screenshot saved", Toast.LENGTH_SHORT).show();
                 }
-
-            } catch (Exception e) {
-                boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
-                if (userServiceManager != null) {
-                    userServiceManager.recordDiagnosticEvent(captureId,
-                            "OVERLAY_FAILURE_REPORT_PERSISTENCE_FAILED",
-                            Log.getStackTraceString(e));
+                if (reportValue(outcome.resultText, "FILENAME_SUFFIX") != null) {
+                    Toast.makeText(this, "Filename already existed. Saved as "
+                            + new java.io.File(outcome.screenshotPath).getName(), Toast.LENGTH_LONG).show();
                 }
-                Log.e(TAG,
-                        "Could not persist pre-capture failure report", e);
-                mainHandler.post(() -> {
-                    if (fallbackUsed) Toast.makeText(this,
-                            "Attempted report storage with all-files access after Shizuku failed.",
-                            Toast.LENGTH_LONG).show();
-                    Toast.makeText(this,
-                            "Could not save the failure report: " + safeErrorMessage(e),
-                            Toast.LENGTH_LONG).show();
-                });
+            } else {
+                updateNotification("Screenshot failed. Open the app for details.");
+                Toast.makeText(this, "Screenshot failed. Open the app for details.",
+                        Toast.LENGTH_LONG).show();
+            }
+            if (!outcome.isReportSaved()) {
+                Toast.makeText(this, "Capture report could not be saved: "
+                        + outcome.reportSaveResult, Toast.LENGTH_LONG).show();
+            }
+            if (pendingTimerCapture) {
+                mainHandler.postDelayed(FloatingOverlayService.this::startQueuedTimerCapture, 100L);
             }
         });
     }
@@ -1593,273 +1495,6 @@ public class FloatingOverlayService extends Service {
         String message = error.getMessage();
         return message == null || message.trim().isEmpty()
                 ? "No error message provided" : message;
-    }
-
-    private void recordCaptureEvent(IScreenshotUserService remote, String captureId,
-                                    String event, String details) {
-        try {
-            String result = ReportStorage.recordDiagnosticEvent(
-                    remote, captureId, event, details);
-            if (result != null && result.startsWith("EVENT_LOG_SUCCESS_FALLBACK")) {
-                mainHandler.post(() -> Toast.makeText(this,
-                        "Shizuku diagnostic storage unavailable. Used all-files access instead.",
-                        Toast.LENGTH_LONG).show());
-            } else if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
-                Log.w(TAG, "Could not persist " + event + ": " + result);
-                mainHandler.post(() -> Toast.makeText(this,
-                        "Could not persist overlay diagnostic event: " + event,
-                        Toast.LENGTH_LONG).show());
-            }
-        } catch (Exception e) {
-            boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
-            Log.w(TAG, "Diagnostic event persistence failed: " + event, e);
-            if (userServiceManager != null) {
-                userServiceManager.recordDiagnosticEvent(captureId, event,
-                        (details == null ? "" : details + "; ")
-                                + "overlayDiagnosticWriteFailure=" + safeErrorMessage(e));
-            }
-            mainHandler.post(() -> {
-                if (fallbackUsed) Toast.makeText(this,
-                        "Attempted overlay diagnostics with all-files access after Shizuku failed.",
-                        Toast.LENGTH_LONG).show();
-                Toast.makeText(this,
-                        "Could not save overlay diagnostic event: " + safeErrorMessage(e),
-                        Toast.LENGTH_LONG).show();
-            });
-        }
-    }
-
-    private void performCapture(
-            IScreenshotUserService remote,
-            String source,
-            int timerDurationSeconds,
-            long timerStartedAtElapsedRealtime,
-            String categoryId,
-            String categoryName,
-            String categoryPath,
-            long captureRequestedNanos) {
-
-        final long timerElapsedMillis = "Assistant Timer".equals(source)
-                && timerStartedAtElapsedRealtime > 0
-                ? SystemClock.elapsedRealtime() - timerStartedAtElapsedRealtime
-                : 0L;
-
-        final String captureId = UUID.randomUUID().toString();
-        final long createdAtMillis = System.currentTimeMillis();
-
-        final long startedNanos = captureRequestedNanos > 0L
-                ? captureRequestedNanos : SystemClock.elapsedRealtimeNanos();
-        recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_STARTED",
-                "source=" + source + "; compressionLevel will be read from preferences"
-                        + "; categoryId=" + categoryId + "; categoryName=" + categoryName
-                        + "; categoryPath=" + categoryPath
-                        + "; timerDurationSeconds=" + timerDurationSeconds
-                        + "; timerElapsedMillis=" + timerElapsedMillis);
-
-        int compressionLevel = getSharedPreferences(
-                PREFS_NAME, MODE_PRIVATE
-        ).getInt(KEY_COMPRESSION_LEVEL, 1);
-
-        compressionLevel =
-                Math.max(0, Math.min(9, compressionLevel));
-
-        String result;
-        String screenshotPath = null;
-        String status = "FAILED";
-
-        try {
-
-            result = remote.captureScreenshot(
-                    categoryPath,
-                    compressionLevel,
-                    captureId,
-                    createdAtMillis,
-                    source,
-                    timerDurationSeconds,
-                    timerElapsedMillis,
-                    categoryId,
-                    categoryName,
-                    categoryPath,
-                    userServiceManager.getAppBridge()
-            );
-
-            if (result == null) {
-                throw new IllegalStateException(
-                        "Screenshot service returned null");
-            }
-            recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_IPC_RETURNED",
-                    "result=" + (result.startsWith("SUCCESS") ? "SUCCESS" : "FAILURE")
-                            + "; durationMs=" + ((SystemClock.elapsedRealtimeNanos() - startedNanos) / 1_000_000.0)
-                            + "; resultLengthChars=" + result.length());
-
-            if (result.startsWith("SUCCESS\n")) {
-                status = "SUCCESS";
-                screenshotPath = reportValue(result, "CAPTURE_PATH");
-                String finalizationStatus =
-                        reportValue(result, "CAPTURE_FINALIZATION_STATUS");
-                String xmpStatus =
-                        reportValue(result, "XMP_VERIFICATION_STATUS");
-
-                if (screenshotPath != null && !screenshotPath.isEmpty()) {
-                    recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_PIPELINE_COMPLETED",
-                            "finalPath=" + screenshotPath
-                                    + "; finalizationStatus=" + finalizationStatus
-                                    + "; xmpStatus=" + xmpStatus);
-                } else {
-                    screenshotPath = null;
-                    recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_FINAL_PATH_MISSING",
-                            "The UserService reported capture success without a final path.");
-                    result += "\nFinalization warning: the final screenshot path was not returned.";
-                }
-            } else {
-                status = result.startsWith("RAW_CAPTURE_INTERRUPTED")
-                        ? "INTERRUPTED" : "FAILED";
-            }
-
-        } catch (Exception e) {
-            status = "FAILED";
-            recordCaptureEvent(remote, captureId, "OVERLAY_CAPTURE_EXCEPTION",
-                    Log.getStackTraceString(e));
-            result = "FLOATING_CAPTURE_FAILED\n"
-                    + e.getClass().getSimpleName()
-                    + ": " + (safeErrorMessage(e));
-        }
-
-        long durationNanos =
-                SystemClock.elapsedRealtimeNanos() - startedNanos;
-
-        String report =
-                "===== FLOATING SCREENSHOT REPORT =====\n"
-                        + "Capture ID: " + captureId + "\n"
-                        + "Created: " + createdAtMillis + "\n"
-                        + "Source: " + source + "\n"
-                        + ("Assistant Timer".equals(source)
-                        ? "Timer triggered: true\nConfigured timer duration: "
-                                + timerDurationSeconds + " seconds\nTimer elapsed before capture: "
-                                + timerElapsedMillis + " ms\n"
-                        : "Timer triggered: false\n")
-                        + "Status: " + status + "\n"
-                        + "Screenshot: "
-                        + (screenshotPath == null
-                        ? "unavailable" : screenshotPath) + "\n"
-                        + "Compression level: " + compressionLevel + "\n"
-                        + "Floating capture duration: "
-                        + String.format(
-                                Locale.US,
-                                "%.3f",
-                                durationNanos / 1_000_000.0
-                        ) + " ms\n\n"
-                        + "USER SERVICE RESULT\n"
-                        + result
-                        + "\n======================================";
-
-        try {
-
-            String saveResult = ReportStorage.saveReport(
-                    remote,
-                    captureId,
-                    createdAtMillis,
-                    status,
-                    screenshotPath,
-                    compressionLevel,
-                    report,
-                    source,
-                    categoryId,
-                    categoryName,
-                    categoryPath);
-
-            Log.i(TAG, "Floating capture report save: " + saveResult);
-            if (saveResult != null && saveResult.startsWith("REPORT_SAVE_SUCCESS_FALLBACK")) {
-                mainHandler.post(() -> Toast.makeText(this,
-                        "Shizuku report storage unavailable. Used all-files access instead.",
-                        Toast.LENGTH_LONG).show());
-            } else if (saveResult == null || !saveResult.startsWith("REPORT_SAVE_SUCCESS")) {
-                mainHandler.post(() -> Toast.makeText(this,
-                        "Could not save the floating capture report: " + saveResult,
-                        Toast.LENGTH_LONG).show());
-            }
-            recordCaptureEvent(remote, captureId, "OVERLAY_REPORT_PERSISTED",
-                    "status=" + status + "; screenshotPath=" + screenshotPath
-                            + "; result=" + saveResult);
-
-        } catch (Exception e) {
-            boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
-            recordCaptureEvent(remote, captureId, "OVERLAY_REPORT_PERSISTENCE_FAILED",
-                    Log.getStackTraceString(e));
-            Log.e(TAG, "Could not save floating capture report", e);
-            mainHandler.post(() -> {
-                if (fallbackUsed) Toast.makeText(this,
-                        "Attempted report storage with all-files access after Shizuku failed.",
-                        Toast.LENGTH_LONG).show();
-                Toast.makeText(this,
-                        "Could not save the floating capture report: " + safeErrorMessage(e),
-                        Toast.LENGTH_LONG).show();
-            });
-        }
-
-        sendBroadcast(new Intent(ACTION_REPORT_UPDATED)
-                .setPackage(getPackageName()));
-
-        final String finalResult = result;
-        final String finalStatus = status;
-        final String finalPath = screenshotPath;
-        final String finalSource = source;
-        final String finalDirectory = categoryPath;
-
-        mainHandler.post(() -> {
-
-            captureInProgress = false;
-
-            showOverlay();
-
-            if ("SUCCESS".equals(finalStatus) && finalPath != null) {
-                latestScreenshotPath = finalPath;
-                latestScreenshotDirectory = finalDirectory;
-                latestScreenshotCaptureId = captureId;
-                latestScreenshotMediaStoreUri = null;
-                pendingDeleteConfirmationPath = null;
-                pendingDeleteConfirmationDirectory = null;
-                // Preview data is transient. Load the new thumbnail separately
-                // after restoring the overlay and publishing capture completion.
-                latestScreenshotPreviewBitmap = null;
-                getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
-                        .putString(PREF_LATEST_SCREENSHOT_PATH, finalPath)
-                        .putString(PREF_LATEST_SCREENSHOT_DIRECTORY, finalDirectory)
-                        .putString(PREF_LATEST_SCREENSHOT_CAPTURE_ID, captureId).apply();
-                scanScreenshotIntoMediaStore(finalPath);
-            }
-            updateNotification(
-                    "SUCCESS".equals(finalStatus)
-                            ? null
-                            : "Screenshot failed. Open the app for details."
-            );
-            if ("SUCCESS".equals(finalStatus) && finalPath != null) {
-                loadLatestScreenshotPreview(remote, captureId);
-            }
-
-            if ("Assistant Timer".equals(finalSource)
-                    && "SUCCESS".equals(finalStatus)
-                    && finalPath != null) {
-                Toast.makeText(
-                        FloatingOverlayService.this,
-                        "Timer screenshot saved",
-                        Toast.LENGTH_SHORT).show();
-            }
-            String addedSuffix = reportValue(finalResult, "FILENAME_SUFFIX");
-            if ("SUCCESS".equals(finalStatus) && addedSuffix != null) {
-                String finalName = finalPath == null ? "screenshot"
-                        : finalPath.substring(finalPath.lastIndexOf('/') + 1);
-                Toast.makeText(FloatingOverlayService.this,
-                        "Filename already existed. Saved as " + finalName,
-                        Toast.LENGTH_LONG).show();
-            }
-
-            if (pendingTimerCapture) {
-                mainHandler.postDelayed(
-                        FloatingOverlayService.this::startQueuedTimerCapture,
-                        100L);
-            }
-        });
     }
 
     private static String reportValue(String report, String key) {
