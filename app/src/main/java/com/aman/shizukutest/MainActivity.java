@@ -397,34 +397,46 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
     }
 
     private void scheduleScreenshot() {
-        CaptureCategoryStore.Category category = CaptureCategoryStore.getActive(this);
-        int compressionLevel = uiState.getState().getCompressionLevel();
-        setCaptureMessage("Screenshot: capturing...", true);
-        ScreenshotCaptureCoordinator.Request request = new ScreenshotCaptureCoordinator.Request(
-                "Main Activity", 0, 0L, category, compressionLevel, SystemClock.elapsedRealtimeNanos());
-        ScreenshotCaptureCoordinator.get(this).capture(request, outcome -> {
-            activeCaptureId = outcome.captureId;
-            activeCaptureCreatedAtMillis = outcome.createdAtMillis;
-            activeCaptureCategoryId = outcome.categoryId;
-            activeCaptureCategoryName = outcome.categoryName;
-            activeCaptureCategoryPath = outcome.categoryPath;
-            if (outcome.isSuccess()) {
-                setCaptureMessage("Screenshot saved successfully.");
-                String addedSuffix = reportValue(outcome.resultText, "FILENAME_SUFFIX");
-                if (addedSuffix != null && !addedSuffix.isEmpty()) {
-                    Toast.makeText(this, "Filename already existed. Saved as "
-                            + new java.io.File(outcome.screenshotPath).getName(), Toast.LENGTH_LONG).show();
+        setCaptureMessage("Loading saved categories…", true);
+        CaptureCategoryStore.whenLoaded(this, snapshot -> {
+            if (!snapshot.loaded) {
+                String error = snapshot.error.isEmpty()
+                        ? "Saved categories are not available yet." : snapshot.error;
+                setCaptureMessage("Could not load categories.");
+                Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+                return;
+            }
+            CaptureCategoryStore.Category category = snapshot.categories.stream()
+                    .filter(item -> item.id.equals(snapshot.activeCategoryId))
+                    .findFirst().orElse(null);
+            int compressionLevel = uiState.getState().getCompressionLevel();
+            setCaptureMessage("Screenshot: capturing...", true);
+            ScreenshotCaptureCoordinator.Request request = new ScreenshotCaptureCoordinator.Request(
+                    "Main Activity", 0, 0L, category, compressionLevel, SystemClock.elapsedRealtimeNanos());
+            ScreenshotCaptureCoordinator.get(this).capture(request, outcome -> {
+                activeCaptureId = outcome.captureId;
+                activeCaptureCreatedAtMillis = outcome.createdAtMillis;
+                activeCaptureCategoryId = outcome.categoryId;
+                activeCaptureCategoryName = outcome.categoryName;
+                activeCaptureCategoryPath = outcome.categoryPath;
+                if (outcome.isSuccess()) {
+                    setCaptureMessage("Screenshot saved successfully.");
+                    String addedSuffix = reportValue(outcome.resultText, "FILENAME_SUFFIX");
+                    if (addedSuffix != null && !addedSuffix.isEmpty()) {
+                        Toast.makeText(this, "Filename already existed. Saved as "
+                                + new java.io.File(outcome.screenshotPath).getName(), Toast.LENGTH_LONG).show();
+                    }
+                    startFloatingOverlayService(outcome.screenshotPath, outcome.categoryPath, outcome.captureId);
+                } else {
+                    setCaptureMessage("Screenshot failed. Open History for the full diagnostic report.");
+                    Toast.makeText(this, "Screenshot failed — see History for details", Toast.LENGTH_LONG).show();
+                    startFloatingOverlayService();
                 }
-                startFloatingOverlayService(outcome.screenshotPath, outcome.categoryPath, outcome.captureId);
-            } else {
-                setCaptureMessage("Screenshot failed. Open History for the full diagnostic report.");
-                Toast.makeText(this, "Screenshot failed — see History for details", Toast.LENGTH_LONG).show();
-                startFloatingOverlayService();
-            }
-            if (!outcome.isReportSaved()) {
-                Toast.makeText(this, "Capture report could not be saved: " + outcome.reportSaveResult,
-                        Toast.LENGTH_LONG).show();
-            }
+                if (!outcome.isReportSaved()) {
+                    Toast.makeText(this, "Capture report could not be saved: " + outcome.reportSaveResult,
+                            Toast.LENGTH_LONG).show();
+                }
+            });
         });
     }
 

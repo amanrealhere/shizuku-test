@@ -1200,9 +1200,19 @@ public class FloatingOverlayService extends Service {
     }
 
     private void startAssistantTimer(int seconds) {
-
         if (seconds < 1 || seconds > 999) return;
+        CaptureCategoryStore.whenLoaded(this, snapshot -> {
+            if (!snapshot.loaded) {
+                Toast.makeText(this, snapshot.error.isEmpty()
+                        ? "Saved categories are not available yet." : snapshot.error,
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+            startAssistantTimerWithLoadedCategories(seconds);
+        });
+    }
 
+    private void startAssistantTimerWithLoadedCategories(int seconds) {
         mainHandler.removeCallbacks(assistantTimerTick);
 
         CaptureCategoryStore.Category timerCategory = CaptureCategoryStore.getActive(this);
@@ -1382,19 +1392,27 @@ public class FloatingOverlayService extends Service {
             return;
         }
 
-        final String categoryId = CaptureCategoryStore.getActiveId(this);
-        final String categoryName = CaptureCategoryStore.getActiveName(this);
-        final String categoryPath = CaptureCategoryStore.getActivePath(this);
-
-        // Remove the overlay before capture so it cannot appear in the
-        // screenshot. Wait only briefly for WindowManager's removal to reach
-        // the display; the previous shrink animation plus 100 ms pause added
-        // latency without contributing to gesture recognition.
+        // Resolve the category from the repository before accepting the capture.
+        // The first launch may still be completing the one-time DataStore migration.
         hideOverlay();
-        mainHandler.postDelayed(
-                () -> startCaptureFromOverlay("Floating Overlay", 0, 0L,
-                        categoryId, categoryName, categoryPath),
-                32L);
+        CaptureCategoryStore.whenLoaded(this, snapshot -> {
+            if (!snapshot.loaded) {
+                Toast.makeText(this, snapshot.error.isEmpty()
+                        ? "Saved categories are not available yet." : snapshot.error,
+                        Toast.LENGTH_LONG).show();
+                showOverlay();
+                return;
+            }
+            CaptureCategoryStore.Category selected = snapshot.categories.stream()
+                    .filter(item -> item.id.equals(snapshot.activeCategoryId))
+                    .findFirst().orElse(null);
+            String categoryId = selected == null ? "" : selected.id;
+            String categoryName = selected == null ? "Default" : selected.name;
+            String categoryPath = selected == null
+                    ? CaptureCategoryStore.DEFAULT_DIRECTORY : selected.path;
+            mainHandler.postDelayed(() -> startCaptureFromOverlay("Floating Overlay", 0, 0L,
+                    categoryId, categoryName, categoryPath), 32L);
+        });
     }
 
     private void hideOverlay() {
@@ -1536,7 +1554,6 @@ public class FloatingOverlayService extends Service {
         userServiceManager.removeListener(userServiceListener);
         CaptureCategoryStore.removeListener(categoryListener);
 
-        captureExecutor.shutdownNow();
         previewExecutor.shutdownNow();
 
         super.onDestroy();

@@ -55,11 +55,16 @@ object CaptureCategoryStore {
         fun onCategoryStateChanged(snapshot: Snapshot)
     }
 
+    interface ReadyCallback {
+        fun onReady(snapshot: Snapshot)
+    }
+
     private val categoriesKey = stringPreferencesKey("categories_json")
     private val activeKey = stringPreferencesKey("active_category_id")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val listeners = java.util.concurrent.CopyOnWriteArrayList<Listener>()
+    private val readyCallbacks = java.util.concurrent.CopyOnWriteArrayList<ReadyCallback>()
     private val lock = Any()
     @Volatile private var initialized = false
     @Volatile private var currentSnapshot = Snapshot(emptyList(), "", false, "")
@@ -109,6 +114,21 @@ object CaptureCategoryStore {
     }
 
     @JvmStatic fun removeListener(listener: Listener) { listeners.remove(listener) }
+
+    @JvmStatic
+    fun whenLoaded(context: Context, callback: ReadyCallback) {
+        initialize(context)
+        val immediate: Snapshot?
+        synchronized(lock) {
+            val current = currentSnapshot
+            if (current.loaded || current.error.isNotEmpty()) immediate = current
+            else {
+                readyCallbacks.add(callback)
+                immediate = null
+            }
+        }
+        if (immediate != null) mainHandler.post { callback.onReady(immediate) }
+    }
     @JvmStatic fun getAll(context: Context): List<Category> = getSnapshot(context).categories
 
     @JvmStatic
@@ -225,11 +245,22 @@ object CaptureCategoryStore {
     }
 
     private fun publish(snapshot: Snapshot) {
-        currentSnapshot = snapshot
+        val ready = ArrayList<ReadyCallback>()
+        synchronized(lock) {
+            currentSnapshot = snapshot
+            if (snapshot.loaded || snapshot.error.isNotEmpty()) {
+                ready.addAll(readyCallbacks)
+                readyCallbacks.clear()
+            }
+        }
         mainHandler.post {
             listeners.forEach { listener ->
                 try { listener.onCategoryStateChanged(snapshot) }
                 catch (error: Exception) { Log.e("CaptureCategoryStore", "Category listener failed.", error) }
+            }
+            ready.forEach { callback ->
+                try { callback.onReady(snapshot) }
+                catch (error: Exception) { Log.e("CaptureCategoryStore", "Category-ready callback failed.", error) }
             }
         }
     }
