@@ -1,0 +1,116 @@
+name: Decompile Samsung Smart Capture
+run-name: ${{ inputs.run_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_name:
+        description: Name for this JADX research run
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: samsung-smart-capture-jadx
+  cancel-in-progress: false
+
+jobs:
+  decompile:
+    name: Decompile APK and update research branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out workflow source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: workflow-source
+          persist-credentials: false
+
+      - name: Check out JADX research branch
+        uses: actions/checkout@v4
+        with:
+          ref: samsung-smart-capture-jadx
+          path: research
+          token: ${{ github.token }}
+          persist-credentials: true
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download Samsung Smart Capture APK from GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/samsung-apk"
+          gh release download samsung-smart-capture-6.3.51.8 \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern '*.apk' \
+            --dir "$RUNNER_TEMP/samsung-apk"
+          APK_COUNT="$(find "$RUNNER_TEMP/samsung-apk" -maxdepth 1 -type f -name '*.apk' | wc -l)"
+          test "$APK_COUNT" -eq 1 || {
+            echo "::error::Expected exactly one APK in the Samsung Smart Capture research release; found $APK_COUNT."
+            exit 1
+          }
+          APK_PATH="$(find "$RUNNER_TEMP/samsung-apk" -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          echo "SAMSUNG_APK=$APK_PATH" >> "$GITHUB_ENV"
+          echo "Downloaded $(basename "$APK_PATH") ($(stat -c%s "$APK_PATH") bytes)."
+
+      - name: Download and prepare JADX
+        shell: bash
+        run: |
+          set -euo pipefail
+          API_JSON="$RUNNER_TEMP/jadx-release.json"
+          curl -fLsS --retry 3 --retry-all-errors \
+            https://api.github.com/repos/skylot/jadx/releases/latest -o "$API_JSON"
+          JADX_URL="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); a=[x["browser_download_url"] for x in d.get("assets",[]) if x["name"].endswith(".zip") and x["name"].startswith("jadx-")]; print(a[0] if a else "")' "$API_JSON")"
+          test -n "$JADX_URL" || { echo "::error::Could not find the JADX release ZIP."; exit 1; }
+          curl -fLsS --retry 3 --retry-all-errors "$JADX_URL" -o "$RUNNER_TEMP/jadx.zip"
+          mkdir -p "$RUNNER_TEMP/jadx"
+          unzip -q "$RUNNER_TEMP/jadx.zip" -d "$RUNNER_TEMP/jadx"
+          JADX_BIN="$(find "$RUNNER_TEMP/jadx" -type f -path '*/bin/jadx' -print -quit)"
+          test -n "$JADX_BIN" || { echo "::error::JADX executable was not found in the release archive."; exit 1; }
+          chmod +x "$JADX_BIN"
+          echo "JADX_BIN=$JADX_BIN" >> "$GITHUB_ENV"
+          "$JADX_BIN" --version
+
+      - name: Decompile APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUTPUT="$GITHUB_WORKSPACE/research/decompiled"
+          rm -rf "$OUTPUT"
+          mkdir -p "$OUTPUT"
+          "$JADX_BIN" --show-bad-code --deobf -d "$OUTPUT" "$SAMSUNG_APK"
+          test -d "$OUTPUT/sources" || {
+            echo "::error::JADX did not produce the expected sources directory."
+            exit 1
+          }
+          echo "Decompiled source files: $(find "$OUTPUT/sources" -type f | wc -l)"
+          echo "Resource files: $(find "$OUTPUT/resources" -type f 2>/dev/null | wc -l || true)"
+          du -sh "$OUTPUT"
+
+      - name: Commit and push JADX output
+        working-directory: research
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A decompiled
+          if git diff --cached --quiet; then
+            echo "JADX output is unchanged; no commit is necessary."
+            exit 0
+          fi
+          git commit -m "Add JADX decompilation of Samsung Smart Capture 6.3.51.8"
+          git push origin HEAD:samsung-smart-capture-jadx
+          echo "Pushed decompiled sources and resources to samsung-smart-capture-jadx."
