@@ -100,6 +100,10 @@ public class FloatingOverlayService extends Service {
     private final ExecutorService previewExecutor =
             Executors.newSingleThreadExecutor();
 
+    // Deletion is a file operation, not a second screenshot-capture pipeline.
+    private final ExecutorService fileOperationExecutor =
+            Executors.newSingleThreadExecutor();
+
     private WindowManager windowManager;
     private ImageView floatingButton;
     private boolean overlayAdded;
@@ -705,7 +709,7 @@ public class FloatingOverlayService extends Service {
         pendingDeleteConfirmationPath = null;
         pendingDeleteConfirmationDirectory = null;
         updateNotification("Deleting screenshot…");
-        captureExecutor.execute(() -> {
+        fileOperationExecutor.execute(() -> {
             String result;
             try { result = remote.deleteScreenshot(path, directory); }
             catch (Exception e) {
@@ -1555,6 +1559,7 @@ public class FloatingOverlayService extends Service {
         CaptureCategoryStore.removeListener(categoryListener);
 
         previewExecutor.shutdownNow();
+        fileOperationExecutor.shutdownNow();
 
         super.onDestroy();
     }
