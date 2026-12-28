@@ -49,8 +49,9 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
         }
     }
 
+    // Keep report and diagnostic storage aligned with the app's single default path.
     private static final String DEFAULT_SCREENSHOT_DIRECTORY =
-            "/storage/emulated/0/Pictures/Screenshot";
+            CaptureCategoryStore.DEFAULT_DIRECTORY;
 
     private CaptureReportStore reportStore;
     private ScreenshotCaptureEngine captureEngine;
