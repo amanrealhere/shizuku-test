@@ -422,6 +422,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
             } else if (!outcome.isReportSaved()) {
                 Toast.makeText(this, "Capture report could not be saved: " + outcome.reportSaveResult,
                         Toast.LENGTH_LONG).show();
+            }
             });
         });
     }
