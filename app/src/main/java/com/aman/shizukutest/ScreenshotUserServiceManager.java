@@ -6,6 +6,7 @@ import android.content.ServiceConnection;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.RemoteException;
+import android.os.DeadObjectException;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -306,6 +307,41 @@ public final class ScreenshotUserServiceManager {
             scheduleReconnect();
         }
         return null;
+    }
+
+    /**
+     * Invalidates only the proxy that failed. A stale request cannot tear down a
+     * newer connection that may already have replaced it.
+     */
+    public void handleRemoteFailure(IScreenshotUserService failedService, Throwable error) {
+        boolean dead = error instanceof DeadObjectException;
+        try {
+            dead = dead || failedService == null || failedService.asBinder() == null
+                    || !failedService.asBinder().isBinderAlive();
+        } catch (Exception ignored) {
+            dead = true;
+        }
+        if (!dead) return;
+
+        boolean changed = false;
+        synchronized (this) {
+            if (service == failedService) {
+                service = null;
+                binding = false;
+                connectionLost = true;
+                cancelBindTimeoutLocked();
+                changed = true;
+            }
+        }
+        if (!changed) return;
+        publishState("RECONNECTING", "Screenshot service stopped responding. Reconnecting…",
+                error == null ? "The UserService Binder died." : safeMessage(error),
+                true, true, false, false);
+        queueDiagnosticEvent("USER_SERVICE_REMOTE_CALL_DIED",
+                "errorType=" + (error == null ? "Unknown" : error.getClass().getSimpleName())
+                        + "; connectionGeneration=" + connectionGeneration);
+        notifyDisconnected();
+        scheduleReconnect();
     }
 
     public boolean isBinding() {

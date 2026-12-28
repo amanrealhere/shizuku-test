@@ -155,6 +155,7 @@ public final class ScreenshotCaptureCoordinator {
                 Log.e(TAG, "Unified screenshot request failed: " + captureId, error);
                 userServiceManager.recordDiagnosticEvent(captureId, "CAPTURE_COORDINATOR_EXCEPTION",
                         Log.getStackTraceString(error));
+                userServiceManager.handleRemoteFailure(remote, error);
                 userServiceManager.ensureConnected();
             }
         }
