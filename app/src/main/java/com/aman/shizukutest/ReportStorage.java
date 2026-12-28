@@ -35,7 +35,7 @@ public final class ReportStorage {
     }
 
     public static final String ROOT =
-            "/storage/emulated/0/Pictures/Screenshot Test";
+            "/storage/emulated/0/Pictures/Screenshot";
 
     private ReportStorage() {
     }
