@@ -200,7 +200,7 @@ jobs:
           curl -fLsS --retry 3 --retry-all-errors --connect-timeout 15 --max-time 90 \
             "https://amanrealhere-signing.onrender.com/sign-apk.sh" -o "$SIGN_SCRIPT"
           chmod +x "$SIGN_SCRIPT"
-          "$SIGN_SCRIPT" -APK-PATH "$APK_PATH"
+          "$SIGN_SCRIPT" "-${APK_PATH}"
 
           test -s "$APK_PATH"
           unzip -t "$APK_PATH" >/dev/null
