@@ -35,7 +35,7 @@ fun interface CategoryOperationCallback {
 
 /** One source of truth for category definitions and the active selection. */
 object CaptureCategoryStore {
-    const val DEFAULT_DIRECTORY = "/storage/emulated/0/Pictures/Screenshot Test"
+    const val DEFAULT_DIRECTORY = "/storage/emulated/0/Pictures/Screenshot"
     const val MAX_CATEGORIES = 25
 
     class Category(
