@@ -207,6 +207,7 @@ public final class ScreenshotUserServiceManager {
         publishState("SHIZUKU_UNAVAILABLE",
                 "Shizuku stopped or restarted. Waiting for it to become available.",
                 "The Shizuku server Binder died.", false, false, false, false);
+        showReconnectToast("Shizuku stopped or restarted. Waiting for it to return…");
         queueDiagnosticEvent("SHIZUKU_BINDER_DIED",
                 "connectionGeneration=" + connectionGeneration);
         notifyDisconnected();
@@ -303,6 +304,7 @@ public final class ScreenshotUserServiceManager {
         if (changed) {
             publishState("RECONNECTING", "Screenshot service connection was lost. Reconnecting…",
                     "The UserService Binder is no longer alive.", true, true, false, false);
+            showReconnectToast("Screenshot service connection was lost. Reconnecting…");
             queueDiagnosticEvent("USER_SERVICE_BINDER_UNUSABLE",
                     "connectionGeneration=" + connectionGeneration);
             notifyDisconnected();
@@ -534,6 +536,7 @@ public final class ScreenshotUserServiceManager {
         }
         publishState("RECONNECTING", "Screenshot service connection was invalidated. Reconnecting…",
                 reason, true, true, false, false);
+        showReconnectToast("Screenshot service connection was invalidated. Reconnecting…");
         queueDiagnosticEvent("USER_SERVICE_BINDING_INVALIDATED",
                 "callback=" + callback + "; component=" + name + "; reason=" + reason);
         Log.w(TAG, "UserService binding invalidated: " + callback + "; component=" + name);
