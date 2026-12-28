@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/ai_drawing_spen_drawable_area_color_adaptive"/>
-    <corners android:radius="@dimen/ai_drawing_spen_view_rounded_bg_radius"/>
-</shape>

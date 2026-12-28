@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/capsule_ripple_background_color">
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="@color/ai_select_translate_lang_change_layout_background_color"/>
-            <corners android:radius="@dimen/ai_select_capsule_background_radius"/>
-        </shape>
-    </item>
-</ripple>

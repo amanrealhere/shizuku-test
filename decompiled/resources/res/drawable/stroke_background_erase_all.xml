@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/erase_all_bg_color"/>
-    <corners android:radius="@dimen/flash_annotate_erase_all_button_bg_radius"/>
-    <stroke
-        android:width="@dimen/stand_alone_stroke_width"
-        android:color="@color/erase_all_bg_color"/>
-</shape>

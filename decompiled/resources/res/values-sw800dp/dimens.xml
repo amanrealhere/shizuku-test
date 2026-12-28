@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <dimen name="penable_min_crop_height">30dp</dimen>
-    <dimen name="penable_min_crop_width">30dp</dimen>
-    <dimen name="stand_alone_thumbnail_width">120dp</dimen>
-</resources>

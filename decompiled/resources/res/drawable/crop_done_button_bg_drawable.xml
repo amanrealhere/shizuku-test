@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/crop_done_background_color"/>
-    <corners android:radius="@dimen/crop_done_button_background_radius"/>
-    <stroke
-        android:width="@dimen/crop_done_button_background_stroke_width"
-        android:color="@color/crop_done_background_stroke_color"/>
-</shape>

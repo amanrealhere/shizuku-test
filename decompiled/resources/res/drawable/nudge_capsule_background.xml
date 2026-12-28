@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<androidx.appcompat.util.SeslShapeDrawable xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/nudge_background_color"/>
-    <corners android:radius="@dimen/ai_select_capsule_background_radius"/>
-</androidx.appcompat.util.SeslShapeDrawable>

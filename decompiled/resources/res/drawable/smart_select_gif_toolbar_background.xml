@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/smart_select_gif_toolbar_background"/>
-    <corners android:radius="@dimen/gif_toolbar_background_radius"/>
-    <stroke
-        android:width="@dimen/stand_alone_stroke_width"
-        android:color="@color/gif_toolbar_background_border_color"/>
-</shape>

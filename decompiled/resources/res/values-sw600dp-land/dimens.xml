@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <dimen name="screen_write_scroll_bottom_margin_view_height">120dp</dimen>
-    <dimen name="stand_alone_thumbnail_width">120dp</dimen>
-    <dimen name="toolbar_layout_margin_bottom">92dp</dimen>
-    <dimen name="toolbar_layout_margin_top">70dp</dimen>
-</resources>
