@@ -123,6 +123,7 @@ public final class ScreenshotUserServiceManager {
     private Runnable bindTimeoutRunnable;
     private Runnable reconnectRunnable;
     private int reconnectAttempts;
+    private long lastReconnectToastAtMillis;
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
@@ -172,6 +173,7 @@ public final class ScreenshotUserServiceManager {
             }
             publishState("RECONNECTING", "Screenshot service disconnected. Reconnecting…",
                     "The UserService Binder connection was lost.", true, true, false, false);
+            showReconnectToast("Screenshot service disconnected. Reconnecting…");
             queueDiagnosticEvent("USER_SERVICE_CONNECTION_LOST",
                     "component=" + name + "; connectionGeneration=" + connectionGeneration);
             Log.w(TAG, "UserService connection lost; component=" + name);
@@ -337,6 +339,7 @@ public final class ScreenshotUserServiceManager {
         publishState("RECONNECTING", "Screenshot service stopped responding. Reconnecting…",
                 error == null ? "The UserService Binder died." : safeMessage(error),
                 true, true, false, false);
+        showReconnectToast("Screenshot service stopped responding. Reconnecting…");
         queueDiagnosticEvent("USER_SERVICE_REMOTE_CALL_DIED",
                 "errorType=" + (error == null ? "Unknown" : error.getClass().getSimpleName())
                         + "; connectionGeneration=" + connectionGeneration);
@@ -554,6 +557,15 @@ public final class ScreenshotUserServiceManager {
             };
             mainHandler.postDelayed(reconnectRunnable, delay);
         }
+    }
+
+    private void showReconnectToast(String message) {
+        long now = SystemClock.elapsedRealtime();
+        synchronized (this) {
+            if (now - lastReconnectToastAtMillis < 5_000L) return;
+            lastReconnectToastAtMillis = now;
+        }
+        mainHandler.post(() -> Toast.makeText(appContext, message, Toast.LENGTH_LONG).show());
     }
 
     private void cancelReconnectLocked() {
