@@ -129,7 +129,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
 
     private void LogReportStorageFallback(String result) {
-        android.util.Log.w("ScreenshotTest", result);
+        android.util.Log.w("Screenshot", result);
         mainHandler.post(() -> Toast.makeText(MainActivity.this,
                 "Shizuku report storage unavailable. Used all-files access instead.",
                 Toast.LENGTH_LONG).show());
@@ -155,7 +155,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                             "Shizuku storage unavailable. Used all-files access for diagnostic logging.",
                             Toast.LENGTH_LONG).show());
                 } else if (result == null || !result.startsWith("EVENT_LOG_SUCCESS")) {
-                    android.util.Log.w("ScreenshotTest",
+                    android.util.Log.w("Screenshot",
                             "Diagnostic event write failed: " + event + " / " + result);
                     mainHandler.post(() -> Toast.makeText(
                             MainActivity.this,
@@ -164,7 +164,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 }
             } catch (Exception e) {
                 boolean fallbackUsed = ReportStorage.wasLastOperationDirectFallback();
-                android.util.Log.w("ScreenshotTest",
+                android.util.Log.w("Screenshot",
                         "Diagnostic event persistence failed: " + event, e);
                 if (userServiceManager != null) {
                     userServiceManager.recordDiagnosticEvent(captureId, event,
@@ -255,7 +255,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
             } catch (Exception e) {
                 // Keep the last known setting if neither Shizuku nor all-files access
                 // is available to read the shared setting file.
-                android.util.Log.w("ScreenshotTest",
+                android.util.Log.w("Screenshot",
                         "Could not refresh diagnostic logging setting: " + safeErrorMessage(e));
             }
         }).start();
