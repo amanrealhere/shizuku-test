@@ -245,7 +245,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             bitmap = null;
             return result;
         } catch (Exception e) {
-            android.util.Log.w("ScreenshotTest", "Could not decode notification screenshot preview", e);
+            android.util.Log.w("Screenshot", "Could not decode notification screenshot preview", e);
             return null;
         } finally {
             if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
@@ -281,7 +281,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             store.appendEvent(captureId, event, details);
             return "EVENT_LOG_SUCCESS";
         } catch (Exception e) {
-            android.util.Log.w("ScreenshotTest", "Could not persist diagnostic event: " + event, e);
+            android.util.Log.w("Screenshot", "Could not persist diagnostic event: " + event, e);
             return "EVENT_LOG_FAILED\n" + e.getClass().getSimpleName()
                     + ": " + safeErrorMessage(e);
         }
