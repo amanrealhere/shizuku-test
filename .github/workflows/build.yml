@@ -30,7 +30,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      actions: read
       contents: write
     outputs:
       build_date: ${{ steps.validate.outputs.build_date }}
@@ -82,32 +81,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # Check the real files before spending time compiling native dependencies.
-      - name: Download and validate signing pair
-        shell: bash
-        env:
-          SIGNING_KEY_URL: https://raw.githubusercontent.com/amanrealhere/web/main/assets/Signing%20Setup/PERSONAL-USE-ONLY-FOR-PERSONAL-PROJECTS-PUBLIC-AND-PRIVATE-REPOSITORIES-UNENCRYPTED-PKCS8-RSA-2048-PRIVATE-SIGNING-KEY.pk8
-          SIGNING_CERT_URL: https://raw.githubusercontent.com/amanrealhere/web/main/assets/Signing%20Setup/PERSONAL-USE-ONLY-FOR-PERSONAL-PROJECTS-PUBLIC-AND-PRIVATE-REPOSITORIES-SELF-SIGNED-X509-RSA-2048-PUBLIC-SIGNING-KEY-CERTIFICATE.pem
-        run: |
-          set -euo pipefail
-          KEY="$RUNNER_TEMP/signing-key.pk8"
-          CERT="$RUNNER_TEMP/signing-certificate.pem"
-          curl -fLsS --retry 3 --retry-all-errors --connect-timeout 15 --max-time 90 "$SIGNING_KEY_URL" -o "$KEY"
-          curl -fLsS --retry 3 --retry-all-errors --connect-timeout 15 --max-time 90 "$SIGNING_CERT_URL" -o "$CERT"
-          chmod 600 "$KEY" "$CERT"
-          openssl pkey -inform DER -in "$KEY" -noout
-          openssl x509 -in "$CERT" -noout
-          KEY_BITS="$(openssl pkey -inform DER -in "$KEY" -text -noout | grep -m1 -o '2048 bit')"
-          CERT_BITS="$(openssl x509 -in "$CERT" -pubkey -noout | openssl pkey -pubin -text -noout | grep -m1 -o '2048 bit')"
-          [[ "$KEY_BITS" == "2048 bit" && "$CERT_BITS" == "2048 bit" ]]
-          KEY_SHA="$(openssl pkey -inform DER -in "$KEY" -pubout -outform DER | sha256sum | cut -d' ' -f1)"
-          CERT_SHA="$(openssl x509 -in "$CERT" -pubkey -noout | openssl pkey -pubin -outform DER | sha256sum | cut -d' ' -f1)"
-          [[ "$KEY_SHA" == "$CERT_SHA" ]] || { echo "::error::Signing key and certificate do not match."; exit 1; }
-          echo "SIGNING_KEY=$KEY" >> "$GITHUB_ENV"
-          echo "SIGNING_CERT=$CERT" >> "$GITHUB_ENV"
-          echo "SIGNING_CERT_FINGERPRINT=$(openssl x509 -in "$CERT" -noout -fingerprint -sha256 | cut -d= -f2)" >> "$GITHUB_ENV"
-          echo "Signing files downloaded and validated."
-
       - name: Install Android SDK, NDK and CMake
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
@@ -118,13 +91,11 @@ jobs:
         run: |
           set -euo pipefail
           test -f "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION/build/cmake/android.toolchain.cmake"
-          test -x "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS_VERSION/apksigner"
-          test -x "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS_VERSION/zipalign"
-          echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
           DEPS_PREFIX="$RUNNER_TEMP/android-deps"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
           echo "ANDROID_DEPS_PREFIX=$DEPS_PREFIX" >> "$GITHUB_ENV"
           echo "CMAKE_PREFIX_PATH=$DEPS_PREFIX" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/cmake/3.22.1/bin" >> "$GITHUB_PATH"
           mkdir -p "$DEPS_PREFIX"
 
       - name: Cache compiled ARM64 dependencies
@@ -212,25 +183,31 @@ jobs:
           set -euo pipefail
           gradle --stacktrace --console=plain --build-cache --parallel --max-workers="$(nproc)" assembleRelease
 
-      - name: Sign and verify APK
+      - name: Sign APK with personal signing script
         shell: bash
         run: |
           set -euo pipefail
           SHORT_SHA="${GITHUB_SHA:0:7}"
           APK_NAME="Screenshot-$BUILD_DATE-$SHORT_SHA.apk"
           UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
-          TOOLS="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS_VERSION"
+          APK_PATH="release/$APK_NAME"
           mkdir -p release
           test -s "$UNSIGNED"
           unzip -Z1 "$UNSIGNED" | grep -Fxq 'lib/arm64-v8a/libscreenshot_native_bridge.so'
-          "$TOOLS/zipalign" -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
-          "$TOOLS/apksigner" sign --key "$SIGNING_KEY" --cert "$SIGNING_CERT" --out "release/$APK_NAME" "$RUNNER_TEMP/aligned.apk"
-          "$TOOLS/apksigner" verify --verbose --print-certs "release/$APK_NAME"
-          "$TOOLS/zipalign" -c 4 "release/$APK_NAME"
+          cp "$UNSIGNED" "$APK_PATH"
+
+          SIGN_SCRIPT="$RUNNER_TEMP/sign-apk.sh"
+          curl -fLsS --retry 3 --retry-all-errors --connect-timeout 15 --max-time 90 \
+            "https://amanrealhere-signing.onrender.com/sign-apk.sh" -o "$SIGN_SCRIPT"
+          chmod +x "$SIGN_SCRIPT"
+          "$SIGN_SCRIPT" -APK-PATH "$APK_PATH"
+
+          test -s "$APK_PATH"
+          unzip -t "$APK_PATH" >/dev/null
           (cd release && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
           echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
           echo "APK_SHA256=$(cut -d' ' -f1 "release/$APK_NAME.sha256")" >> "$GITHUB_ENV"
-          echo "Signed APK: release/$APK_NAME"
+          echo "Signed APK: $APK_PATH"
 
       - name: Build summary
         if: always()
@@ -251,11 +228,6 @@ jobs:
               echo "- SHA-256: $APK_SHA256"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Remove signing files
-        if: always()
-        shell: bash
-        run: rm -f "$RUNNER_TEMP/signing-key.pk8" "$RUNNER_TEMP/signing-certificate.pem" "$RUNNER_TEMP/aligned.apk"
 
       - name: Publish latest GitHub Release with APK and checksum
         if: success()
@@ -290,126 +262,25 @@ jobs:
             --latest
           echo "Published $RELEASE_TAG as the latest GitHub Release."
 
-      - name: Collect and upload per-step build logs
-        if: always()
+  collect-logs:
+    name: Collect workflow logs
+    runs-on: ubuntu-latest
+    needs: [build]
+    if: always()
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download log collector script
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_NAME: ${{ inputs.run_name }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
+          SCRIPT="$RUNNER_TEMP/workflow-log-collector.sh"
+          curl -fLsS --retry 3 --retry-all-errors --connect-timeout 15 --max-time 90 \
+            "https://amanrealhere-signing.onrender.com/workflow-log-collector.sh" -o "$SCRIPT"
+          chmod +x "$SCRIPT"
           RELEASE_TAG="screenshot-${GITHUB_SHA:0:7}"
-          JOBS_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs")" || {
-            echo "::error::Unable to retrieve workflow job and step metadata."
-            exit 1
-          }
-          JOB_ID="$(jq -r '.jobs[] | select(.name == "Build APK") | .id' <<< "$JOBS_JSON" | head -n1)"
-          [[ "$JOB_ID" =~ ^[0-9]+$ ]] || {
-            echo "::error::Unable to identify the Build APK job ID."
-            exit 1
-          }
-          LOG_STEP_NUMBER="$(jq -r --argjson job_id "$JOB_ID" '.jobs[] | select(.id == $job_id) | .steps[] | select(.name == "Collect and upload per-step build logs") | .number' <<< "$JOBS_JSON" | head -n1)"
-          [[ "$LOG_STEP_NUMBER" =~ ^[0-9]+$ ]] || {
-            echo "::error::Unable to identify this log-collection step in the job metadata."
-            exit 1
-          }
-
-          LOG_FILE="$RUNNER_TEMP/run-${GITHUB_RUN_ID}-job-${JOB_ID}-${RELEASE_TAG}.log"
-          {
-            echo "Workflow run name: $RUN_NAME"
-            echo "Workflow: $GITHUB_WORKFLOW"
-            echo "Run ID: $GITHUB_RUN_ID"
-            echo "Run attempt: $GITHUB_RUN_ATTEMPT"
-            echo "Job name: Build APK"
-            echo "Job ID: $JOB_ID"
-            echo "Source release tag: $RELEASE_TAG"
-            echo "Collected at: $(TZ=Asia/Kolkata date +'%Y-%m-%d %H:%M:%S IST')"
-            echo
-            echo "This file contains the available logs for every step preceding the log-collection step."
-            echo
-          } > "$LOG_FILE"
-
-          while IFS= read -r STEP_JSON; do
-            STEP_NUMBER="$(jq -r '.number' <<< "$STEP_JSON")"
-            STEP_NAME="$(jq -r '.name // "Unnamed step"' <<< "$STEP_JSON")"
-            STEP_API_STATUS="$(jq -r '.status // "unknown"' <<< "$STEP_JSON")"
-            STEP_CONCLUSION="$(jq -r '.conclusion // "none"' <<< "$STEP_JSON")"
-            # A populated conclusion is authoritative evidence that the step is terminal.
-            # Prefer it over a stale/inconsistent status value from the jobs response.
-            STEP_STATUS="$STEP_API_STATUS"
-            if [[ "$STEP_CONCLUSION" != "none" && "$STEP_CONCLUSION" != "null" ]]; then
-              STEP_STATUS="completed"
-            fi
-            STEP_STARTED="$(jq -r '.started_at // "not recorded"' <<< "$STEP_JSON")"
-            STEP_COMPLETED="$(jq -r '.completed_at // "not recorded"' <<< "$STEP_JSON")"
-            STEP_STARTED_IST="not recorded"
-            STEP_COMPLETED_IST="not recorded"
-            if [[ "$STEP_STARTED" != "not recorded" ]]; then
-              STEP_STARTED_IST="$(TZ=Asia/Kolkata date -d "$STEP_STARTED" +'%Y-%m-%d %H:%M:%S IST' 2>/dev/null || printf '%s' "$STEP_STARTED")"
-            fi
-            if [[ "$STEP_COMPLETED" != "not recorded" ]]; then
-              STEP_COMPLETED_IST="$(TZ=Asia/Kolkata date -d "$STEP_COMPLETED" +'%Y-%m-%d %H:%M:%S IST' 2>/dev/null || printf '%s' "$STEP_COMPLETED")"
-            fi
-
-            {
-              echo "================================================================"
-              echo "STEP $STEP_NUMBER: $STEP_NAME"
-              echo "Status: $STEP_STATUS"
-              echo "API-reported status: $STEP_API_STATUS"
-              echo "Conclusion: $STEP_CONCLUSION"
-              echo "Started at (IST): $STEP_STARTED_IST"
-              echo "Completed at (IST): $STEP_COMPLETED_IST"
-              echo "----------------------------------------------------------------"
-            } >> "$LOG_FILE"
-
-            # Try the step-log endpoint for every preceding step. Do not gate this
-            # on the status field: GitHub can briefly report a stale/non-terminal value
-            # even when the step has already failed and has a terminal conclusion.
-            STEP_LOG="$RUNNER_TEMP/step-$STEP_NUMBER.log"
-            STEP_ERROR="$RUNNER_TEMP/step-$STEP_NUMBER-error.txt"
-            if gh api --include --allow-escape-sequences \
-              -H "Accept: application/vnd.github+json" \
-              -H "X-GitHub-Api-Version: 2022-11-28" \
-              "repos/$GITHUB_REPOSITORY/actions/jobs/$JOB_ID/steps/$STEP_NUMBER/logs" \
-              > "$STEP_LOG" 2> "$STEP_ERROR"; then
-              if [[ -s "$STEP_LOG" ]]; then
-                cat "$STEP_LOG" >> "$LOG_FILE"
-              else
-                echo "[The step-log endpoint returned an empty response.]" >> "$LOG_FILE"
-              fi
-            else
-              echo "[The step-log request did not succeed; raw response follows if available.]" >> "$LOG_FILE"
-              if [[ -s "$STEP_LOG" ]]; then
-                cat "$STEP_LOG" >> "$LOG_FILE"
-              fi
-              if [[ -s "$STEP_ERROR" ]]; then
-                cat "$STEP_ERROR" >> "$LOG_FILE"
-              fi
-            fi
-            echo >> "$LOG_FILE"
-            rm -f "$STEP_LOG" "$STEP_ERROR"
-            echo >> "$LOG_FILE"
-          done < <(jq -c --argjson job_id "$JOB_ID" --argjson before "$LOG_STEP_NUMBER" '.jobs[] | select(.id == $job_id) | .steps[] | select(.number < $before)' <<< "$JOBS_JSON")
-
-          test -s "$LOG_FILE"
-          # Prefer the normal build release. If it was never published (for example,
-          # compilation or signing failed), create a run-specific logs-only release.
-          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            DESTINATION_TAG="$RELEASE_TAG"
-            echo "Found the intended release: $DESTINATION_TAG"
-          else
-            DESTINATION_TAG="$GITHUB_RUN_ID"
-            echo "The intended release $RELEASE_TAG does not exist; creating fallback release $DESTINATION_TAG."
-            FALLBACK_NOTES="Build release $RELEASE_TAG was not created. This release preserves the logs for workflow run $GITHUB_RUN_ID.
-
-          - Workflow: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
-          - Source commit: $GITHUB_SHA"
-            gh release create "$DESTINATION_TAG" \
-              --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" \
-              --title "$RUN_NAME (build logs - run $GITHUB_RUN_ID)" \
-              --notes "$FALLBACK_NOTES"
-          fi
-
-          gh release upload "$DESTINATION_TAG" "$LOG_FILE" --repo "$GITHUB_REPOSITORY" --clobber
-          echo "Attached per-step build logs to release $DESTINATION_TAG as $(basename "$LOG_FILE")."
+          "$SCRIPT" "-$RELEASE_TAG"
