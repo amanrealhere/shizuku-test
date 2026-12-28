@@ -29,7 +29,7 @@ private val Context.captureCategoryDataStore by preferencesDataStore(
     }
 )
 
-interface CategoryOperationCallback {
+fun interface CategoryOperationCallback {
     fun onComplete(category: CaptureCategoryStore.Category?, error: String?)
 }
 
@@ -55,7 +55,7 @@ object CaptureCategoryStore {
         fun onCategoryStateChanged(snapshot: Snapshot)
     }
 
-    interface ReadyCallback {
+    fun interface ReadyCallback {
         fun onReady(snapshot: Snapshot)
     }
 
