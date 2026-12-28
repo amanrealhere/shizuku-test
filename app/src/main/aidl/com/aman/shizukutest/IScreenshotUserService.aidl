@@ -8,7 +8,6 @@ interface IScreenshotUserService {
     void destroy() = 16777114;
 
     String captureScreenshot(
-            String directory,
             int compressionLevel,
             String captureId,
             long createdAtMillis,

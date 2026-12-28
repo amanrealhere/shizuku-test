@@ -131,7 +131,7 @@ public final class ScreenshotCaptureCoordinator {
             long callStart = SystemClock.elapsedRealtimeNanos();
             try {
                 resultText = remote.captureScreenshot(
-                        request.getCategoryPath(), request.compressionLevel, captureId, createdAtMillis,
+                        request.compressionLevel, captureId, createdAtMillis,
                         request.source, request.timerDurationSeconds, request.timerElapsedMillis,
                         request.getCategoryId(), request.getCategoryName(), request.getCategoryPath(),
                         userServiceManager.getAppBridge());

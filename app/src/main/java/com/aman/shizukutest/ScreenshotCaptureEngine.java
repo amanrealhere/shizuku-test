@@ -53,7 +53,6 @@ public final class ScreenshotCaptureEngine {
     }
 
 public synchronized String capture(
-            String directory,
             int compressionLevel,
             String captureId,
             long createdAtMillis,
@@ -118,19 +117,19 @@ public synchronized String capture(
                                 + ": " + safeErrorMessage(journalException);
             }
 
-            if (directory == null || !directory.startsWith("/")
-                    || directory.contains("/../") || directory.endsWith("/..")) {
+            if (categoryPath == null || !categoryPath.startsWith("/")
+                    || categoryPath.contains("/../") || categoryPath.endsWith("/..")) {
                 throw new IOException("Screenshot destination must be a valid absolute path");
             }
-            File destinationDirectory = new File(directory).getCanonicalFile();
+            File destinationDirectory = new File(categoryPath).getCanonicalFile();
             if (!destinationDirectory.isDirectory() && !destinationDirectory.mkdirs()
                     && !destinationDirectory.isDirectory()) {
                 throw new IOException("Could not create screenshot destination: "
                         + destinationDirectory.getAbsolutePath());
             }
-            directory = destinationDirectory.getAbsolutePath();
+            categoryPath = destinationDirectory.getAbsolutePath();
             Process mkdir = new ProcessBuilder(
-                    "mkdir", "-p", directory).start();
+                    "mkdir", "-p", categoryPath).start();
             int mkdirExit = mkdir.waitFor();
 
             if (mkdirExit != 0) {
@@ -153,7 +152,7 @@ public synchronized String capture(
 
             // Reserve a temporary output path before capture. The final filename is
             // assigned from the timestamp taken immediately before screencap starts.
-            pngFile = new File(directory,
+            pngFile = new File(categoryPath,
                     "Screenshot_capture_" + UUID.randomUUID() + ".png");
             if (!pngFile.createNewFile()) {
                 throw new IOException("Could not reserve a temporary screenshot file");

@@ -89,7 +89,6 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
 
         @Override
     public String captureScreenshot(
-            String directory,
             int compressionLevel,
             String captureId,
             long createdAtMillis,
@@ -102,7 +101,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
             IScreenshotAppBridge appBridge) throws RemoteException {
         try {
             return getCaptureEngine().capture(
-                    directory, compressionLevel, captureId, createdAtMillis,
+                    compressionLevel, captureId, createdAtMillis,
                     source, timerDurationSeconds, timerElapsedMillis,
                     categoryId, categoryName, categoryPath, appBridge);
         } catch (Exception e) {
