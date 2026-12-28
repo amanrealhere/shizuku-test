@@ -117,8 +117,8 @@ interface MainScreenActions {
     fun onOverlayEnabledChanged(enabled: Boolean)
     fun onCompressionChanged(level: Int)
     fun onSelectCategory(id: String)
-    fun onSaveCategory(id: String?, name: String, path: String): String?
-    fun onDeleteCategory(id: String): String?
+    fun onSaveCategory(id: String?, name: String, path: String, callback: CategoryOperationCallback)
+    fun onDeleteCategory(id: String, callback: CategoryOperationCallback)
     fun onRefreshReports()
     fun onRefreshDiagnostics()
     fun onDiagnosticLoggingChanged(enabled: Boolean)

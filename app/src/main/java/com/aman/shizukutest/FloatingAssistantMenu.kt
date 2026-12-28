@@ -41,6 +41,8 @@ class FloatingAssistantMenu(
     private var activeWindowManager: WindowManager? = null
     private var timerRunning by mutableStateOf(false)
     private var remainingSeconds by mutableStateOf(0)
+    private var categories by mutableStateOf(CaptureCategoryStore.getAll(service))
+    private var activeCategoryId by mutableStateOf(CaptureCategoryStore.getActiveId(service))
 
     override val lifecycle: Lifecycle
         get() = lifecycleRegistry
@@ -81,6 +83,9 @@ class FloatingAssistantMenu(
 
         timerRunning = running
         remainingSeconds = remaining.coerceAtLeast(0)
+        val categorySnapshot = CaptureCategoryStore.getSnapshot(service)
+        categories = categorySnapshot.categories
+        activeCategoryId = categorySnapshot.activeCategoryId
 
         savedStateController.performAttach()
         savedStateController.performRestore(null)
@@ -106,8 +111,8 @@ class FloatingAssistantMenu(
                     AssistantMenuContent(
                         timerRunning = timerRunning,
                         remainingSeconds = remainingSeconds,
-                        categories = CaptureCategoryStore.getAll(service),
-                        activeCategoryId = CaptureCategoryStore.getActiveId(service),
+                        categories = categories,
+                        activeCategoryId = activeCategoryId,
                         maxWidthDp = ((displayWidth - dp(16)) / density).coerceAtLeast(240f),
                         maxHeightDp = ((displayHeight - dp(24)) / density).coerceAtLeast(280f),
                         onTimerAction = onTimerAction,
@@ -172,6 +177,11 @@ class FloatingAssistantMenu(
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
             throw error
         }
+    }
+
+    fun updateCategoryState(snapshot: CaptureCategoryStore.Snapshot) {
+        categories = snapshot.categories
+        activeCategoryId = snapshot.activeCategoryId
     }
 
     fun updateTimerState(running: Boolean, remaining: Int) {

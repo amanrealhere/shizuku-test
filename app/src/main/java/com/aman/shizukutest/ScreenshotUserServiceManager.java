@@ -36,6 +36,7 @@ import rikka.shizuku.Shizuku;
 public final class ScreenshotUserServiceManager {
     private static final String TAG = "ScreenshotUserService";
     private static final long RECONNECT_DELAY_MS = 750L;
+    private static final long MAX_RECONNECT_DELAY_MS = 30_000L;
     private static final long BIND_TIMEOUT_MS = 15_000L;
     private static final int MAX_PENDING_DIAGNOSTICS = 256;
     private static volatile ScreenshotUserServiceManager instance;
@@ -119,6 +120,8 @@ public final class ScreenshotUserServiceManager {
     private long connectionGeneration;
     private long bindAttemptGeneration;
     private Runnable bindTimeoutRunnable;
+    private Runnable reconnectRunnable;
+    private int reconnectAttempts;
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
@@ -136,7 +139,9 @@ public final class ScreenshotUserServiceManager {
                 service = connected;
                 binding = false;
                 connectionLost = false;
+                reconnectAttempts = 0;
                 cancelBindTimeoutLocked();
+                cancelReconnectLocked();
                 lastConnectedNanos = SystemClock.elapsedRealtimeNanos();
                 connectionGeneration++;
                 generation = connectionGeneration;
@@ -446,6 +451,7 @@ public final class ScreenshotUserServiceManager {
             Toast.makeText(appContext, "Screenshot service connection failed: "
                     + safeMessage(e), Toast.LENGTH_LONG).show();
             Log.e(TAG, "UserService bind failed.", e);
+            scheduleReconnect();
         }
     }
 
@@ -467,9 +473,10 @@ public final class ScreenshotUserServiceManager {
                 true, true, false, false);
         queueDiagnosticEvent("USER_SERVICE_BIND_TIMEOUT",
                 "timeoutMillis=" + BIND_TIMEOUT_MS + "; connectionGeneration=" + connectionGeneration);
-        Toast.makeText(appContext, "Screenshot service connection timed out. Tap retry.",
+        Toast.makeText(appContext, "Screenshot service connection timed out. Reconnecting…",
                 Toast.LENGTH_LONG).show();
         Log.e(TAG, error);
+        scheduleReconnect();
     }
 
     private void cancelBindTimeoutLocked() {
@@ -496,11 +503,28 @@ public final class ScreenshotUserServiceManager {
     }
 
     private void scheduleReconnect() {
-        mainHandler.postDelayed(() -> {
-            ConnectionSnapshot current = snapshot;
-            if (!current.isConnected() && current.isShizukuAvailable()
-                    && current.isPermissionGranted()) ensureConnected();
-        }, RECONNECT_DELAY_MS);
+        synchronized (this) {
+            if (reconnectRunnable != null) return;
+            int attempt = Math.min(reconnectAttempts++, 6);
+            long delay = Math.min(MAX_RECONNECT_DELAY_MS,
+                    RECONNECT_DELAY_MS * (1L << attempt));
+            reconnectRunnable = () -> {
+                synchronized (ScreenshotUserServiceManager.this) {
+                    reconnectRunnable = null;
+                }
+                ConnectionSnapshot current = snapshot;
+                if (!current.isConnected() && current.isShizukuAvailable()
+                        && current.isPermissionGranted()) ensureConnected();
+            };
+            mainHandler.postDelayed(reconnectRunnable, delay);
+        }
+    }
+
+    private void cancelReconnectLocked() {
+        if (reconnectRunnable != null) {
+            mainHandler.removeCallbacks(reconnectRunnable);
+            reconnectRunnable = null;
+        }
     }
 
     private void publishState(String state, String message, String error,

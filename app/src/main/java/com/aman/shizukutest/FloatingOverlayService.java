@@ -150,6 +150,10 @@ public class FloatingOverlayService extends Service {
     private final Runnable assistantTimerTick = this::updateAssistantTimer;
 
     private ScreenshotUserServiceManager userServiceManager;
+    private final CaptureCategoryStore.Listener categoryListener = snapshot -> {
+        FloatingAssistantMenu menu = assistantMenu;
+        if (menu != null) menu.updateCategoryState(snapshot);
+    };
 
     private final ScreenshotUserServiceManager.Listener userServiceListener =
             new ScreenshotUserServiceManager.Listener() {
@@ -185,6 +189,7 @@ public class FloatingOverlayService extends Service {
         latestScreenshotCaptureId = preferences.getString(PREF_LATEST_SCREENSHOT_CAPTURE_ID, null);
         userServiceManager = ScreenshotUserServiceManager.get(this);
         userServiceManager.addListener(userServiceListener);
+        CaptureCategoryStore.addListener(this, categoryListener);
         scanScreenshotIntoMediaStore(latestScreenshotPath);
     }
 
@@ -1143,18 +1148,22 @@ public class FloatingOverlayService extends Service {
                         return kotlin.Unit.INSTANCE;
                     },
                     categoryId -> {
-                        CaptureCategoryStore.setActive(this, categoryId);
-                        String categoryName = CaptureCategoryStore.getActiveName(this);
-                        String categoryPath = CaptureCategoryStore.getActivePath(this);
-                        Toast.makeText(this,
-                                "Category: " + categoryName,
-                                Toast.LENGTH_SHORT).show();
-                        if (userServiceManager != null) {
-                            userServiceManager.recordDiagnosticEvent(null, "OVERLAY_CATEGORY_SELECTED",
-                                    "categoryId=" + CaptureCategoryStore.getActiveId(this)
-                                            + "; categoryName=" + categoryName
-                                            + "; categoryPath=" + categoryPath);
-                        }
+                        CaptureCategoryStore.setActive(this, categoryId, (selected, error) -> {
+                            if (error != null) {
+                                Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+                                return;
+                            }
+                            String categoryName = selected == null ? "Default" : selected.name;
+                            String categoryPath = selected == null
+                                    ? CaptureCategoryStore.DEFAULT_DIRECTORY : selected.path;
+                            Toast.makeText(this, "Category: " + categoryName, Toast.LENGTH_SHORT).show();
+                            if (userServiceManager != null) {
+                                userServiceManager.recordDiagnosticEvent(null, "OVERLAY_CATEGORY_SELECTED",
+                                        "categoryId=" + (selected == null ? "" : selected.id)
+                                                + "; categoryName=" + categoryName
+                                                + "; categoryPath=" + categoryPath);
+                            }
+                        });
                         return kotlin.Unit.INSTANCE;
                     },
                     () -> {
@@ -1888,6 +1897,7 @@ public class FloatingOverlayService extends Service {
         hideOverlay();
 
         userServiceManager.removeListener(userServiceListener);
+        CaptureCategoryStore.removeListener(categoryListener);
 
         captureExecutor.shutdownNow();
         previewExecutor.shutdownNow();

@@ -568,6 +568,8 @@ private fun CategoriesDestination(state: MainScreenState, holder: MainScreenStat
     var name by rememberSaveable { mutableStateOf("") }
     var path by rememberSaveable { mutableStateOf(CaptureCategoryStore.DEFAULT_DIRECTORY) }
     var editorError by remember { mutableStateOf("") }
+    var savingCategory by remember { mutableStateOf(false) }
+    var deletingCategory by remember { mutableStateOf(false) }
     val activeCategory = state.categories.firstOrNull { it.id == state.activeCategoryId }
 
     Column(
@@ -712,11 +714,15 @@ private fun CategoriesDestination(state: MainScreenState, holder: MainScreenStat
             confirmButton = {
                 Button(
                     onClick = {
-                        val error = actions.onSaveCategory(editingId, name, path)
-                        if (error == null) showEditor = false else editorError = error
+                        savingCategory = true
+                        editorError = ""
+                        actions.onSaveCategory(editingId, name, path) { _, error ->
+                            savingCategory = false
+                            if (error == null) showEditor = false else editorError = error
+                        }
                     },
-                    enabled = name.isNotBlank() && path.trim().startsWith("/")
-                ) { Text("Save category") }
+                    enabled = name.isNotBlank() && path.trim().startsWith("/") && !savingCategory
+                ) { Text(if (savingCategory) "Saving…" else "Save category") }
             },
             dismissButton = { TextButton(onClick = { showEditor = false }) { Text("Cancel") } }
         )
@@ -734,11 +740,15 @@ private fun CategoriesDestination(state: MainScreenState, holder: MainScreenStat
             confirmButton = {
                 Button(
                     onClick = {
-                        val error = actions.onDeleteCategory(category.id)
-                        if (error == null) deleteTarget = null else holder.setNotice(error)
+                        deletingCategory = true
+                        actions.onDeleteCategory(category.id) { _, error ->
+                            deletingCategory = false
+                            if (error == null) deleteTarget = null else holder.setNotice(error)
+                        }
                     },
+                    enabled = !deletingCategory,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text("Delete category") }
+                ) { Text(if (deletingCategory) "Deleting…" else "Delete category") }
             },
             dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancel") } }
         )

@@ -40,6 +40,8 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
     private String activeCaptureCategoryName = "";
     private String activeCaptureCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;
     private final MainScreenStateHolder uiState = new MainScreenStateHolder();
+    private final CaptureCategoryStore.Listener categoryListener =
+            snapshot -> uiState.setCategories(snapshot.categories, snapshot.activeCategoryId);
 
 
     private boolean overlayPermissionRequested;
@@ -113,6 +115,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
         userServiceManager = ScreenshotUserServiceManager.get(this);
         userServiceManager.addListener(userServiceListener);
+        CaptureCategoryStore.addListener(this, categoryListener);
         warmUserService();
 
         int savedCompressionLevel = getSharedPreferences(
@@ -858,61 +861,54 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 .edit().putInt(FloatingOverlayService.KEY_COMPRESSION_LEVEL, safeLevel).apply();
     }
     @Override public void onSelectCategory(String id) {
-        CaptureCategoryStore.setActive(this, id);
-        refreshCategories();
-        String activeName = CaptureCategoryStore.getActiveName(this);
-        String activePath = CaptureCategoryStore.getActivePath(this);
-        uiState.setNotice("Category changed to " + activeName + ".");
-        Toast.makeText(this, "Category: " + activeName, Toast.LENGTH_SHORT).show();
-        logDiagnosticEvent(null, "APP_CATEGORY_SELECTED",
-                "categoryId=" + CaptureCategoryStore.getActiveId(this)
-                        + "; categoryName=" + activeName + "; categoryPath=" + activePath);
-    }
-    @Override public String onSaveCategory(String id, String name, String path) {
-        try {
-            boolean created = id == null || id.isEmpty();
-            CaptureCategoryStore.Category saved;
-            if (created) {
-                saved = CaptureCategoryStore.add(this, name, path);
-            } else {
-                CaptureCategoryStore.rename(this, id, name, path);
-                saved = CaptureCategoryStore.getById(this, id);
+        CaptureCategoryStore.setActive(this, id, (selected, error) -> {
+            if (error != null) {
+                uiState.setNotice(error);
+                Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+                return;
             }
-            refreshCategories();
-            if (saved != null) {
+            String activeName = selected == null ? "Default" : selected.name;
+            String activePath = selected == null ? CaptureCategoryStore.DEFAULT_DIRECTORY : selected.path;
+            uiState.setNotice("Category changed to " + activeName + ".");
+            Toast.makeText(this, "Category: " + activeName, Toast.LENGTH_SHORT).show();
+            logDiagnosticEvent(null, "APP_CATEGORY_SELECTED",
+                    "categoryId=" + (selected == null ? "" : selected.id)
+                            + "; categoryName=" + activeName + "; categoryPath=" + activePath);
+        });
+    }
+    @Override public void onSaveCategory(String id, String name, String path,
+                                         CategoryOperationCallback callback) {
+        boolean created = id == null || id.isEmpty();
+        CategoryOperationCallback completion = (saved, error) -> {
+            if (error == null && saved != null) {
                 logDiagnosticEvent(null, created ? "APP_CATEGORY_CREATED" : "APP_CATEGORY_UPDATED",
                         "categoryId=" + saved.id + "; categoryName=" + saved.name
                                 + "; categoryPath=" + saved.path);
                 Toast.makeText(this, created ? "Category created." : "Category updated.",
                         Toast.LENGTH_SHORT).show();
             }
-            return null;
-        } catch (Exception e) {
-            return safeErrorMessage(e);
-        }
+            callback.onComplete(saved, error);
+        };
+        if (created) CaptureCategoryStore.add(this, name, path, completion);
+        else CaptureCategoryStore.rename(this, id, name, path, completion);
     }
-    @Override public String onDeleteCategory(String id) {
-        try {
-            CaptureCategoryStore.Category deleted = CaptureCategoryStore.getById(this, id);
-            boolean wasActive = id != null && id.equals(CaptureCategoryStore.getActiveId(this));
-            CaptureCategoryStore.delete(this, id);
-            refreshCategories();
-            if (deleted != null) {
+    @Override public void onDeleteCategory(String id, CategoryOperationCallback callback) {
+        boolean wasActive = id != null && id.equals(CaptureCategoryStore.getActiveId(this));
+        CaptureCategoryStore.delete(this, id, (deleted, error) -> {
+            if (error == null && deleted != null) {
                 logDiagnosticEvent(null, "APP_CATEGORY_DELETED",
                         "categoryId=" + deleted.id + "; categoryName=" + deleted.name
                                 + "; categoryPath=" + deleted.path
                                 + "; directoryContentsChanged=false");
-                Toast.makeText(this, wasActive
-                        ? "Category deleted. Using Default."
+                Toast.makeText(this, wasActive ? "Category deleted. Using Default."
                         : "Category deleted.", Toast.LENGTH_SHORT).show();
             }
-            return null;
-        } catch (Exception e) {
-            return safeErrorMessage(e);
-        }
+            callback.onComplete(deleted, error);
+        });
     }
     private void refreshCategories() {
-        uiState.setCategories(CaptureCategoryStore.getAll(this), CaptureCategoryStore.getActiveId(this));
+        CaptureCategoryStore.Snapshot snapshot = CaptureCategoryStore.getSnapshot(this);
+        uiState.setCategories(snapshot.categories, snapshot.activeCategoryId);
     }
     @Override public void onRefreshReports() {
         uiState.setReports(uiState.getState().getReports(), true);
@@ -1194,6 +1190,7 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                 permissionResultListener
         );
         userServiceManager.removeListener(userServiceListener);
+        CaptureCategoryStore.removeListener(categoryListener);
 
         super.onDestroy();
     }

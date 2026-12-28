@@ -10,6 +10,7 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application
+        android:name=".ScreenshotApplication"
         android:theme="@style/AppTheme"
         android:label="Screenshot"
         android:icon="@mipmap/ic_launcher"
