@@ -414,10 +414,14 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                     Toast.makeText(this, "Screenshot failed — see History for details", Toast.LENGTH_LONG).show();
                     startFloatingOverlayService();
                 }
-                if (!outcome.isReportSaved()) {
-                    Toast.makeText(this, "Capture report could not be saved: " + outcome.reportSaveResult,
-                            Toast.LENGTH_LONG).show();
-                }
+                if (outcome.reportSaveResult != null
+                    && outcome.reportSaveResult.startsWith("REPORT_SAVE_SUCCESS_FALLBACK")) {
+                Toast.makeText(this,
+                        "Shizuku report storage unavailable. Used all-files access instead.",
+                        Toast.LENGTH_LONG).show();
+            } else if (!outcome.isReportSaved()) {
+                Toast.makeText(this, "Capture report could not be saved: " + outcome.reportSaveResult,
+                        Toast.LENGTH_LONG).show();
             });
         });
     }

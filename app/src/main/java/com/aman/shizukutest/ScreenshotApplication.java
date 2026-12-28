@@ -9,5 +9,6 @@ public final class ScreenshotApplication extends Application {
         super.onCreate();
         CaptureCategoryStore.initialize(this);
         ScreenshotUserServiceManager.get(this).refreshAvailability();
+        ScreenshotCaptureCoordinator.get(this);
     }
 }
