@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/ai_select_live_translate_tip_illustration">
+    <target
+        android:name="scroll_arrow"
+        android:animation="@animator/ai_select_live_translate_tip_gesture_hide"/>
+    <target
+        android:name="scroll_touch_halo"
+        android:animation="@animator/ai_select_live_translate_tip_gesture_hide"/>
+    <target
+        android:name="scroll_touch_dot"
+        android:animation="@animator/ai_select_live_translate_tip_gesture_hide"/>
+    <target
+        android:name="scroll_hand"
+        android:animation="@animator/ai_select_live_translate_tip_gesture_hide"/>
+    <target
+        android:name="zoom_arrow_bottom"
+        android:animation="@animator/ai_select_live_translate_tip_gesture_show"/>
+    <target
+        android:name="zoom_arrow_top"
+        android:animation="@animator/ai_select_live_translate_tip_gesture_show"/>
+    <target
+        android:name="zoom_hand"
+        android:animation="@animator/ai_select_live_translate_tip_gesture_show"/>
+    <target
+        android:name="zoom_finger"
+        android:animation="@animator/ai_select_live_translate_tip_gesture_show"/>
+</animated-vector>

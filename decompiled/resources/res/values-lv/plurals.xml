@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ai_drawing_child_account_notice">
+        <item quantity="zero">Lai izmantotu Galaxy AI paplašinātā intelekta funkcijas, tev jābūt vismaz %d gadus vecam.</item>
+        <item quantity="one">Lai izmantotu Galaxy AI paplašinātā intelekta funkcijas, tev jābūt vismaz %d gadu vecam.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Lai izmantotu Galaxy AI paplašinātā intelekta funkcijas, tev jābūt vismaz %d gadus vecam.</item>
+    </plurals>
+    <plurals name="ai_select_settings_intelligence_feature_child_account_minimum_age_dialog_text">
+        <item quantity="zero">Lai izmantotu intelektiskās funkcijas, tev jābūt vismaz %d gadus vecam.</item>
+        <item quantity="one">Lai izmantotu intelektiskās funkcijas, tev jābūt vismaz %d gadu vecam.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Lai izmantotu intelektiskās funkcijas, tev jābūt vismaz %d gadus vecam.</item>
+    </plurals>
+    <plurals name="move_to_trash_file">
+        <item quantity="zero">Vai pārvietot %d failus uz atkritni?</item>
+        <item quantity="one">Vai pārvietot %d failu uz atkritni?</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Vai pārvietot %d failus uz atkritni?</item>
+    </plurals>
+    <plurals name="mtrl_badge_content_description">
+        <item quantity="zero">%d jaunu paziņojumu</item>
+        <item quantity="one">%d jauns paziņojums</item>
+        <item quantity="other">%d jauni paziņojumi</item>
+    </plurals>
+    <plurals name="multi_add_event_add_count">
+        <item quantity="zero">Piev. %d notik.</item>
+        <item quantity="one">Piev. %d notik.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Piev. %d notik.</item>
+    </plurals>
+    <plurals name="multi_add_event_added">
+        <item quantity="zero">%d notikumi ir pievienots kalendārā.</item>
+        <item quantity="one">%d notikums ir pievienots kalendārā.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d notikumi ir pievienots kalendārā.</item>
+    </plurals>
+    <plurals name="multi_select_areas_selected">
+        <item quantity="zero">Izvēlēti %d apgabali</item>
+        <item quantity="one">Izvēlēts %d apgabals</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Izvēlēti %d apgabali</item>
+    </plurals>
+    <plurals name="object_capture_toast_could_not_add_more_than_n_stickers">
+        <item quantity="zero">Var pievienot ne vairāk kā %d uzlīmes. Lai noņemtu uzlīmes, atveriet fotoattēlu redaktoru programmā Galerija.</item>
+        <item quantity="one">Var pievienot ne vairāk kā %d uzlīmi. Lai noņemtu uzlīmes, atveriet fotoattēlu redaktoru programmā Galerija.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Var pievienot ne vairāk kā %d uzlīmes. Lai noņemtu uzlīmes, atveriet fotoattēlu redaktoru programmā Galerija.</item>
+    </plurals>
+    <plurals name="screen_recorder_minutes">
+        <item quantity="zero">%d minūtes</item>
+        <item quantity="one">%d minūte</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d minūtes</item>
+    </plurals>
+    <plurals name="screen_recorder_seconds">
+        <item quantity="zero">%d sekundes</item>
+        <item quantity="one">%d sekunde</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d sekundes</item>
+    </plurals>
+    <plurals name="toast_cant_show_more_than_pd_colors">
+        <item quantity="zero">Var parādīt ne vairāk kā %d krāsas.</item>
+        <item quantity="one">Var parādīt ne vairāk kā %d krāsu.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Var parādīt ne vairāk kā %d krāsas.</item>
+    </plurals>
+</resources>

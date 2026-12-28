@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:clipChildren="false"
+    android:layout_width="@dimen/ai_select_capsule_outline_height_width"
+    android:layout_height="@dimen/ai_select_capsule_outline_height_width">
+    <FrameLayout
+        android:layout_gravity="center"
+        android:clipChildren="false"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content">
+        <LinearLayout
+            android:gravity="center"
+            android:layout_gravity="center"
+            android:orientation="horizontal"
+            android:id="@+id/capture_ai_bottom_overflow_menu"
+            android:background="@drawable/ai_select_capsule_more_button_background"
+            android:layout_width="@dimen/ai_select_capsule_height_width"
+            android:layout_height="@dimen/ai_select_capsule_height_width"
+            android:contentDescription="@string/ai_select_more_option_button">
+            <ImageView
+                android:layout_gravity="center"
+                android:id="@+id/capture_ai_bottom_overflow_menu_icon"
+                android:layout_width="@dimen/ai_select_capsule_image_height_width"
+                android:layout_height="@dimen/ai_select_capsule_image_height_width"
+                android:src="@drawable/ai_select_capsule_more"
+                android:scaleType="centerCrop"
+                app:tint="@color/capsule_tint_color"/>
+        </LinearLayout>
+    </FrameLayout>
+</FrameLayout>

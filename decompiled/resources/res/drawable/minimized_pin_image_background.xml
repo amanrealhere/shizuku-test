@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <padding
+                android:left="0.6dp"
+                android:top="0.6dp"
+                android:right="0.6dp"
+                android:bottom="0.6dp"/>
+            <solid android:color="#03cccccc"/>
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <padding
+                android:left="0.6dp"
+                android:top="0.6dp"
+                android:right="0.6dp"
+                android:bottom="0.6dp"/>
+            <solid android:color="#09cccccc"/>
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <padding
+                android:left="0.6dp"
+                android:top="0.6dp"
+                android:right="0.6dp"
+                android:bottom="0.6dp"/>
+            <solid android:color="#0dcccccc"/>
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <padding
+                android:left="0.6dp"
+                android:top="0.6dp"
+                android:right="0.6dp"
+                android:bottom="0.6dp"/>
+            <solid android:color="#15cccccc"/>
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <padding
+                android:left="0.6dp"
+                android:top="0.6dp"
+                android:right="0.6dp"
+                android:bottom="0.6dp"/>
+            <solid android:color="#1acccccc"/>
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/multi_pin_mini_thumbnail_background_color"/>
+            <size
+                android:height="60dp"
+                android:width="60dp"/>
+        </shape>
+    </item>
+</layer-list>

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ai_drawing_child_account_notice">
+        <item quantity="zero">You need to be at least %d years old to use Galaxy AI&apos;s advanced intelligence features.</item>
+        <item quantity="one">You need to be at least %d years old to use Galaxy AI&apos;s advanced intelligence features.</item>
+        <item quantity="two">You need to be at least %d years old to use Galaxy AI&apos;s advanced intelligence features.</item>
+        <item quantity="few">You need to be at least %d years old to use Galaxy AI&apos;s advanced intelligence features.</item>
+        <item quantity="many">You need to be at least %d years old to use Galaxy AI&apos;s advanced intelligence features.</item>
+        <item quantity="other">You need to be at least %d years old to use Galaxy AI&apos;s advanced intelligence features.</item>
+    </plurals>
+    <plurals name="ai_select_settings_intelligence_feature_child_account_minimum_age_dialog_text">
+        <item quantity="zero">You need to be at least %d years old to use intelligent features.</item>
+        <item quantity="one">You need to be at least %d year old to use intelligent features.</item>
+        <item quantity="two">You need to be at least %d years old to use intelligent features.</item>
+        <item quantity="few">You need to be at least %d years old to use intelligent features.</item>
+        <item quantity="many">You need to be at least %d years old to use intelligent features.&gt;</item>
+        <item quantity="other">You need to be at least %d years old to use intelligent features.</item>
+    </plurals>
+    <plurals name="move_to_trash_file">
+        <item quantity="one">Move %d file to the Trash?</item>
+        <item quantity="other">Move %d files to the Trash?</item>
+    </plurals>
+    <plurals name="mtrl_badge_content_description">
+        <item quantity="one">%d new notification</item>
+        <item quantity="other">%d new notifications</item>
+    </plurals>
+    <plurals name="multi_add_event_add_count">
+        <item quantity="zero">Add %d events</item>
+        <item quantity="one">Add %d event</item>
+        <item quantity="two">Add %d events</item>
+        <item quantity="few">Add %d events</item>
+        <item quantity="many">Add %d events</item>
+        <item quantity="other">Add %d events</item>
+    </plurals>
+    <plurals name="multi_add_event_added">
+        <item quantity="zero">%d events added to Calendar.</item>
+        <item quantity="one">%d event added to Calendar.</item>
+        <item quantity="two">%d events added to Calendar.</item>
+        <item quantity="few">%d events added to Calendar.</item>
+        <item quantity="many">%d events added to Calendar.</item>
+        <item quantity="other">%d events added to Calendar.</item>
+    </plurals>
+    <plurals name="multi_select_areas_selected">
+        <item quantity="zero">%d areas selected</item>
+        <item quantity="one">%d area selected</item>
+        <item quantity="two">%d areas selected</item>
+        <item quantity="few">%d areas selected</item>
+        <item quantity="many">%d areas selected</item>
+        <item quantity="other">%d areas selected</item>
+    </plurals>
+    <plurals name="object_capture_toast_could_not_add_more_than_n_stickers">
+        <item quantity="zero">Can&apos;t add more than %d stickers. Go to the photo editor in Gallery to remove stickers.</item>
+        <item quantity="one">Can&apos;t add more than %d sticker. Go to the photo editor in Gallery to remove stickers.</item>
+        <item quantity="two">Can&apos;t add more than %d stickers. Go to the photo editor in Gallery to remove stickers.</item>
+        <item quantity="few">Can&apos;t add more than %d stickers. Go to the photo editor in Gallery to remove stickers.</item>
+        <item quantity="many">Can&apos;t add more than %d stickers. Go to the photo editor in Gallery to remove stickers.</item>
+        <item quantity="other">Can&apos;t add more than %d stickers. Go to the photo editor in Gallery to remove stickers.</item>
+    </plurals>
+    <plurals name="screen_recorder_minutes">
+        <item quantity="zero">%d minutes</item>
+        <item quantity="one">%d minute</item>
+        <item quantity="two">%d minutes</item>
+        <item quantity="few">%d minutes</item>
+        <item quantity="many">%d minutes</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="screen_recorder_seconds">
+        <item quantity="zero">%d seconds</item>
+        <item quantity="one">%d second</item>
+        <item quantity="two">%d seconds</item>
+        <item quantity="few">%d seconds</item>
+        <item quantity="many">%d seconds</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+    <plurals name="toast_cant_show_more_than_pd_colors">
+        <item quantity="zero">Can&apos;t show more than %d colors.</item>
+        <item quantity="one">Can&apos;t show more than %d colors.</item>
+        <item quantity="two">Can&apos;t show more than %d colors.</item>
+        <item quantity="few">Can&apos;t show more than %d colors.</item>
+        <item quantity="many">Can&apos;t show more than %d colors.</item>
+        <item quantity="other">Can&apos;t show more than %d colors.</item>
+    </plurals>
+</resources>

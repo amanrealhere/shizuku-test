@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <FrameLayout
+        android:theme="@style/SmartSelectRecoilTheme"
+        android:id="@+id/pin_confirm_button"
+        android:background="@drawable/crop_done_button_ripple"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:stateListAnimator="?attr/seslSmallTouchAnimator">
+        <Button
+            android:textSize="@dimen/crop_done_button_text_size"
+            android:textColor="@color/crop_done_text_color"
+            android:background="@drawable/stroke_background_for_blur_button"
+            android:clickable="false"
+            android:duplicateParentState="true"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="@dimen/pin_to_screen_button_min_width"
+            android:minHeight="@dimen/crop_done_button_height"
+            android:text="@string/preview_pin_insert"
+            android:shadowColor="@color/crop_done_button_shadow_color"
+            android:shadowDy="1"
+            android:fontFamily="sec"
+            android:paddingStart="@dimen/crop_done_button_padding"
+            android:paddingEnd="@dimen/crop_done_button_padding"
+            android:textFontWeight="600"/>
+    </FrameLayout>
+</FrameLayout>

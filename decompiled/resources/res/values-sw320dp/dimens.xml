@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="smart_select_meta_text_card_text_max_height">122dp</dimen>
+</resources>

@@ -1,0 +1,50 @@
+package com.samsung.android.uikit.visualeffect.surfaceeffects.circularreveal;
+
+import android.graphics.RuntimeShader;
+import kotlin.Metadata;
+import kotlin.jvm.internal.AbstractC6416u;
+import kotlin.jvm.internal.DefaultConstructorMarker;
+
+/* JADX INFO: loaded from: classes2.dex */
+@Metadata(m14255d1 = {"\u0000\u001a\n\u0002\u0018\u0002\n\u0002\u0018\u0002\n\u0002\b\u0002\n\u0002\u0010\u0002\n\u0000\n\u0002\u0010\u0007\n\u0002\b\u0006\b\u0007\u0018\u0000 \u000b2\u00020\u0001:\u0001\u000bB\u0005¢\u0006\u0002\u0010\u0002J\u000e\u0010\u0003\u001a\u00020\u00042\u0006\u0010\u0005\u001a\u00020\u0006J\u0016\u0010\u0007\u001a\u00020\u00042\u0006\u0010\b\u001a\u00020\u00062\u0006\u0010\t\u001a\u00020\u0006J\u000e\u0010\n\u001a\u00020\u00042\u0006\u0010\u0005\u001a\u00020\u0006¨\u0006\f"}, m14256d2 = {"Lcom/samsung/android/uikit/visualeffect/surfaceeffects/circularreveal/CircularRevealShader;", "Landroid/graphics/RuntimeShader;", "()V", "setBlur", "", "value", "", "setCenter", "x", "y", "setRadius", "Companion", "VisualEffect-0.0.10_release"}, m14257k = 1, m14258mv = {1, 8, 0}, m14260xi = 48)
+public final class CircularRevealShader extends RuntimeShader {
+    private static final String CIRCLE_SPARKLE_SHADER = "\n            uniform shader in_src;\n            uniform half in_radius;\n            uniform vec2 in_maskCenter;\n            uniform half in_blur;\n        \n            float soften(float d, float blur) {\n                float blurHalf = blur * 0.5;\n                return smoothstep(-blurHalf, blurHalf, d);\n            }\n\n            float subtract(float outer, float inner) {\n                return max(outer, -inner);\n            }\n        \n            float sdCircle(vec2 p, float r) {\n                return (length(p)-r) / r;\n            }\n\n            float circleRing(vec2 p, float radius) {\n                float thicknessHalf = radius * 0.25;\n\n                float outerCircle = sdCircle(p, radius + thicknessHalf);\n                float innerCircle = sdCircle(p, radius);\n\n                return subtract(outerCircle, innerCircle);\n            }\n            vec4 main(vec2 p) {\n                half4 src = in_src.eval(p);\n                half mask = soften(sdCircle(p - in_maskCenter, in_radius), in_blur);\n    \n                return src * mask;\n            }\n            ";
+    private static final String MAIN_SHADER = "\n            vec4 main(vec2 p) {\n                half4 src = in_src.eval(p);\n                half mask = soften(sdCircle(p - in_maskCenter, in_radius), in_blur);\n    \n                return src * mask;\n            }\n            ";
+    private static final String REVEAL_SHADER = "\n            uniform shader in_src;\n            uniform half in_radius;\n            uniform vec2 in_maskCenter;\n            uniform half in_blur;\n        \n            float soften(float d, float blur) {\n                float blurHalf = blur * 0.5;\n                return smoothstep(-blurHalf, blurHalf, d);\n            }\n\n            float subtract(float outer, float inner) {\n                return max(outer, -inner);\n            }\n        \n            float sdCircle(vec2 p, float r) {\n                return (length(p)-r) / r;\n            }\n\n            float circleRing(vec2 p, float radius) {\n                float thicknessHalf = radius * 0.25;\n\n                float outerCircle = sdCircle(p, radius + thicknessHalf);\n                float innerCircle = sdCircle(p, radius);\n\n                return subtract(outerCircle, innerCircle);\n            }\n            vec4 main(vec2 p) {\n                half4 src = in_src.eval(p);\n                half mask = soften(sdCircle(p - in_maskCenter, in_radius), in_blur);\n    \n                return src * mask;\n            }\n            ";
+    private static final String UNIFORMS = "\n            uniform shader in_src;\n            uniform half in_radius;\n            uniform vec2 in_maskCenter;\n            uniform half in_blur;\n            ";
+
+    /* JADX INFO: renamed from: Companion, reason: from kotlin metadata */
+    public static final Companion INSTANCE = new Companion(null);
+    private static final String TAG = AbstractC6416u.f28156a.mo14287b(CircularRevealShader.class).mo14268k();
+
+    @Metadata(m14255d1 = {"\u0000\u0014\n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0002\b\u0002\n\u0002\u0010\u000e\n\u0002\b\u0006\b\u0086\u0003\u0018\u00002\u00020\u0001B\u0007\b\u0002¢\u0006\u0002\u0010\u0002J\b\u0010\t\u001a\u00020\u0004H\u0002R\u000e\u0010\u0003\u001a\u00020\u0004X\u0082T¢\u0006\u0002\n\u0000R\u000e\u0010\u0005\u001a\u00020\u0004X\u0082T¢\u0006\u0002\n\u0000R\u000e\u0010\u0006\u001a\u00020\u0004X\u0082T¢\u0006\u0002\n\u0000R\u0010\u0010\u0007\u001a\u0004\u0018\u00010\u0004X\u0082\u0004¢\u0006\u0002\n\u0000R\u000e\u0010\b\u001a\u00020\u0004X\u0082T¢\u0006\u0002\n\u0000¨\u0006\n"}, m14256d2 = {"Lcom/samsung/android/uikit/visualeffect/surfaceeffects/circularreveal/CircularRevealShader$Companion;", "", "()V", "CIRCLE_SPARKLE_SHADER", "", "MAIN_SHADER", "REVEAL_SHADER", "TAG", "UNIFORMS", "buildShader", "VisualEffect-0.0.10_release"}, m14257k = 1, m14258mv = {1, 8, 0}, m14260xi = 48)
+    public static final class Companion {
+        public /* synthetic */ Companion(DefaultConstructorMarker defaultConstructorMarker) {
+            this();
+        }
+
+        /* JADX INFO: Access modifiers changed from: private */
+        public final String buildShader() {
+            return "\n            uniform shader in_src;\n            uniform half in_radius;\n            uniform vec2 in_maskCenter;\n            uniform half in_blur;\n        \n            float soften(float d, float blur) {\n                float blurHalf = blur * 0.5;\n                return smoothstep(-blurHalf, blurHalf, d);\n            }\n\n            float subtract(float outer, float inner) {\n                return max(outer, -inner);\n            }\n        \n            float sdCircle(vec2 p, float r) {\n                return (length(p)-r) / r;\n            }\n\n            float circleRing(vec2 p, float radius) {\n                float thicknessHalf = radius * 0.25;\n\n                float outerCircle = sdCircle(p, radius + thicknessHalf);\n                float innerCircle = sdCircle(p, radius);\n\n                return subtract(outerCircle, innerCircle);\n            }\n            vec4 main(vec2 p) {\n                half4 src = in_src.eval(p);\n                half mask = soften(sdCircle(p - in_maskCenter, in_radius), in_blur);\n    \n                return src * mask;\n            }\n            ";
+        }
+
+        private Companion() {
+        }
+    }
+
+    public CircularRevealShader() {
+        super(INSTANCE.buildShader());
+    }
+
+    public final void setBlur(float value) {
+        setFloatUniform("in_blur", value);
+    }
+
+    public final void setCenter(float x2, float y6) {
+        setFloatUniform("in_maskCenter", x2, y6);
+    }
+
+    public final void setRadius(float value) {
+        setFloatUniform("in_radius", value);
+    }
+}

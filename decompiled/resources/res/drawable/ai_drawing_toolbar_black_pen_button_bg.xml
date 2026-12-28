@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true">
+        <ripple android:color="@color/toolbar_black_pen_button_bg_color">
+            <item android:id="@android:id/mask">
+                <shape android:shape="oval">
+                    <solid android:color="@color/toolbar_black_pen_button_bg_color"/>
+                </shape>
+            </item>
+        </ripple>
+    </item>
+    <item android:state_selected="true">
+        <shape
+            android:tint="@color/toolbar_black_pen_button_bg_color"
+            android:shape="oval"/>
+    </item>
+    <item android:state_selected="false">
+        <shape android:shape="oval"/>
+    </item>
+</selector>

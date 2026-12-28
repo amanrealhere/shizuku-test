@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:background="#4d4d52"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <ImageView
+        android:layout_gravity="end"
+        android:id="@+id/ftu_close_button"
+        android:background="@drawable/ai_select_ftu_close"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginTop="12dp"
+        android:contentDescription="@string/ai_select_ftu_close_button"
+        android:layout_marginEnd="12dp"/>
+    <ImageView
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/ai_select_ftu_image"
+        android:layout_width="252dp"
+        android:layout_height="158dp"/>
+    <TextView
+        android:textSize="15dp"
+        android:textColor="#fcfcff"
+        android:layout_gravity="center_horizontal"
+        android:layout_width="252dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="24dp"
+        android:text="@string/ai_select_edge_panel_handle_tip"
+        style="@style/sec_400"/>
+</LinearLayout>

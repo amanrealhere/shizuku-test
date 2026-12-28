@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:textSize="15sp"
+    android:textColor="#ff706f6f"
+    android:tag="layout/style_spinner_text_view_0"
+    android:padding="3dp"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"/>

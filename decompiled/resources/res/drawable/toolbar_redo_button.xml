@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="24dp"
+    android:width="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/screenwriter_top_toolbar_button_tint"
+        android:pathData="M14.38,5.52L19.33,10.469C19.623,10.762 19.623,11.237 19.33,11.53L14.38,16.48C14.087,16.773 13.613,16.773 13.32,16.48C13.027,16.187 13.027,15.712 13.32,15.419L16.989,11.75H7.09C6.399,11.75 5.84,12.309 5.84,13V18C5.84,18.414 5.504,18.75 5.09,18.75C4.676,18.75 4.34,18.414 4.34,18V13C4.34,11.481 5.571,10.25 7.09,10.25H16.989L13.32,6.58C13.027,6.287 13.027,5.813 13.32,5.52C13.613,5.227 14.087,5.227 14.38,5.52Z"
+        android:fillType="evenOdd"/>
+</vector>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="flash_annotate_edit_toolbar_margin_horizontal">24dp</dimen>
+    <dimen name="flash_annotate_edit_toolbar_margin_vertical">34dp</dimen>
+    <dimen name="toolbar_layout_margin_bottom">82dp</dimen>
+    <dimen name="toolbar_layout_margin_top">68dp</dimen>
+</resources>

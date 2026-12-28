@@ -1,0 +1,20 @@
+{
+  "id": "rewind_app_allowlist",
+  "version": "2026.09.08",
+  "allowList": [
+    "com.facebook.katana",
+    "com.facebook.lite",
+    "com.instagram.android",
+    "com.google.android.youtube",
+    "com.zhiliaoapp.musically",
+    "com.zhiliaoapp.musically.go",
+    "com.ss.android.ugc.trill",
+    "com.ss.android.ugc.tiktok.lite",
+    "com.tiktok.lite.go",
+    "com.twitter.android",
+    "com.kakao.talk",
+    "com.snapchat.android",
+    "com.spotify.music",
+    "com.google.android.apps.youtube.music"
+  ]
+}

@@ -1,0 +1,41 @@
+package com.samsung.android.sdk.routines.p070v3.data.parameter.type;
+
+import kotlin.Metadata;
+
+/* JADX INFO: loaded from: classes2.dex */
+@Metadata(m14255d1 = {"\u0000\u0010\n\u0002\u0018\u0002\n\u0002\u0010\u0000\n\u0002\u0010\u000e\n\u0002\b\"\bÆ\u0002\u0018\u00002\u00020\u0001R\u0014\u0010\u0003\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0003\u0010\u0004R\u0014\u0010\u0005\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0005\u0010\u0004R\u0014\u0010\u0006\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0006\u0010\u0004R\u0014\u0010\u0007\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0007\u0010\u0004R\u0014\u0010\b\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\b\u0010\u0004R\u0014\u0010\t\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\t\u0010\u0004R\u0014\u0010\n\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\n\u0010\u0004R\u0014\u0010\u000b\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u000b\u0010\u0004R\u0014\u0010\f\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\f\u0010\u0004R\u0014\u0010\r\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\r\u0010\u0004R\u0014\u0010\u000e\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u000e\u0010\u0004R\u0014\u0010\u000f\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u000f\u0010\u0004R\u0014\u0010\u0010\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0010\u0010\u0004R\u0014\u0010\u0011\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0011\u0010\u0004R\u0014\u0010\u0012\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0012\u0010\u0004R\u0014\u0010\u0013\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0013\u0010\u0004R\u0014\u0010\u0014\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0014\u0010\u0004R\u0014\u0010\u0015\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0015\u0010\u0004R\u0014\u0010\u0016\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0016\u0010\u0004R\u0014\u0010\u0017\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0017\u0010\u0004R\u0014\u0010\u0018\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0018\u0010\u0004R\u0014\u0010\u0019\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u0019\u0010\u0004R\u0014\u0010\u001a\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u001a\u0010\u0004R\u0014\u0010\u001b\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u001b\u0010\u0004R\u0014\u0010\u001c\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u001c\u0010\u0004R\u0014\u0010\u001d\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u001d\u0010\u0004R\u0014\u0010\u001e\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u001e\u0010\u0004R\u0014\u0010\u001f\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\u001f\u0010\u0004R\u0014\u0010 \u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b \u0010\u0004R\u0014\u0010!\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b!\u0010\u0004R\u0014\u0010\"\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b\"\u0010\u0004R\u0014\u0010#\u001a\u00020\u00028\u0006X\u0086T¢\u0006\u0006\n\u0004\b#\u0010\u0004¨\u0006$"}, m14256d2 = {"Lcom/samsung/android/sdk/routines/v3/data/parameter/type/ParameterTypeConst;", "", "", "TYPE_BOOLEAN", "Ljava/lang/String;", "TYPE_LIST_BOOLEAN", "TYPE_PARAMETER_LIST_BOOLEAN", "TYPE_NUMBER", "TYPE_LIST_NUMBER", "TYPE_PARAMETER_LIST_NUMBER", "TYPE_STRING", "TYPE_LIST_STRING", "TYPE_PARAMETER_LIST_STRING", "TYPE_ENUM", "TYPE_LIST_ENUM", "TYPE_IMAGE", "TYPE_LIST_IMAGE", "TYPE_FILE", "TYPE_LIST_FILE", "TYPE_AUDIO_FILE", "TYPE_LIST_AUDIO_FILE", "TYPE_LOCATION", "TYPE_DATE_TIME", "TYPE_TIME_OF_DAY", "TYPE_NOTE", "TYPE_LIST_NOTE", "TYPE_TASK", "TYPE_LIST_TASK", "TYPE_EVENT", "TYPE_LIST_EVENT", "TYPE_ALARM", "TYPE_LIST_ALARM", "TYPE_PHOTO_ALBUM", "TYPE_OBJECT", "TYPE_LIST_OBJECT", "TYPE_ANY", "routine-plugin-sdk-4.0.27_release"}, m14257k = 1, m14258mv = {2, 1, 0}, m14260xi = 48)
+public final class ParameterTypeConst {
+    public static final ParameterTypeConst INSTANCE = new ParameterTypeConst();
+    public static final String TYPE_ALARM = "ALARM";
+    public static final String TYPE_ANY = "ANY";
+    public static final String TYPE_AUDIO_FILE = "AUDIO_FILE";
+    public static final String TYPE_BOOLEAN = "BOOLEAN";
+    public static final String TYPE_DATE_TIME = "DATE_TIME";
+    public static final String TYPE_ENUM = "ENUM";
+    public static final String TYPE_EVENT = "EVENT";
+    public static final String TYPE_FILE = "FILE";
+    public static final String TYPE_IMAGE = "IMAGE";
+    public static final String TYPE_LIST_ALARM = "LIST_ALARM";
+    public static final String TYPE_LIST_AUDIO_FILE = "LIST_AUDIO_FILE";
+    public static final String TYPE_LIST_BOOLEAN = "LIST{BOOLEAN}";
+    public static final String TYPE_LIST_ENUM = "LIST_ENUM";
+    public static final String TYPE_LIST_EVENT = "LIST_EVENT";
+    public static final String TYPE_LIST_FILE = "LIST_FILE";
+    public static final String TYPE_LIST_IMAGE = "LIST_IMAGE";
+    public static final String TYPE_LIST_NOTE = "LIST_NOTE";
+    public static final String TYPE_LIST_NUMBER = "LIST{NUMBER}";
+    public static final String TYPE_LIST_OBJECT = "LIST_OBJECT";
+    public static final String TYPE_LIST_STRING = "LIST{STRING}";
+    public static final String TYPE_LIST_TASK = "LIST_TASK";
+    public static final String TYPE_LOCATION = "LOCATION";
+    public static final String TYPE_NOTE = "NOTE";
+    public static final String TYPE_NUMBER = "NUMBER";
+    public static final String TYPE_OBJECT = "OBJECT";
+    public static final String TYPE_PARAMETER_LIST_BOOLEAN = "LIST_BOOLEAN";
+    public static final String TYPE_PARAMETER_LIST_NUMBER = "LIST_NUMBER";
+    public static final String TYPE_PARAMETER_LIST_STRING = "LIST_STRING";
+    public static final String TYPE_PHOTO_ALBUM = "PHOTO_ALBUM";
+    public static final String TYPE_STRING = "STRING";
+    public static final String TYPE_TASK = "TASK";
+    public static final String TYPE_TIME_OF_DAY = "TIME_OF_DAY";
+}

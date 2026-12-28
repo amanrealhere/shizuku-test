@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ai_drawing_child_account_notice">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Ní foláir duit a bheith %d bhliain d&apos;aois ar a laghad le gnéithe ardintleachta Galaxy AI a úsáid.</item>
+        <item quantity="two">Ní foláir duit a bheith %d bhliain d&apos;aois ar a laghad le gnéithe ardintleachta Galaxy AI a úsáid.</item>
+        <item quantity="few">Ní foláir duit a bheith %d bliana d&apos;aois ar a laghad le gnéithe ardintleachta Galaxy AI a úsáid.</item>
+        <item quantity="many">Ní foláir duit a bheith %d mbliana d&apos;aois ar a laghad le gnéithe ardintleachta Galaxy AI a úsáid.</item>
+        <item quantity="other">Ní foláir duit a bheith %d bliain d&apos;aois ar a laghad le gnéithe ardintleachta Galaxy AI a úsáid.</item>
+    </plurals>
+    <plurals name="ai_select_settings_intelligence_feature_child_account_minimum_age_dialog_text">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Ní foláir duit a bheith %d bhliain d&apos;aois ar a laghad le gnéithe intleachta a úsáid.</item>
+        <item quantity="two">Ní foláir duit a bheith %d bhliain d&apos;aois ar a laghad le gnéithe intleachta a úsáid.</item>
+        <item quantity="few">Ní foláir duit a bheith %d bliana d&apos;aois ar a laghad le gnéithe intleachta a úsáid.</item>
+        <item quantity="many">Ní foláir duit a bheith %d mbliana d&apos;aois ar a laghad le gnéithe intleachta a úsáid.</item>
+        <item quantity="other">Ní foláir duit a bheith %d bliain d&apos;aois ar a laghad le gnéithe intleachta a úsáid.</item>
+    </plurals>
+    <plurals name="move_to_trash_file">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Bog %d chomhad chuig an mBruscar?</item>
+        <item quantity="two">Bog %d chomhad chuig an mBruscar?</item>
+        <item quantity="few">Bog %d chomhad chuig an mBruscar?</item>
+        <item quantity="many">Bog %d gcomhad chuig an mBruscar?</item>
+        <item quantity="other">Bog %d comhad chuig an mBruscar?</item>
+    </plurals>
+    <plurals name="multi_add_event_add_count">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">C. %d imeacht leis</item>
+        <item quantity="two">C. %d imeacht leis</item>
+        <item quantity="few">C. %d imeacht leis</item>
+        <item quantity="many">C. %d n-imeacht leis</item>
+        <item quantity="other">C. %d imeacht leis</item>
+    </plurals>
+    <plurals name="multi_add_event_added">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d imeacht curtha le Féilire.</item>
+        <item quantity="two">%d imeacht curtha le Féilire.</item>
+        <item quantity="few">%d imeacht curtha le Féilire.</item>
+        <item quantity="many">%d n-imeacht curtha le Féilire.</item>
+        <item quantity="other">%d imeacht curtha le Féilire.</item>
+    </plurals>
+    <plurals name="multi_select_areas_selected">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d limistéar roghnaithe</item>
+        <item quantity="two">%d limistéar roghnaithe</item>
+        <item quantity="few">%d limistéar roghnaithe</item>
+        <item quantity="many">%d limistéar roghnaithe</item>
+        <item quantity="other">%d limistéar roghnaithe</item>
+    </plurals>
+    <plurals name="object_capture_toast_could_not_add_more_than_n_stickers">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Ní féidir níos mó ná %d ghreamán a chur leis. Gabh chuig an eagarthóir grianghraf i nGailearaí le greamáin a bhaint.</item>
+        <item quantity="two">Ní féidir níos mó ná %d ghreamán a chur leis. Gabh chuig an eagarthóir grianghraf i nGailearaí le greamáin a bhaint.</item>
+        <item quantity="few">Ní féidir níos mó ná %d ghreamán a chur leis. Gabh chuig an eagarthóir grianghraf i nGailearaí le greamáin a bhaint.</item>
+        <item quantity="many">Ní féidir níos mó ná %d ngreamán a chur leis. Gabh chuig an eagarthóir grianghraf i nGailearaí le greamáin a bhaint.</item>
+        <item quantity="other">Ní féidir níos mó ná %d greamán a chur leis. Gabh chuig an eagarthóir grianghraf i nGailearaí le greamáin a bhaint.</item>
+    </plurals>
+    <plurals name="screen_recorder_minutes">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d nóiméad</item>
+        <item quantity="two">%d nóiméad</item>
+        <item quantity="few">%d nóiméad</item>
+        <item quantity="many">%d nóiméad</item>
+        <item quantity="other">%d nóiméad</item>
+    </plurals>
+    <plurals name="screen_recorder_seconds">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d soicind</item>
+        <item quantity="two">%d shoicind</item>
+        <item quantity="few">%d shoicind</item>
+        <item quantity="many">%d soicind</item>
+        <item quantity="other">%d soicind</item>
+    </plurals>
+    <plurals name="toast_cant_show_more_than_pd_colors">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Ní féidir níos mó ná %d dath a thaispeáint.</item>
+        <item quantity="two">Ní féidir níos mó ná %d dhath a thaispeáint.</item>
+        <item quantity="few">Ní féidir níos mó ná %d dhath a thaispeáint.</item>
+        <item quantity="many">Ní féidir níos mó ná %d ndath a thaispeáint.</item>
+        <item quantity="other">Ní féidir níos mó ná %d dath a thaispeáint.</item>
+    </plurals>
+</resources>

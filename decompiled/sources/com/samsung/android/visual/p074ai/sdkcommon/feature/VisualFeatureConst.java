@@ -1,0 +1,51 @@
+package com.samsung.android.visual.p074ai.sdkcommon.feature;
+
+/* JADX INFO: loaded from: classes2.dex */
+public final class VisualFeatureConst {
+    public static final String CLOUD_URI_STRING = "content://com.samsung.android.visual.cloudcore.feature";
+    public static final String FEATURE_AI_ERASER_ON_DEVICE = "FEATURE_AI_ERASER_ON_DEVICE";
+    public static final String FEATURE_B2B_ACCOUNT = "FEATURE_B2B_ACCOUNT";
+    public static final String FEATURE_C2PA = "FEATURE_C2PA";
+    public static final String FEATURE_DESIGN_ARTWORK = "FEATURE_DESIGN_ARTWORK";
+    public static final String FEATURE_DESIGN_CUSTOM_STYLE_DRAWING = "FEATURE_DESIGN_CUSTOM_STYLE_DRAWING";
+    public static final String FEATURE_DESIGN_IMAGE = "FEATURE_DESIGN_IMAGE";
+    public static final String FEATURE_DESIGN_STICKER = "FEATURE_DESIGN_STICKER";
+    public static final String FEATURE_DOWNLOAD = "FEATURE_DOWNLOAD";
+    public static final String FEATURE_GEN_EDIT_ON_DEVICE = "FEATURE_GEN_EDIT_ON_DEVICE";
+    public static final String FEATURE_GEN_STICKER = "FEATURE_GEN_STICKER";
+    public static final String FEATURE_HARMONIZATION_ON_DEVICE = "FEATURE_HARMONIZATION_ON_DEVICE";
+    public static final String FEATURE_IMAGE_CONVERSION = "FEATURE_IMAGE_CONVERSION";
+    public static final String FEATURE_IMAGE_CONVERSION_ON_DEVICE = "FEATURE_IMAGE_CONVERSION_ON_DEVICE";
+    public static final String FEATURE_PET_PORTRAIT = "FEATURE_PET_PORTRAIT";
+    public static final String FEATURE_PET_PORTRAIT_ON_DEVICE = "FEATURE_PET_PORTRAIT_ON_DEVICE";
+    public static final String FEATURE_PORTRAIT = "FEATURE_PORTRAIT";
+    public static final String FEATURE_PORTRAIT_ON_DEVICE = "FEATURE_PORTRAIT_ON_DEVICE";
+    public static final String FEATURE_PORTRAIT_RELIGHT_ON_DEVICE = "FEATURE_PORTRAIT_RELIGHT_ON_DEVICE";
+    public static final String FEATURE_PREREQUISITE = "FEATURE_PREREQUISITE";
+    public static final String FEATURE_RECOMPOSITION = "FEATURE_RECOMPOSITION";
+    public static final String FEATURE_RESTYLING = "FEATURE_RESTYLING";
+    public static final String FEATURE_SKETCH_GUIDED_EDITING = "FEATURE_SKETCH_GUIDE_EDITING";
+    public static final String FEATURE_SKETCH_GUIDED_EDITING_CROPPING_RECT = "FEATURE_SKETCH_GUIDE_EDITING_CROPPING_RECT";
+    public static final String FEATURE_SKETCH_GUIDED_EDITING_ON_DEVICE = "FEATURE_SKETCH_GUIDE_EDITING_ON_DEVICE";
+    public static final String FEATURE_SKETCH_TO_IMAGE = "FEATURE_SKETCH_TO_IMAGE";
+    public static final String FEATURE_SKETCH_TO_IMAGE_ON_DEVICE = "FEATURE_SKETCH_TO_IMAGE_ON_DEVICE";
+    public static final String FEATURE_WALLPAPER = "FEATURE_WALLPAPER";
+    public static final String GLOBAL_SETTINGS_KEY_NAME = "scs_visual_supported_feature_info";
+    public static final String KEY_CONST_VERSION = "constVersion";
+    public static final String KEY_IS_FEATURE_SUPPORTED = "isFeatureSupported";
+    public static final String METHOD_FEATURE_SEND_AI_ACCOUNTING = "featureSendAiAccounting";
+    public static final String METHOD_FEATURE_SUPPORT_REQUEST = "featureSupportRequest";
+    public static final int SINCE_METHOD_AI_ERASER_ON_DEVICE = 9;
+    public static final int SINCE_METHOD_GEN_EDIT_ON_DEVICE = 4;
+    public static final int SINCE_METHOD_HARMONIZATION_ON_DEVICE = 9;
+    public static final int SINCE_METHOD_IMAGE_CONVERSION_ON_DEVICE = 8;
+    public static final int SINCE_METHOD_PET_PORTRAIT_ONDEVICE = 10;
+    public static final int SINCE_METHOD_PORTRAIT_ONDEVICE = 10;
+    public static final int SINCE_METHOD_PREREQUISITE = 2;
+    public static final int SINCE_METHOD_SKETCH_TO_IMAGE_ON_DEVICE = 5;
+    public static final String URI_STRING = "content://com.samsung.android.aicore.feature";
+    public static final int VERSION = 10;
+    public static final int VERSION_GET_FAILED = -2;
+    public static final int VERSION_UNAVAILABLE = 0;
+    public static final int VERSION_UNKNOWN_FEATURE = -1;
+}

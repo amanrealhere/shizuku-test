@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <array name="ai_drawing_loading_text_view_list">
+        <item>@string/ai_drawing_loading_bring_your_drawing</item>
+        <item>@string/ai_drawing_loading_fine_tuning</item>
+        <item>@string/ai_drawing_loading_transforming_sketch</item>
+        <item>@string/ai_drawing_loading_hand_crafting_image</item>
+        <item>@string/ai_drawing_loading_sprinkling_some_magic</item>
+    </array>
+    <array name="default_style_array">
+        <item>@string/watercolor_painting</item>
+        <item>@string/pop_art</item>
+        <item>@string/sketch</item>
+        <item>@string/illustration</item>
+        <item>@string/three_d_cartoon</item>
+    </array>
+    <array name="default_style_control_scale_array">
+        <item>0.8f</item>
+        <item>0.8f</item>
+        <item>0.8f</item>
+        <item>0.8f</item>
+        <item>0.8f</item>
+    </array>
+    <array name="default_style_string_array">
+        <item>@string/spinner_item_style_water_color</item>
+        <item>@string/spinner_item_style_illustration</item>
+        <item>@string/spinner_item_style_sketch</item>
+        <item>@string/spinner_item_style_pop_art</item>
+        <item>@string/spinner_item_style_three_d_cartoon</item>
+    </array>
+    <array name="default_style_string_array_cn">
+        <item>@string/spinner_item_style_water_color</item>
+        <item>@string/spinner_item_style_three_d_cartoon</item>
+        <item>@string/spinner_item_style_sketch</item>
+        <item>@string/spinner_item_style_animation</item>
+        <item>@string/spinner_item_style_realistic</item>
+    </array>
+    <array name="gif_quality_spinner_list_array">
+        <item>@string/high_quality</item>
+        <item>@string/normal_quality</item>
+    </array>
+    <array name="guidance_scale_array">
+        <item>low</item>
+        <item>medium</item>
+        <item>high</item>
+        <item>default(60)</item>
+        <item>test(500)</item>
+    </array>
+    <array name="image_style_array">
+        <item>@string/watercolor_painting</item>
+        <item>@string/pastel_drawing</item>
+        <item>@string/pencil_drawing</item>
+        <item>@string/line_art</item>
+        <item>@string/oil_painting</item>
+        <item>@string/pop_art</item>
+        <item>@string/flat_vector_illustration</item>
+        <item>@string/animation</item>
+        <item>@string/line_drawing</item>
+        <item>@string/cartoon</item>
+        <item>@string/vintage_illustration</item>
+        <item>@string/three_d_neon</item>
+        <item>@string/three_d_animation</item>
+        <item>@string/three_d_emoji</item>
+        <item>@string/three_d_realistic_avatar</item>
+        <item>@string/analog_photo</item>
+        <item>@string/professional_photo</item>
+        <item>@string/black_white_photo</item>
+        <item>@string/studio_photo</item>
+    </array>
+    <array name="imagen_006_edit_mode_array">
+        <item>none</item>
+        <item>inpainting-insert</item>
+        <item>inpainting-remove</item>
+        <item>outpainting</item>
+        <item>product-image</item>
+    </array>
+    <array name="imagen_model_array">
+        <item>Imagen@002</item>
+        <item>Imagen@003</item>
+        <item>Imagen@006</item>
+    </array>
+    <array name="og_packages">
+        <item>YouTube|YouTube|com.google.android.youtube</item>
+        <item>Facebook|Facebook|com.facebook.katana,com.facebook.lite</item>
+        <item>Instagram|Instagram|com.instagram.android</item>
+        <item>TikTok|抖音|com.zhiliaoapp.musically,com.ss.android.ugc.trill,com.zhiliaoapp.musically.go,com.ss.android.ugc.tiktok.lite,com.tiktok.lite.go,com.ss.android.ugc.aweme</item>
+        <item>X|X|com.twitter.android</item>
+        <item>RedNote|小红书|com.xingin.xhs</item>
+        <item>Weibo|微博|com.sina.weibo</item>
+        <item>Kuaishou|快手|com.smile.gifmaker</item>
+        <item>KakaoTalk|KakaoTalk|com.kakao.talk</item>
+        <item>WhatsApp|WhatsApp|com.whatsapp</item>
+        <item>Google Message|Google Message|com.google.android.apps.messaging</item>
+        <item>Snapchat|Snapchat|com.snapchat.android</item>
+        <item>Samsung Message|信息|com.samsung.android.messaging</item>
+        <item>WeChat|微信|com.tencent.mm</item>
+        <item>QQ|QQ|com.tencent.mobileqq</item>
+    </array>
+    <array name="original_image_weight_array">
+        <item>0.0f</item>
+        <item>0.1f</item>
+        <item>0.2f</item>
+        <item>0.3f</item>
+        <item>0.4f</item>
+        <item>0.5f</item>
+        <item>0.6f</item>
+        <item>0.7f</item>
+        <item>0.8f</item>
+        <item>0.9f</item>
+        <item>1.0f</item>
+    </array>
+    <array name="sesl_stroke_inner_gradient_stops">
+        <item>0</item>
+        <item>0.75</item>
+    </array>
+</resources>

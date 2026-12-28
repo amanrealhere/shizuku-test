@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/capsule_ripple_background_color">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/white"/>
+            <corners
+                android:topLeftRadius="0dp"
+                android:topRightRadius="@dimen/ai_drawing_shadow_radius"
+                android:bottomLeftRadius="0dp"
+                android:bottomRightRadius="@dimen/ai_drawing_shadow_radius"/>
+        </shape>
+    </item>
+</ripple>

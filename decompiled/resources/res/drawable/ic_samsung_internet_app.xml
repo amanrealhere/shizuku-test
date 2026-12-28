@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:height="18dp"
+    android:width="18dp"
+    android:viewportWidth="18"
+    android:viewportHeight="18">
+    <group>
+        <clip-path android:pathData="M0,0h18v18h-18z"/>
+        <group>
+            <clip-path android:pathData="M9,9m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0"/>
+            <path
+                android:fillColor="@drawable/_ic_samsung_internet_app__0_res_0x7f080058"
+                android:pathData="M117,180H-99V-36H117V180Z"/>
+            <path
+                android:fillColor="@drawable/_ic_samsung_internet_app__1_res_0x7f080059"
+                android:pathData="M117,180H-99V-36H117V180Z"
+                android:fillAlpha="0.35"/>
+            <path
+                android:fillColor="@drawable/_ic_samsung_internet_app__2_res_0x7f08005a"
+                android:pathData="M117,180H-99V-36H117V180Z"
+                android:fillAlpha="0.5"/>
+            <path
+                android:fillColor="@drawable/_ic_samsung_internet_app__3_res_0x7f08005b"
+                android:pathData="M117,180H-99V-36H117V180Z"
+                android:fillAlpha="0.6"/>
+            <path
+                android:fillColor="@drawable/_ic_samsung_internet_app__4_res_0x7f08005c"
+                android:pathData="M117,180H-99V-36H117V180Z"
+                android:fillAlpha="0.5"/>
+        </group>
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M8.909,9.11m4.84,-0a4.84,4.84 0,1 1,-9.68 -0a4.84,4.84 0,1 1,9.68 -0"/>
+        <path
+            android:fillColor="@drawable/_ic_samsung_internet_app__5_res_0x7f08005d"
+            android:pathData="M7.279,7.48C10.114,4.645 13.143,3.077 14.043,3.976C14.943,4.876 13.375,7.905 10.539,10.74C7.704,13.575 4.676,15.144 3.775,14.244C2.876,13.344 4.444,10.315 7.279,7.48ZM13.167,5.708C12.876,5.417 10.731,6.545 8.616,8.66C6.501,10.775 5.168,13.029 5.507,13.368C6.002,13.862 8.119,12.549 10.233,10.434C12.348,8.319 13.661,6.203 13.167,5.708Z"/>
+        <path
+            android:fillColor="@drawable/_ic_samsung_internet_app__6_res_0x7f08005e"
+            android:pathData="M7.279,7.48C10.114,4.645 13.143,3.077 14.043,3.976C14.943,4.876 13.375,7.905 10.539,10.74C7.704,13.575 4.676,15.144 3.775,14.244C2.876,13.344 4.444,10.315 7.279,7.48ZM13.167,5.708C12.876,5.417 10.731,6.545 8.616,8.66C6.501,10.775 5.168,13.029 5.507,13.368C6.002,13.862 8.119,12.549 10.233,10.434C12.348,8.319 13.661,6.203 13.167,5.708Z"/>
+        <path
+            android:fillColor="@drawable/_ic_samsung_internet_app__7_res_0x7f08005f"
+            android:pathData="M7.279,7.48C10.114,4.645 13.143,3.077 14.043,3.976C14.943,4.876 13.375,7.905 10.539,10.74C7.704,13.575 4.676,15.144 3.775,14.244C2.876,13.344 4.444,10.315 7.279,7.48ZM13.167,5.708C12.876,5.417 10.731,6.545 8.616,8.66C6.501,10.775 5.168,13.029 5.507,13.368C6.002,13.862 8.119,12.549 10.233,10.434C12.348,8.319 13.661,6.203 13.167,5.708Z"
+            android:fillAlpha="0.7"/>
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M12.484,5.845C13.27,6.706 13.75,7.852 13.75,9.109C13.75,11.782 11.582,13.949 8.909,13.949C7.633,13.949 6.474,13.455 5.609,12.648C6.001,11.744 7.11,10.166 8.616,8.66C10.121,7.155 11.626,6.203 12.484,5.845Z"/>
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M72,72m-72,0a72,72 0,1 1,144 0a72,72 0,1 1,-144 0"
+            android:strokeAlpha="0.5"
+            android:fillAlpha="0.005"/>
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M72,72m-72,0a72,72 0,1 1,144 0a72,72 0,1 1,-144 0"
+            android:strokeAlpha="0.5"
+            android:fillAlpha="0.005"/>
+    </group>
+</vector>

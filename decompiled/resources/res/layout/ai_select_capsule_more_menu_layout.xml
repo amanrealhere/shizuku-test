@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription=""
+    android:layoutDirection="locale">
+    <com.samsung.android.app.smartcapture.aiassist.view.capsule.CustomMaxHeightScrollView xmlns:app="http://schemas.android.com/apk/res-auto"
+        android:id="@+id/entity_scroll_view"
+        android:background="@drawable/ai_select_capsule_entity_popup_background"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription=""
+        android:alpha="0"
+        android:elevation="4dp"
+        android:clipToOutline="true"
+        app:maxHeight="168dp">
+        <LinearLayout
+            android:orientation="vertical"
+            android:id="@+id/entity_layout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription=""/>
+    </com.samsung.android.app.smartcapture.aiassist.view.capsule.CustomMaxHeightScrollView>
+</FrameLayout>

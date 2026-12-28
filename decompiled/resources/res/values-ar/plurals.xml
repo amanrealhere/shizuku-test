@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ai_drawing_child_account_notice">
+        <item quantity="zero">يجب أن يكون عمرك %d سنة على الأقل لاستخدام ميزات الذكاء المتقدم‬ في Galaxy AI.</item>
+        <item quantity="one">يجب أن يكون عمرك سنة واحدة على الأقل لاستخدام ميزات الذكاء المتقدم‬ في Galaxy AI.</item>
+        <item quantity="two">يجب أن يكون عمرك سنتين على الأقل لاستخدام ميزات الذكاء المتقدم‬ في Galaxy AI.</item>
+        <item quantity="few">يجب أن يكون عمرك %d سنوات على الأقل لاستخدام ميزات الذكاء المتقدم‬ في Galaxy AI.</item>
+        <item quantity="many">يجب أن يكون عمرك %d سنةً على الأقل لاستخدام ميزات الذكاء المتقدم‬ في Galaxy AI.</item>
+        <item quantity="other">يجب أن يكون عمرك %d سنة على الأقل لاستخدام ميزات الذكاء المتقدم‬ في Galaxy AI.</item>
+    </plurals>
+    <plurals name="ai_select_settings_intelligence_feature_child_account_minimum_age_dialog_text">
+        <item quantity="zero">يجب أن يكون عمرك ‏‎%d سنة على الأقل لاستخدام الميزات الذكية.</item>
+        <item quantity="one">يجب أن يكون عمرك سنة واحدة على الأقل لاستخدام الميزات الذكية.</item>
+        <item quantity="two">يجب أن يكون عمرك ‏‎سنتين على الأقل لاستخدام الميزات الذكية.</item>
+        <item quantity="few">يجب أن يكون عمرك ‏‎%d سنوات على الأقل لاستخدام الميزات الذكية.</item>
+        <item quantity="many">يجب أن يكون عمرك ‏‎%d سنةً على الأقل لاستخدام الميزات الذكية.</item>
+        <item quantity="other">يجب أن يكون عمرك ‏‎%d سنة على الأقل لاستخدام الميزات الذكية.</item>
+    </plurals>
+    <plurals name="move_to_trash_file">
+        <item quantity="zero">أتريد نقل %d ملف إلى سلة المحذوفات؟</item>
+        <item quantity="one">أتريد نقل ملف واحد إلى سلة المحذوفات؟</item>
+        <item quantity="two">أتريد نقل ملفين إلى سلة المحذوفات؟</item>
+        <item quantity="few">أتريد نقل %d ملفات إلى سلة المحذوفات؟</item>
+        <item quantity="many">أتريد نقل %d صورة إلى سلة المحذوفات؟</item>
+        <item quantity="other">أتريد نقل %d ملف إلى سلة المحذوفات؟</item>
+    </plurals>
+    <plurals name="mtrl_badge_content_description">
+        <item quantity="zero">%d إشعار جديد</item>
+        <item quantity="one">إشعار جديد واحد (%d)</item>
+        <item quantity="two">إشعاران جديدان (%d)</item>
+        <item quantity="few">%d إشعارات جديدة</item>
+        <item quantity="many">%d إشعارًا جديدًا</item>
+        <item quantity="other">%d إشعار جديد</item>
+    </plurals>
+    <plurals name="multi_add_event_add_count">
+        <item quantity="zero">إضافة %d حدث</item>
+        <item quantity="one">إضافة حدث واحد</item>
+        <item quantity="two">إضافة حدثين</item>
+        <item quantity="few">إضافة %d أحداث</item>
+        <item quantity="many">إضافة %d حدثاً</item>
+        <item quantity="other">إضافة %d حدث</item>
+    </plurals>
+    <plurals name="multi_add_event_added">
+        <item quantity="zero">تمت إضافة %d حدث إلى التقويم.</item>
+        <item quantity="one">تمت إضافة حدث واحد إلى التقويم.</item>
+        <item quantity="two">تمت إضافة حدثين إلى التقويم.</item>
+        <item quantity="few">تمت إضافة %d أحداث إلى التقويم.</item>
+        <item quantity="many">تمت إضافة %d حدثاً إلى التقويم.</item>
+        <item quantity="other">تمت إضافة %d حدث إلى التقويم.</item>
+    </plurals>
+    <plurals name="multi_select_areas_selected">
+        <item quantity="zero">تم تحديد %d منطقة</item>
+        <item quantity="one">تم تحديد منطقة واحدة</item>
+        <item quantity="two">تم تحديد منطقتين</item>
+        <item quantity="few">تم تحديد %d مناطق</item>
+        <item quantity="many">تم تحديد %d منطقةً</item>
+        <item quantity="other">تم تحديد %d منطقة</item>
+    </plurals>
+    <plurals name="object_capture_toast_could_not_add_more_than_n_stickers">
+        <item quantity="zero">‏‫تتعذر إضافة أكثر من %d ملصق.‬ انتقل إلى محرر الصور في الاستوديو لإزالة الملصقات.</item>
+        <item quantity="one">‏‫تتعذر إضافة أكثر من ملصق واحد.‬ انتقل إلى محرر الصور في الاستوديو لإزالة الملصقات.</item>
+        <item quantity="two">‏‫تتعذر إضافة أكثر من ملصقين.‬ انتقل إلى محرر الصور في الاستوديو لإزالة الملصقات.</item>
+        <item quantity="few">‏‫تتعذر إضافة أكثر من %d ملصقات.‬ انتقل إلى محرر الصور في الاستوديو لإزالة الملصقات.</item>
+        <item quantity="many">‏‫تتعذر إضافة أكثر من %d ملصقاً.‬ انتقل إلى محرر الصور في الاستوديو لإزالة الملصقات.</item>
+        <item quantity="other">‏‫تتعذر إضافة أكثر من %d ملصق.‬ انتقل إلى محرر الصور في الاستوديو لإزالة الملصقات.</item>
+    </plurals>
+    <plurals name="screen_recorder_minutes">
+        <item quantity="zero">%d دقيقة</item>
+        <item quantity="one">دقيقة واحدة</item>
+        <item quantity="two">دقيقتان</item>
+        <item quantity="few">%d دقائق</item>
+        <item quantity="many">%d دقيقة</item>
+        <item quantity="other">%d دقيقة</item>
+    </plurals>
+    <plurals name="screen_recorder_seconds">
+        <item quantity="zero">%d ثانية</item>
+        <item quantity="one">ثانية واحدة</item>
+        <item quantity="two">ثانيتان</item>
+        <item quantity="few">%d ثوانٍ</item>
+        <item quantity="many">%d ثانية</item>
+        <item quantity="other">%d ثانية</item>
+    </plurals>
+    <plurals name="toast_cant_show_more_than_pd_colors">
+        <item quantity="zero">يتعذر إظهار أكثر من %d لون.</item>
+        <item quantity="one">يتعذر إظهار أكثر من لون واحد.</item>
+        <item quantity="two">يتعذر إظهار أكثر من لونَين.</item>
+        <item quantity="few">يتعذر إظهار أكثر من %d ألوان.</item>
+        <item quantity="many">يتعذر إظهار أكثر من %d لوناً.</item>
+        <item quantity="other">يتعذر إظهار أكثر من %d لون.</item>
+    </plurals>
+</resources>

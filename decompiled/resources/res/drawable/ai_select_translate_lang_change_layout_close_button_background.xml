@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/ai_select_translate_lang_change_layout_language_close_button_background_color"/>
+    <corners android:radius="12dp"/>
+</shape>

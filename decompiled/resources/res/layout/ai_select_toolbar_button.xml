@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:gravity="center"
+    android:background="@drawable/ai_select_toolbar_icon_background"
+    android:clickable="true"
+    android:layout_width="@dimen/ai_select_toolbar_layout_button_height_width"
+    android:layout_height="@dimen/ai_select_toolbar_layout_button_height_width"
+    android:layout_marginStart="@dimen/ai_select_toolbar_layout_icon_margin_between_capsule"
+    android:layout_marginEnd="@dimen/ai_select_toolbar_layout_icon_margin_between_capsule">
+    <ImageView
+        android:id="@+id/toolbar_button_icon"
+        android:layout_width="@dimen/ai_select_toolbar_layout_button_icon_height_width"
+        android:layout_height="@dimen/ai_select_toolbar_layout_button_icon_height_width"
+        android:tint="@color/capsule_tint_color"/>
+</LinearLayout>

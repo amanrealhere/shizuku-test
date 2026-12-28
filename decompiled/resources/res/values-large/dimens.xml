@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="abc_config_prefDialogWidth">440dp</dimen>
+    <dimen name="abc_dialog_fixed_height_major">60%</dimen>
+    <dimen name="abc_dialog_fixed_height_minor">90%</dimen>
+    <dimen name="abc_dialog_fixed_width_major">60%</dimen>
+    <dimen name="abc_dialog_fixed_width_minor">90%</dimen>
+    <dimen name="magnify_view_cropable_margin_left">164dp</dimen>
+    <dimen name="magnify_view_cropable_margin_top">56dp</dimen>
+    <dimen name="main_toolbar_width">386dp</dimen>
+    <dimen name="smart_select_guided_tour_popup_side_bubble_width">117dp</dimen>
+    <dimen name="smart_select_menu_toolbar_end_margin">17dp</dimen>
+    <dimen name="smart_select_toolbar_margin_horizontal">20dp</dimen>
+    <dimen name="stand_alone_thumbnail_width">100dp</dimen>
+</resources>

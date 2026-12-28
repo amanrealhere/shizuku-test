@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:background="@drawable/ai_drawing_generate_options"
+    android:clickable="true"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:minWidth="@dimen/ai_drawing_erase_all_popup_width">
+    <TextView
+        android:textSize="@dimen/ai_drawing_option_popup_button_text_size"
+        android:textColor="@color/ai_drawing_more_options_text_color"
+        android:gravity="center"
+        android:id="@+id/erase_all"
+        android:background="@drawable/ai_drawing_popup_ripple_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/ai_drawing_erase_all_popup_button_height"
+        android:text="@string/ai_drawing_erase_all"
+        android:paddingHorizontal="@dimen/ai_drawing_erase_all_popup_padding_horizontal"
+        android:paddingVertical="@dimen/ai_drawing_erase_all_popup_padding_vertical"/>
+</LinearLayout>

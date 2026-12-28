@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="40dp"
+    android:width="40dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+    <path
+        android:fillColor="@color/ai_select_qr_dialog_close_button_bg_color"
+        android:pathData="M 20 20 m -10 0 a 10 10 0 1 1 20 0 a 10 10 0 1 1 -20 0"/>
+    <path
+        android:fillColor="@color/ai_select_qr_dialog_close_icon_color"
+        android:pathData="M16.7299,16.7297C16.974,16.4856 17.3697,16.4856 17.6138,16.7297L20.0003,19.1162L22.3868,16.7297C22.6309,16.4856 23.0266,16.4856 23.2707,16.7297C23.5147,16.9738 23.5147,17.3695 23.2707,17.6136L20.8842,20.0001L23.2707,22.3865C23.5147,22.6306 23.5147,23.0263 23.2707,23.2704C23.0266,23.5145 22.6309,23.5145 22.3868,23.2704L20.0003,20.8839L17.6138,23.2704C17.3697,23.5145 16.974,23.5145 16.7299,23.2704C16.4859,23.0263 16.4859,22.6306 16.7299,22.3865L19.1164,20.0001L16.7299,17.6136C16.4859,17.3695 16.4859,16.9738 16.7299,16.7297Z"
+        android:fillType="evenOdd"/>
+</vector>
