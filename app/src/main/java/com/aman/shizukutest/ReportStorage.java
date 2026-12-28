@@ -34,8 +34,7 @@ public final class ReportStorage {
         store.appendEvent(null, "APP_STORAGE_FALLBACK_USED", details.toString());
     }
 
-    public static final String ROOT =
-            "/storage/emulated/0/Pictures/Screenshot";
+    public static final String ROOT = CaptureCategoryStore.DEFAULT_DIRECTORY;
 
     private ReportStorage() {
     }
