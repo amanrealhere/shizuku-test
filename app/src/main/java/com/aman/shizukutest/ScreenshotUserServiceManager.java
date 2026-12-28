@@ -123,7 +123,7 @@ public final class ScreenshotUserServiceManager {
     private Runnable bindTimeoutRunnable;
     private Runnable reconnectRunnable;
     private int reconnectAttempts;
-    private long lastReconnectToastAtMillis;
+    private long lastReconnectToastAtMillis = -5_000L;
 
     private final ServiceConnection serviceConnection = new ServiceConnection() {
         @Override
