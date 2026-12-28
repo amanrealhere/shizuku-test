@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="14dp"
+    android:width="14dp"
+    android:viewportWidth="14"
+    android:viewportHeight="14">
+    <path
+        android:fillColor="@color/smart_select_gif_recording_animation_color"
+        android:pathData="M7.00016,2.77083C4.668,2.77083 2.771,4.66783 2.771,7C2.771,9.33216 4.668,11.2292 7.00016,11.2292C9.33233,11.2292 11.2293,9.33216 11.2293,7C11.2293,4.66783 9.33233,2.77083 7.00016,2.77083Z"
+        android:strokeColor="@color/smart_select_gif_recording_animation_stroke_color"
+        android:strokeWidth="0.5"/>
+</vector>

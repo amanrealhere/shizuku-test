@@ -1,0 +1,51 @@
+package com.samsung.android.app.sdk.deepsky.textextraction;
+
+/* JADX INFO: loaded from: classes.dex */
+public abstract class R$dimen {
+    public static int capsule_extract_text_action_expanded_max_width = 2131165593;
+    public static int capsule_extract_text_action_icon_width_height = 2131165595;
+    public static int capsule_extract_text_action_margin_between_text_more_icon = 2131165597;
+    public static int capsule_extract_text_action_view_expanded_margin_start = 2131165605;
+    public static int capsule_extract_text_action_view_height = 2131165606;
+    public static int capsule_extract_text_action_view_icon_margin = 2131165607;
+    public static int capsule_layout_margin_end = 2131165609;
+    public static int dialog_simple_message_margin_bottom = 2131165764;
+    public static int dialog_simple_message_margin_bottom_capsule = 2131165765;
+    public static int drag_and_drop_shadow_max_height = 2131165770;
+    public static int drag_and_drop_shadow_max_width = 2131165771;
+    public static int drag_and_drop_shadow_padding = 2131165772;
+    public static int drag_and_drop_text_size = 2131165773;
+    public static int lang_change_layout_horizontal_margin = 2131165882;
+    public static int lang_change_layout_min_width = 2131165886;
+    public static int lang_change_layout_text_max_width = 2131165888;
+    public static int lang_change_layout_width = 2131165889;
+    public static int lang_change_layout_width_foldable = 2131165890;
+    public static int lang_change_layout_without_text_width = 2131165891;
+    public static int lang_code_button_ambient_shadow_blur = 2131165894;
+    public static int lang_code_button_base_margin = 2131165895;
+    public static int lang_code_button_key_shadow_blur = 2131165896;
+    public static int lang_code_button_key_shadow_offset_y = 2131165897;
+    public static int lang_code_button_margin = 2131165898;
+    public static int lang_code_button_margin_foldable_main = 2131165899;
+    public static int lang_code_button_size = 2131165902;
+    public static int language_dialog_divider_margin_horizontal = 2131165913;
+    public static int language_dialog_divider_margin_vertical = 2131165915;
+    public static int language_dialog_margin = 2131165923;
+    public static int language_select_popup_height = 2131165931;
+    public static int magnifier_corner_radius = 2131166550;
+    public static int magnifier_horizontal_offset = 2131166551;
+    public static int magnifier_vertical_offset = 2131166552;
+    public static int multi_select_bar_margin_bottom = 2131166810;
+    public static int multi_select_bar_margin_bottom_capsule = 2131166811;
+    public static int textextraction_bg_corner_radius = 2131168237;
+    public static int textextraction_entity_underline_width = 2131168256;
+    public static int textextraction_handle_touch_margin_bottom = 2131168257;
+    public static int textextraction_handle_touch_margin_end = 2131168258;
+    public static int textextraction_handle_touch_margin_start = 2131168259;
+    public static int textextraction_handle_touch_margin_top = 2131168260;
+    public static int view_table_fixed_area_min_screen_width = 2131168295;
+    public static int view_table_fixed_area_width = 2131168296;
+    public static int view_table_landscape_panel_width = 2131168297;
+    public static int view_table_percent_margin_min_screen_width = 2131168298;
+    public static int view_table_side_margin = 2131168299;
+}

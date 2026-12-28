@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ai_drawing_child_account_notice">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Та Galaxy AI-н дэвшилтэт оюун ухааны онцлогуудыг ашиглахын тулд та дор хаяж %d настай байх ёстой.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Та Galaxy AI-н дэвшилтэт оюун ухааны онцлогуудыг ашиглахын тулд та дор хаяж %d настай байх ёстой.</item>
+    </plurals>
+    <plurals name="ai_select_settings_intelligence_feature_child_account_minimum_age_dialog_text">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Та ухаалаг функцүүдийг ашиглахын тулд дор хаяж %d настай байх ёстой.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Та ухаалаг функцүүдийг ашиглахын тулд дор хаяж %d настай байх ёстой.</item>
+    </plurals>
+    <plurals name="move_to_trash_file">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Хогийн сав руу %d файлыг зөөх үү?</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Хогийн сав руу %d файлыг зөөх үү?</item>
+    </plurals>
+    <plurals name="multi_add_event_add_count">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d үйл явдал нэм</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d үйл явдал нэм</item>
+    </plurals>
+    <plurals name="multi_add_event_added">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d арга хэмжээг Хуанлид нэмсэн.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d арга хэмжээг Хуанлид нэмсэн.</item>
+    </plurals>
+    <plurals name="multi_select_areas_selected">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d бүс нутаг сонгосон</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d бүс нутаг сонгосон</item>
+    </plurals>
+    <plurals name="object_capture_toast_could_not_add_more_than_n_stickers">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d наалтаас дээш нэмэх боломжгүй. Наалтыг арилгахын тулд Галерей дахь зураг засварлагч руу очно уу.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d наалтаас дээш нэмэх боломжгүй. Наалтыг арилгахын тулд Галерей дахь зураг засварлагч руу очно уу.</item>
+    </plurals>
+    <plurals name="screen_recorder_minutes">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d минут</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d минут</item>
+    </plurals>
+    <plurals name="screen_recorder_seconds">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d секунд</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d секунд</item>
+    </plurals>
+    <plurals name="toast_cant_show_more_than_pd_colors">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d-с их өнгө харуулах боломжгүй.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d-с их өнгө харуулах боломжгүй.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,2172 @@
+{
+  "id": "smart_capture_app_allowlist",
+  "version": "0.0.4",
+  "location": [
+    {
+      "appName": [
+        "Maps"
+      ],
+      "packageName": "com.google.android.apps.maps",
+      "urlHost": ".google.",
+      "urlPath": "maps"
+    },
+    {
+      "appName": [
+        "Waze"
+      ],
+      "packageName": "com.waze",
+      "urlHost": ".waze."
+    },
+    {
+      "appName": [
+        "Neshan"
+      ],
+      "packageName": "org.rajman.neshan.traffic.tehran.navigator",
+      "urlHost": "neshan."
+    },
+    {
+      "appName": [
+        "MapQuest"
+      ],
+      "packageName": "com.mapquest.android.ace",
+      "urlHost": ".mapquest."
+    },
+    {
+      "appName": [
+        "GPS Maps Navigation Live Map"
+      ],
+      "packageName": "com.maps.voice.navigation.traffic.gps.location.route.driving.directions"
+    },
+    {
+      "appName": [
+        "Balad"
+      ],
+      "packageName": "com.baladmaps",
+      "urlHost": "balad."
+    },
+    {
+      "appName": [
+        "Avenza Maps"
+      ],
+      "packageName": "com.Avenza",
+      "urlHost": ".avenza."
+    },
+    {
+      "appName": [
+        "Chrome_GPS Map"
+      ],
+      "packageName": "com.jvstudios.gpstracker"
+    },
+    {
+      "appName": [
+        "YandexMaps"
+      ],
+      "packageName": "ru.yandex.yandexmaps",
+      "urlHost": "yandex.",
+      "urlPath": "maps"
+    },
+    {
+      "appName": [
+        "GPS Tracker Family Locator"
+      ],
+      "packageName": "com.maps.locator.gps.gpstracker.phone"
+    },
+    {
+      "appName": [
+        "NAVER Map"
+      ],
+      "packageName": "com.nhn.android.nmap",
+      "urlHost": "map.naver"
+    },
+    {
+      "urlHost": "place.naver"
+    },
+    {
+      "appName": [
+        "TMAP"
+      ],
+      "packageName": "com.skt.tmap.ku",
+      "urlHost": ".tmap."
+    },
+    {
+      "appName": [
+        "kakaonavi"
+      ],
+      "packageName": "com.locnall.KimGiSa"
+    },
+    {
+      "packageName": "kt.navi"
+    },
+    {
+      "appName": [
+        "MAPPY"
+      ],
+      "packageName": "com.mnsoft.mappyobn"
+    },
+    {
+      "packageName": "com.lguplus.navi"
+    },
+    {
+      "packageName": "com.thinkware.inaviair"
+    },
+    {
+      "appName": [
+        "Atlan"
+      ],
+      "packageName": "kr.mappers.AtlanSmart"
+    },
+    {
+      "appName": [
+        "KaKaoMap"
+      ],
+      "packageName": "net.daum.android.map",
+      "urlHost": "map.kakao"
+    }
+  ],
+  "shopping": [
+    {
+      "appName": [
+        "Temu"
+      ],
+      "packageName": "com.einnovation.temu",
+      "urlHost": ".temu."
+    },
+    {
+      "appName": [
+        "SHEIN"
+      ],
+      "packageName": "com.zzkko",
+      "urlHost": ".shein."
+    },
+    {
+      "appName": [
+        "Walmart"
+      ],
+      "packageName": "com.walmart.android",
+      "urlHost": ".walmart."
+    },
+    {
+      "appName": [
+        "Target"
+      ],
+      "packageName": "com.target.ui",
+      "urlHost": ".target."
+    },
+    {
+      "appName": [
+        "Etsy"
+      ],
+      "packageName": "com.etsy.android",
+      "urlHost": ".etsy."
+    },
+    {
+      "appName": [
+        "Amazon"
+      ],
+      "packageName": "com.amazon.mShop.android.shopping",
+      "urlHost": ".amazon."
+    },
+    {
+      "appName": [
+        "Home Depot"
+      ],
+      "packageName": "com.thehomedepot",
+      "urlHost": ".homedepot."
+    },
+    {
+      "appName": [
+        "Nike"
+      ],
+      "packageName": "com.nike.omega",
+      "urlHost": ".nike."
+    },
+    {
+      "appName": [
+        "Shopify"
+      ],
+      "packageName": "com.shopify.arrive",
+      "urlHost": ".shopify."
+    },
+    {
+      "appName": [
+        "Alibabacom"
+      ],
+      "packageName": "com.alibaba.intl.android.apps.poseidon",
+      "urlHost": ".alibaba."
+    },
+    {
+      "appName": [
+        "AliExpress"
+      ],
+      "packageName": "com.alibaba.aliexpresshd",
+      "urlHost": ".aliexpress."
+    },
+    {
+      "appName": [
+        "Shopping"
+      ],
+      "packageName": "com.wikibuy.prod.main",
+      "urlHost": "capitaloneshopping."
+    },
+    {
+      "appName": [
+        "Sam's Club"
+      ],
+      "packageName": "com.rfi.sams.android",
+      "urlHost": ".samsclub."
+    },
+    {
+      "appName": [
+        "Circle K"
+      ],
+      "packageName": "com.circlek.gmap.na",
+      "urlHost": ".circlek."
+    },
+    {
+      "appName": [
+        "OfferUp"
+      ],
+      "packageName": "com.offerup",
+      "urlHost": "offerup."
+    },
+    {
+      "appName": [
+        "eBay"
+      ],
+      "packageName": "com.ebay.mobile",
+      "urlHost": ".ebay."
+    },
+    {
+      "appName": [
+        "Affirm"
+      ],
+      "packageName": "com.affirm.central",
+      "urlHost": ".affirm."
+    },
+    {
+      "appName": [
+        "Costco"
+      ],
+      "packageName": "com.costco.app.android",
+      "urlHost": ".costco."
+    },
+    {
+      "appName": [
+        "Afterpay"
+      ],
+      "packageName": "com.afterpaymobile.us",
+      "urlHost": ".afterpay."
+    },
+    {
+      "appName": [
+        "Wayfair"
+      ],
+      "packageName": "com.wayfair.wayfair",
+      "urlHost": ".wayfair."
+    },
+    {
+      "appName": [
+        "CoinOut"
+      ],
+      "packageName": "com.coinout.scan",
+      "urlHost": ".coinout."
+    },
+    {
+      "appName": [
+        "Dollar General"
+      ],
+      "packageName": "com.dollargeneral.android",
+      "urlHost": ".dollargeneral."
+    },
+    {
+      "appName": [
+        "Best Buy"
+      ],
+      "packageName": "com.bestbuy.android",
+      "urlHost": ".bestbuy."
+    },
+    {
+      "appName": [
+        "Lowe's"
+      ],
+      "packageName": "com.lowes.android",
+      "urlHost": ".lowes."
+    },
+    {
+      "appName": [
+        "Fetch"
+      ],
+      "packageName": "com.fetchrewards.fetchrewards.hop",
+      "urlHost": "fetch."
+    },
+    {
+      "appName": [
+        "CVS Pharmacy"
+      ],
+      "packageName": "com.cvs.launchers.cvs",
+      "urlHost": ".cvs."
+    },
+    {
+      "appName": [
+        "Poshmark"
+      ],
+      "packageName": "com.poshmark.app",
+      "urlHost": "poshmark."
+    },
+    {
+      "appName": [
+        "My Bath &BodyWorks"
+      ],
+      "packageName": "com.bathandbody.bbw",
+      "urlHost": ".bathandbodyworks."
+    },
+    {
+      "appName": [
+        "Kroger"
+      ],
+      "packageName": "com.kroger.mobile",
+      "urlHost": ".kroger."
+    },
+    {
+      "appName": [
+        "Walgreens"
+      ],
+      "packageName": "com.usablenet.mobile.walgreen",
+      "urlHost": ".walgreens."
+    },
+    {
+      "appName": [
+        "Klarna"
+      ],
+      "packageName": "com.myklarnamobile",
+      "urlHost": ".klarna."
+    },
+    {
+      "appName": [
+        "Family Dollar"
+      ],
+      "packageName": "com.familydollar",
+      "urlHost": ".familydollar."
+    },
+    {
+      "appName": [
+        "craigslist"
+      ],
+      "packageName": "org.craigslist.CraigslistMobile",
+      "urlHost": ".craigslist."
+    },
+    {
+      "appName": [
+        "Bed Bath & Beyond"
+      ],
+      "packageName": "com.bbby.bedbathandbeyond",
+      "urlHost": ".bedbathandbeyond."
+    },
+    {
+      "appName": [
+        "GOAT"
+      ],
+      "packageName": "com.airgoat.goat",
+      "urlHost": ".goat."
+    },
+    {
+      "appName": [
+        "Ibotta"
+      ],
+      "packageName": "com.ibotta.android",
+      "urlHost": ".ibotta."
+    },
+    {
+      "appName": [
+        "Chewy"
+      ],
+      "packageName": "com.chewy.android",
+      "urlHost": ".chewy."
+    },
+    {
+      "appName": [
+        "Kohls"
+      ],
+      "packageName": "com.kohls.mcommerce.opal",
+      "urlHost": ".kohls."
+    },
+    {
+      "appName": [
+        "BJ's"
+      ],
+      "packageName": "com.brandingbrand.reactnative.and.bjs",
+      "urlHost": ".bjs."
+    },
+    {
+      "appName": [
+        "LightInTheBox"
+      ],
+      "packageName": "com.lightinthebox.android",
+      "urlHost": ".lightinthebox."
+    },
+    {
+      "appName": [
+        "Instacart"
+      ],
+      "packageName": "com.instacart.shopper",
+      "urlHost": ".instacart."
+    },
+    {
+      "appName": [
+        "DHgate"
+      ],
+      "packageName": "com.dhgate.buyermob",
+      "urlHost": ".dhgate."
+    },
+    {
+      "appName": [
+        "Mercari"
+      ],
+      "packageName": "com.mercariapp.mercari",
+      "urlHost": ".mercari."
+    },
+    {
+      "appName": [
+        "Harbor Freight Tools"
+      ],
+      "packageName": "com.harborfreight.app",
+      "urlHost": ".harborfreight."
+    },
+    {
+      "appName": [
+        "Zip"
+      ],
+      "packageName": "com.quadpay.quadpay",
+      "urlHost": "zip."
+    },
+    {
+      "appName": [
+        "Macys"
+      ],
+      "packageName": "com.macys.android",
+      "urlHost": ".macys."
+    },
+    {
+      "appName": [
+        "JCPenney"
+      ],
+      "packageName": "com.jcp",
+      "urlHost": ".jcpenney."
+    },
+    {
+      "appName": [
+        "Wawa"
+      ],
+      "packageName": "com.wawa.android.appv2",
+      "urlHost": ".wawa."
+    },
+    {
+      "appName": [
+        "Sezzle"
+      ],
+      "packageName": "com.sezzle.sezzlemobile",
+      "urlHost": "sezzle."
+    },
+    {
+      "appName": [
+        "Belk"
+      ],
+      "packageName": "com.belk.android.belk",
+      "urlHost": ".belk."
+    },
+    {
+      "appName": [
+        "CarGurus"
+      ],
+      "packageName": "com.cargurus.mobileApp",
+      "urlHost": ".cargurus."
+    },
+    {
+      "appName": [
+        "Elfster"
+      ],
+      "packageName": "com.elfster.elfdroid",
+      "urlHost": ".elfster."
+    },
+    {
+      "appName": [
+        "Rakuten"
+      ],
+      "packageName": "com.ebates",
+      "urlHost": ".rakuten."
+    },
+    {
+      "appName": [
+        "Zenni"
+      ],
+      "packageName": "com.zennioptical.app",
+      "urlHost": ".zennioptical."
+    },
+    {
+      "appName": [
+        "Samsung shop"
+      ],
+      "packageName": "com.samsung.ecomm",
+      "urlHost": ".samsung."
+    },
+    {
+      "appName": [
+        "Route"
+      ],
+      "packageName": "com.route.app",
+      "urlHost": "route."
+    },
+    {
+      "appName": [
+        "Seller Center"
+      ],
+      "packageName": "com.tiktokshop.seller",
+      "urlHost": "seller.tiktok"
+    },
+    {
+      "appName": [
+        "DealDash"
+      ],
+      "packageName": "com.dealdash",
+      "urlHost": ".dealdash."
+    },
+    {
+      "appName": [
+        "Aldi Shop & Go"
+      ],
+      "packageName": "de.apptiv.business.android.aldi_us",
+      "urlHost": ".aldi."
+    },
+    {
+      "appName": [
+        "Wish"
+      ],
+      "packageName": "com.contextlogic.wish",
+      "urlHost": ".wish."
+    },
+    {
+      "appName": [
+        "Shopkick"
+      ],
+      "packageName": "com.shopkick.app",
+      "urlHost": ".shopkick."
+    },
+    {
+      "appName": [
+        "Old Navy"
+      ],
+      "packageName": "com.gap.mobile.oldnavy",
+      "urlHost": "oldnavy.gap.com"
+    },
+    {
+      "appName": [
+        "Five Below"
+      ],
+      "packageName": "com.hollar.android",
+      "urlHost": ".fivebelow."
+    },
+    {
+      "appName": [
+        "GoWish"
+      ],
+      "packageName": "com.gowish.app",
+      "urlHost": "gowish."
+    },
+    {
+      "appName": [
+        "StockX"
+      ],
+      "packageName": "com.stockx.stockx",
+      "urlHost": "stockx."
+    },
+    {
+      "appName": [
+        "Flipp"
+      ],
+      "packageName": "com.wishabi.flipp",
+      "urlHost": "flipp."
+    },
+    {
+      "appName": [
+        "Air Jordan Shop Big Deels"
+      ],
+      "packageName": "com.airjordanshopbigdeels.app"
+    },
+    {
+      "appName": [
+        "Fashion Nova"
+      ],
+      "packageName": "co.tapcart.app.npQt0DXZpj",
+      "urlHost": ".fashionnova."
+    },
+    {
+      "appName": [
+        "Cider"
+      ],
+      "packageName": "com.cider",
+      "urlHost": ".shopcider."
+    },
+    {
+      "appName": [
+        "Love's Connect"
+      ],
+      "packageName": "com.loves.finder",
+      "urlHost": ".loves."
+    },
+    {
+      "appName": [
+        "DSG Connect"
+      ],
+      "packageName": "dsgui.android",
+      "urlHost": ".dickssportinggoods."
+    },
+    {
+      "appName": [
+        "Whatnot"
+      ],
+      "packageName": "com.whatnot_mobile",
+      "urlHost": ".whatnot."
+    },
+    {
+      "appName": [
+        "My H-E-B"
+      ],
+      "packageName": "com.heb.myheb",
+      "urlHost": ".heb."
+    },
+    {
+      "appName": [
+        "Wegmans"
+      ],
+      "packageName": "com.wegmans.wegmansapp",
+      "urlHost": ".wegmans."
+    },
+    {
+      "appName": [
+        "Ace Hardware"
+      ],
+      "packageName": "com.acehardware.rewards",
+      "urlHost": ".acehardware."
+    },
+    {
+      "appName": [
+        "Tractor Supply"
+      ],
+      "packageName": "com.consumerapp_v1",
+      "urlHost": ".tractorsupply."
+    },
+    {
+      "appName": [
+        "Groupon"
+      ],
+      "packageName": "com.groupon",
+      "urlHost": ".groupon."
+    },
+    {
+      "appName": [
+        "Receipt Hog"
+      ],
+      "packageName": "com.infoscout.receipthog",
+      "urlHost": "receipthog."
+    },
+    {
+      "appName": [
+        "Victoria’s Secret"
+      ],
+      "packageName": "com.victoriassecret.vsaa",
+      "urlHost": ".victoriassecret."
+    },
+    {
+      "appName": [
+        "Guang"
+      ],
+      "packageName": "com.starblink.android.guang",
+      "urlHost": "getguang."
+    },
+    {
+      "appName": [
+        "PayRange"
+      ],
+      "packageName": "com.payrange.payrange",
+      "urlHost": ".payrange."
+    },
+    {
+      "appName": [
+        "Albertsons"
+      ],
+      "packageName": "com.safeway.client.android.albertsons",
+      "urlHost": ".albertsons."
+    },
+    {
+      "appName": [
+        "PetSmart"
+      ],
+      "packageName": "com.petsmart.consumermobile",
+      "urlHost": ".petsmart."
+    },
+    {
+      "appName": [
+        "Gymshark"
+      ],
+      "packageName": "com.gymshark.store",
+      "urlHost": ".gymshark."
+    },
+    {
+      "appName": [
+        "SNKRS"
+      ],
+      "packageName": "com.nike.snkrs",
+      "urlHost": ".nike."
+    },
+    {
+      "appName": [
+        "IKEA"
+      ],
+      "packageName": "com.ikea.ikano.store",
+      "urlHost": ".ikea."
+    },
+    {
+      "appName": [
+        "Ralph Lauren"
+      ],
+      "packageName": "com.ralphlauren.us.app",
+      "urlHost": ".ralphlauren."
+    },
+    {
+      "appName": [
+        "Brandclub"
+      ],
+      "packageName": "com.brandclub.rewards",
+      "urlHost": "brandclub."
+    },
+    {
+      "appName": [
+        "iHerb"
+      ],
+      "packageName": "com.iherb",
+      "urlHost": ".iherb."
+    },
+    {
+      "appName": [
+        "Rooms To Go"
+      ],
+      "packageName": "com.roomstogo.dealstogo",
+      "urlHost": ".roomstogo."
+    },
+    {
+      "appName": [
+        "Back Market"
+      ],
+      "packageName": "com.backmarket",
+      "urlHost": ".backmarket."
+    },
+    {
+      "appName": [
+        "Meijer"
+      ],
+      "packageName": "com.meijer.mobile.meijer",
+      "urlHost": ".meijer."
+    },
+    {
+      "appName": [
+        "Blidz"
+      ],
+      "packageName": "com.biddl.biddl",
+      "urlHost": "blidz."
+    },
+    {
+      "appName": [
+        "Academy"
+      ],
+      "packageName": "com.academy.android",
+      "urlHost": ".academy."
+    },
+    {
+      "appName": [
+        "HALARA"
+      ],
+      "packageName": "com.doublefs.halara",
+      "urlHost": "thehalara."
+    },
+    {
+      "appName": [
+        "Jewel Osco"
+      ],
+      "packageName": "com.safeway.client.android.jewelosco",
+      "urlHost": ".jewelosco."
+    },
+    {
+      "appName": [
+        "Under Armour"
+      ],
+      "packageName": "com.ua.shop",
+      "urlHost": ".underarmour."
+    },
+    {
+      "appName": [
+        "Food4Less"
+      ],
+      "packageName": "com.food4less.mobile",
+      "urlHost": "food4less."
+    },
+    {
+      "appName": [
+        "petco"
+      ],
+      "packageName": "com.petco.mobile",
+      "urlHost": ".petco."
+    },
+    {
+      "appName": [
+        "JOANN"
+      ],
+      "packageName": "com.fifthfinger.clients.joann",
+      "urlHost": ".joann."
+    },
+    {
+      "appName": [
+        "SSGCOM"
+      ],
+      "packageName": "kr.co.ssg",
+      "urlHost": ".ssg."
+    },
+    {
+      "packageName": "com.musinsa.store",
+      "urlHost": ".musinsa."
+    },
+    {
+      "packageName": "com.coupang.mobile",
+      "urlHost": ".coupang."
+    },
+    {
+      "appName": [
+        "29CM"
+      ],
+      "packageName": "com.the29cm.app29cm",
+      "urlHost": ".29cm."
+    },
+    {
+      "packageName": "com.creasmall",
+      "urlHost": ".creasmall."
+    },
+    {
+      "packageName": "com.kolon.kolonsport",
+      "urlHost": ".kolonsport."
+    },
+    {
+      "appName": [
+        "KREAM"
+      ],
+      "packageName": "com.fstudio.kream",
+      "urlHost": "kream."
+    },
+    {
+      "appName": [
+        "W Concept"
+      ],
+      "packageName": "com.looket.wconcept",
+      "urlHost": ".wconcept."
+    },
+    {
+      "packageName": "com.ilevit.alwayz.android"
+    },
+    {
+      "appName": [
+        "TOPTEN10"
+      ],
+      "packageName": "com.goodwearmall.topten10",
+      "urlHost": "topten10.goodwearmall"
+    },
+    {
+      "packageName": "com.ebay.kr.gmarket",
+      "urlHost": ".gmarket."
+    },
+    {
+      "packageName": "com.ebay.kr.gmarket.sfc"
+    },
+    {
+      "appName": [
+        "11st"
+      ],
+      "packageName": "com.elevenst",
+      "urlHost": "11st.co."
+    },
+    {
+      "packageName": "kr.co.fimasia.thirtymall",
+      "urlHost": ".thirtymall."
+    },
+    {
+      "packageName": "com.qoo10parkshop.shop",
+      "urlHost": "shop.interpark"
+    },
+    {
+      "packageName": "com.kakaostyle.posty",
+      "urlHost": "posty.kr"
+    },
+    {
+      "appName": [
+        "Olive Young"
+      ],
+      "packageName": "com.oliveyoung",
+      "urlHost": ".oliveyoung."
+    },
+    {
+      "appName": [
+        "Grip"
+      ],
+      "packageName": "show.grip",
+      "urlHost": "grip.show"
+    },
+    {
+      "packageName": "com.lotte",
+      "urlHost": ".lotteon."
+    },
+    {
+      "packageName": "com.banhala.android",
+      "urlHost": ".a-bly."
+    },
+    {
+      "packageName": "kr.rapportlabs.damoa",
+      "urlHost": ".queenit."
+    },
+    {
+      "packageName": "kr.co.dreamshopping.mcapp",
+      "urlHost": ".shinsegaetvshopping."
+    },
+    {
+      "packageName": "com.socialapps.homeplus",
+      "urlHost": ".homeplus."
+    },
+    {
+      "packageName": "net.bucketplace",
+      "urlHost": "ohou.se"
+    },
+    {
+      "packageName": "kr.co.quicket",
+      "urlHost": "bunjang."
+    },
+    {
+      "packageName": "kr.co.thenorthfacekorea.app",
+      "urlHost": ".thenorthface"
+    },
+    {
+      "appName": [
+        "passport"
+      ],
+      "packageName": "kor.com.mujipassport.android.app",
+      "urlHost": "muji"
+    },
+    {
+      "packageName": "com.kolon.kolonmall",
+      "urlHost": ".kolonmall."
+    },
+    {
+      "packageName": "com.tircycle.halfclub",
+      "urlHost": ".halfclub."
+    },
+    {
+      "appName": [
+        "CJ"
+      ],
+      "packageName": "com.cjoshppingphone",
+      "urlHost": "display.cjonstyle"
+    },
+    {
+      "packageName": "com.innov.lottecoupon",
+      "urlHost": ".lotteshopping."
+    },
+    {
+      "appName": [
+        "GS SHOP"
+      ],
+      "packageName": "gsshop.mobile.v2",
+      "urlHost": ".gsshop."
+    },
+    {
+      "packageName": "com.elz.secondhandstore",
+      "urlHost": ".joongna."
+    },
+    {
+      "packageName": "kr.co.emart.emartmall",
+      "urlHost": "emart.ssg"
+    },
+    {
+      "packageName": "com.lottemart.lmscp"
+    },
+    {
+      "appName": [
+        "NS"
+      ],
+      "packageName": "com.nsmobilehub",
+      "urlHost": ".nsmall."
+    },
+    {
+      "appName": [
+        "SIVillage"
+      ],
+      "packageName": "com.si.simembers",
+      "urlHost": ".sivillage."
+    },
+    {
+      "appName": [
+        "KT"
+      ],
+      "packageName": "com.kth.kshop",
+      "urlHost": ".kshop."
+    },
+    {
+      "appName": [
+        "SK stoa"
+      ],
+      "packageName": "sk.com.shopping",
+      "urlHost": ".skstoa."
+    },
+    {
+      "packageName": "com.ebay.kr.auction",
+      "urlHost": ".auction."
+    },
+    {
+      "packageName": "com.appsphere.innisfreeapp",
+      "urlHost": ".innisfree."
+    },
+    {
+      "appName": [
+        "ABC-MART"
+      ],
+      "packageName": "com.abcart.app.abcmart",
+      "urlHost": "abcmart.a-rt"
+    },
+    {
+      "urlHost": "abc-mart.net"
+    },
+    {
+      "appName": [
+        "SSF SHOP"
+      ],
+      "packageName": "com.ssfshop.app",
+      "urlHost": ".ssfshop."
+    },
+    {
+      "packageName": "com.makeshop.powerapp.xexymix",
+      "urlHost": ".xexymix."
+    },
+    {
+      "appName": [
+        "Soldout"
+      ],
+      "packageName": "com.musinsa.soldout",
+      "urlHost": ".soldout."
+    },
+    {
+      "appName": [
+        "HANGTEN"
+      ],
+      "packageName": "com.hangtenapp",
+      "urlHost": ".hangten."
+    },
+    {
+      "packageName": "com.omnitel.android.lottewebview",
+      "urlHost": ".lotteimall."
+    },
+    {
+      "packageName": "kr.co.daiso.onlineshop"
+    },
+    {
+      "appName": [
+        "SPAOcom"
+      ],
+      "packageName": "com.cafe24.ec.plusspao",
+      "urlHost": ".spao."
+    },
+    {
+      "packageName": "com.tmon",
+      "urlHost": ".tmon."
+    },
+    {
+      "packageName": "com.hnsmall",
+      "urlHost": ".hnsmall."
+    },
+    {
+      "packageName": "com.wemakeprice",
+      "urlHost": ".wemakeprice."
+    },
+    {
+      "packageName": "kr.co.elandmall.elandmall",
+      "urlHost": ".elandmall."
+    },
+    {
+      "appName": [
+        "Hmall"
+      ],
+      "packageName": "com.hmallapp",
+      "urlHost": ".hmall."
+    },
+    {
+      "packageName": "kr.co.hiver",
+      "urlHost": ".hiver."
+    },
+    {
+      "packageName": "kr.co.wshopping.wshopping",
+      "urlHost": ".w-shopping."
+    },
+    {
+      "packageName": "com.topten10mall.mallapp",
+      "urlHost": ".goodwearmall."
+    },
+    {
+      "appName": [
+        "LookPin"
+      ],
+      "packageName": "com.mozzet.lookpin",
+      "urlHost": ".lookpin."
+    },
+    {
+      "appName": [
+        "IKEA"
+      ],
+      "packageName": "com.ingka.ikea.app",
+      "urlHost": ".ikea."
+    },
+    {
+      "packageName": "m.ssgdfm.com",
+      "urlHost": ".ssgdfs."
+    },
+    {
+      "packageName": "com.pub.fm",
+      "urlHost": ".gongyoungshop."
+    },
+    {
+      "appName": [
+        "Atomy Shop"
+      ],
+      "packageName": "com.atomy.android.shop",
+      "urlHost": "shop.atomy"
+    },
+    {
+      "packageName": "kr.backpackr.me.idus",
+      "urlHost": ".idus."
+    },
+    {
+      "packageName": "co.kr.daisomall",
+      "urlHost": ".daisomall."
+    },
+    {
+      "appName": [
+        "AK PLAZA"
+      ],
+      "packageName": "com.ak.android.akplaza",
+      "urlHost": ".akmall."
+    },
+    {
+      "packageName": "com.shoppingntmall.mcapp",
+      "urlHost": ".shoppingntmall."
+    },
+    {
+      "packageName": "com.jasonmg.market09",
+      "urlHost": ".market09."
+    },
+    {
+      "packageName": "com.babathe.baba",
+      "urlHost": ".babathe."
+    },
+    {
+      "appName": [
+        "Zigzag"
+      ],
+      "packageName": "com.croquis.zigzag",
+      "urlHost": "zigzag.kr"
+    },
+    {
+      "packageName": "com.sketchlab.livehomeshopping",
+      "urlHost": ".livehs."
+    },
+    {
+      "packageName": "com.fineappstudio.android.petfriends",
+      "urlHost": ".pet-friends."
+    },
+    {
+      "packageName": "com.taobao.taobao",
+      "urlHost": ".taobao."
+    },
+    {
+      "appName": [
+        "Amore Mall"
+      ],
+      "packageName": "com.amorepacific.amorepacificmall",
+      "urlHost": ".amoremall."
+    },
+    {
+      "packageName": "com.buzzni.android.subapp.shoppingmoa",
+      "urlHost": "hsmoa."
+    },
+    {
+      "packageName": "com.sktelecom.Danawa.Main",
+      "urlHost": ".danawa."
+    },
+    {
+      "packageName": "kr.co.goobne.chicken",
+      "urlHost": "goobne."
+    },
+    {
+      "appName": [
+        "ShopBack"
+      ],
+      "packageName": "com.shopback.app",
+      "urlHost": ".shopback."
+    },
+    {
+      "packageName": "com.yolo.yeogoo",
+      "urlHost": ".croket."
+    },
+    {
+      "appName": [
+        "Lotte Duty Free"
+      ],
+      "packageName": "com.lotte.lottedutyfree",
+      "urlHost": ".lottedfs."
+    },
+    {
+      "appName": [
+        "ZARA"
+      ],
+      "packageName": "com.inditex.zara",
+      "urlHost": ".zara."
+    },
+    {
+      "appName": [
+        "onthelook"
+      ],
+      "packageName": "co.kr.onthelook",
+      "urlHost": "onthelook."
+    },
+    {
+      "packageName": "com.scsoft.boribori",
+      "urlHost": ".boribori."
+    },
+    {
+      "appName": [
+        "Padobox"
+      ],
+      "packageName": "co.padobox.android",
+      "urlHost": "padobox.kr"
+    },
+    {
+      "packageName": "kr.stamply.app",
+      "urlHost": ".stamply."
+    },
+    {
+      "appName": [
+        "LFmall"
+      ],
+      "packageName": "kr.co.lgfashion.lgfashionshop.v28",
+      "urlHost": ".lfmall."
+    },
+    {
+      "appName": [
+        "4910"
+      ],
+      "packageName": "com.ablycorp.aglo",
+      "urlHost": "4910."
+    },
+    {
+      "appName": [
+        "Crocs"
+      ],
+      "packageName": "com.crocs.app",
+      "urlHost": ".crocs."
+    },
+    {
+      "packageName": "com.vigevano.oco.korea",
+      "urlHost": ".ocokorea."
+    },
+    {
+      "appName": [
+        "PRIZM"
+      ],
+      "packageName": "com.rxc.prizm",
+      "urlHost": ".prizm."
+    },
+    {
+      "appName": [
+        "Shilla Duty Free"
+      ],
+      "packageName": "com.shilladutyfree",
+      "urlHost": ".shilladfs."
+    },
+    {
+      "packageName": "com.chakanshoes.byapps",
+      "urlHost": ".chaakan."
+    },
+    {
+      "appName": [
+        "Qoo10"
+      ],
+      "packageName": "net.giosis.shopping.sg",
+      "urlHost": ".qoo10."
+    },
+    {
+      "appName": [
+        "emarteveryday"
+      ],
+      "packageName": "com.emarteveryday"
+    },
+    {
+      "urlHost": "shopping.naver"
+    },
+    {
+      "urlHost": "smartstore.naver"
+    },
+    {
+      "urlHost": "brand.naver"
+    },
+    {
+      "urlHost": "shoppinghow.kakao"
+    },
+    {
+      "packageName": "com.hdmallapp.thehyundai",
+      "urlHost": ".thehyundai.",
+      "urlPath": "front"
+    }
+  ],
+  "membership": [
+    {
+      "appName": [
+        "Scene+"
+      ],
+      "packageName": "com.scene.mobile"
+    },
+    {
+      "appName": [
+        "Triangle"
+      ],
+      "packageName": "com.canadiantire.triangle"
+    },
+    {
+      "appName": [
+        "Air Miles Reward Program"
+      ],
+      "packageName": "com.airmiles"
+    },
+    {
+      "appName": [
+        "Petro- Canada"
+      ],
+      "packageName": "com.petrocanada.my_petro_canada"
+    },
+    {
+      "appName": [
+        "Tim hortons"
+      ],
+      "packageName": "digital.rbi.timhortons"
+    },
+    {
+      "appName": [
+        "My Metro"
+      ],
+      "packageName": "metro.mobile"
+    },
+    {
+      "appName": [
+        "Sam's Club Brasil"
+      ],
+      "packageName": "com.samsclub.scanandgobr"
+    },
+    {
+      "appName": [
+        "Burguer King Brasil"
+      ],
+      "packageName": "burgerking.com.br.appandroid"
+    },
+    {
+      "appName": [
+        "McDonald’s: Cupons e Delivery"
+      ],
+      "packageName": "com.mcdo.mcdonalds"
+    },
+    {
+      "appName": [
+        "Esselunga"
+      ],
+      "packageName": "it.esselunga.mobile"
+    },
+    {
+      "appName": [
+        "Tigotà"
+      ],
+      "packageName": "tigota.app"
+    },
+    {
+      "appName": [
+        "Auchan.fr - Courses & fidélité"
+      ],
+      "packageName": "com.auchan.android"
+    },
+    {
+      "appName": [
+        "Carrefour France"
+      ],
+      "packageName": "com.carrefour.fid.android"
+    },
+    {
+      "appName": [
+        "Action"
+      ],
+      "packageName": "com.action.consumerapp"
+    },
+    {
+      "appName": [
+        "Mon E.Leclerc"
+      ],
+      "packageName": "com.infomil.bill"
+    },
+    {
+      "appName": [
+        "Miles & More"
+      ],
+      "packageName": "com.plannet.milesandmoreapp"
+    },
+    {
+      "appName": [
+        "Ikea"
+      ],
+      "packageName": "com.ingka.ikea.app"
+    },
+    {
+      "appName": [
+        "Filmstaden"
+      ]
+    },
+    {
+      "appName": [
+        "ICA"
+      ],
+      "packageName": "se.ica.handla"
+    },
+    {
+      "appName": [
+        "Shukran"
+      ],
+      "packageName": "com.landmarkgroup.shukran"
+    },
+    {
+      "appName": [
+        "Aura MENA"
+      ],
+      "packageName": "com.alshaya.aura"
+    },
+    {
+      "appName": [
+        "Club Apparel"
+      ],
+      "packageName": "com.appemirates.clubapparel"
+    },
+    {
+      "appName": [
+        "SHARE Rewards"
+      ],
+      "packageName": "com.maf.share"
+    },
+    {
+      "appName": [
+        "Blue Rewards"
+      ],
+      "packageName": "com.alfuttaim.blue"
+    },
+    {
+      "appName": [
+        "Jarir Bookstore"
+      ],
+      "packageName": "com.jarirbookstore.JBMarketingApp"
+    },
+    {
+      "appName": [
+        "Themari"
+      ],
+      "packageName": "com.tamimi.tmarkets"
+    },
+    {
+      "appName": [
+        "Aura MENA"
+      ],
+      "packageName": "com.alshaya.aura"
+    },
+    {
+      "packageName": "com.appemirates.clubapparel"
+    },
+    {
+      "packageName": "com.lulu.commerce"
+    },
+    {
+      "packageName": "com.aswat.carrefouruae"
+    },
+    {
+      "packageName": "com.nahdi.main"
+    },
+    {
+      "appName": [
+        "ASDA Rewards"
+      ],
+      "packageName": "com.asda.rewards"
+    },
+    {
+      "appName": [
+        "Lidl Plus"
+      ],
+      "packageName": "com.lidl.eci.lidlplus"
+    },
+    {
+      "appName": [
+        "Costa Coffee Club"
+      ],
+      "packageName": "uk.co.club.costa.costa"
+    },
+    {
+      "appName": [
+        "M&S - Fashion, Food & Homeware"
+      ],
+      "packageName": "com.marksandspencer.app"
+    },
+    {
+      "appName": [
+        "COOP Membership"
+      ],
+      "packageName": "uk.co.coop.app"
+    },
+    {
+      "appName": [
+        "Amber"
+      ],
+      "packageName": "com.amber.amber"
+    },
+    {
+      "appName": [
+        "ClicksApp"
+      ],
+      "packageName": "za.co.deloittedigital.clicks"
+    },
+    {
+      "appName": [
+        "Checkers Sixty60"
+      ],
+      "packageName": "za.co.shoprite.sixty60"
+    },
+    {
+      "appName": [
+        "Woolworths SA"
+      ],
+      "packageName": "com.awfs.coordination"
+    },
+    {
+      "appName": [
+        "SPAR SA"
+      ],
+      "packageName": "za.co.spar"
+    },
+    {
+      "appName": [
+        "Pick n Pay asap + SmartShopper"
+      ],
+      "packageName": "za.co.pnp.smartshopper"
+    },
+    {
+      "appName": [
+        "Dis-Chem"
+      ],
+      "packageName": "za.co.dischem"
+    },
+    {
+      "appName": [
+        "adidas"
+      ],
+      "packageName": "com.adidas.app"
+    },
+    {
+      "appName": [
+        "Club Goodbom"
+      ],
+      "packageName": "inovatech.mercafacil.good.bom"
+    },
+    {
+      "appName": [
+        "Filmstaden"
+      ],
+      "packageName": "se.sfbio.mobile.android"
+    },
+    {
+      "appName": [
+        "SJ"
+      ],
+      "packageName": "se.sj.android"
+    },
+    {
+      "appName": [
+        "Flytoget"
+      ],
+      "packageName": "no.flytoget.flytoget"
+    },
+    {
+      "appName": [
+        "BWS"
+      ],
+      "packageName": "au.com.bws"
+    },
+    {
+      "appName": [
+        "Boost Juice"
+      ],
+      "packageName": "com.redcat.BoostApp"
+    },
+    {
+      "appName": [
+        "Event Cinemas"
+      ],
+      "packageName": "com.ahl.eventcinemas"
+    },
+    {
+      "appName": [
+        "HOYTS"
+      ],
+      "packageName": "nz.co.vista.android.movie"
+    },
+    {
+      "appName": [
+        "NRMA"
+      ],
+      "packageName": "com.nrma"
+    },
+    {
+      "appName": [
+        "CVS Health"
+      ],
+      "packageName": "com.cvs.launchers.cvs"
+    },
+    {
+      "appName": [
+        "Dunkin"
+      ],
+      "packageName": "com.dunkinbrands.otgo"
+    },
+    {
+      "appName": [
+        "AAA"
+      ],
+      "packageName": "com.aaa.android.discounts"
+    },
+    {
+      "appName": [
+        "Coop Supercard"
+      ],
+      "packageName": "ch.coop.supercard"
+    },
+    {
+      "appName": [
+        "Migros - shop & save"
+      ],
+      "packageName": "ch.migros.app"
+    },
+    {
+      "appName": [
+        "Manor"
+      ],
+      "packageName": "ch.manor.customerapp"
+    },
+    {
+      "appName": [
+        "Globus"
+      ],
+      "packageName": "ch.globus"
+    },
+    {
+      "appName": [
+        "Popular BookStore"
+      ],
+      "packageName": "sg.com.popular.memberapp"
+    },
+    {
+      "appName": [
+        "MySentosa"
+      ],
+      "packageName": "sg.com.sentosa.app.sentosaislander"
+    },
+    {
+      "appName": [
+        "CK Club"
+      ],
+      "packageName": "com.app.ckvietnam"
+    },
+    {
+      "appName": [
+        "7-Eleven Viet Nam"
+      ],
+      "packageName": "vn.sevensyetm.rewards"
+    },
+    {
+      "appName": [
+        "CGV Cinemas Vietnam"
+      ],
+      "packageName": "com.cgv.android.movieapp"
+    },
+    {
+      "appName": [
+        "宜家宜居"
+      ]
+    },
+    {
+      "appName": [
+        "特力屋"
+      ]
+    },
+    {
+      "appName": [
+        "UNIQLO"
+      ]
+    },
+    {
+      "appName": [
+        "POYA寶雅"
+      ]
+    },
+    {
+      "appName": [
+        "有OPENPOINT真好"
+      ]
+    },
+    {
+      "appName": [
+        "COSTCO 好事多"
+      ]
+    },
+    {
+      "appName": [
+        "全國電子"
+      ]
+    },
+    {
+      "appName": [
+        "Setel"
+      ]
+    },
+    {
+      "appName": [
+        "MY Family Mart"
+      ]
+    },	{
+      "appName": [
+        "My7E 7 Eleven Malaysia"
+      ]
+    },
+    {
+      "appName": [
+        "Watsons MY"
+      ]
+    },
+    {
+      "appName": [
+        "MYNews"
+      ]
+    },
+    {
+      "appName": [
+        "CHAGEE"
+      ]
+    },
+    {
+      "appName": [
+        "McDonalds"
+      ]
+    },
+    {
+      "appName": [
+        "Yuu"
+      ],
+      "packageName": "com.yuurewards.app"
+    },
+    {
+      "appName": [
+        "Moneyback"
+      ],
+      "packageName": "com.asw.moneyback"
+    },
+    {
+      "appName": [
+        "The Point"
+      ],
+      "packageName": "com.shkp.shkmalls"
+    },
+    {
+      "appName": [
+        "Starbucks Hong Kong"
+      ],
+      "packageName": "com.starbucks.hk"
+    },
+    {
+      "appName": [
+        "CafedeCoral"
+      ],
+      "packageName": "com.cdc.cdcmember"
+    },
+    {
+      "appName": [
+        "Pacific Coffee Hong Kong"
+      ],
+      "packageName": "com.gogoalsoft.pacificcoffee"
+    },
+    {
+      "appName": [
+        "Genki Sushi"
+      ],
+      "packageName": "com.maxims.genkiapp"
+    },
+    {
+      "appName": [
+        "優品360 Best Mark"
+      ],
+      "packageName": "com.proan.bestmart360"
+    },
+    {
+      "appName": [
+        "K11 HK"
+      ],
+      "packageName": "com.k11.membership"
+    },
+    {
+      "appName": [
+        "Uniqlo India"
+      ],
+      "packageName": "com.uniqlo.in.catalogue"
+    },
+    {
+      "appName": [
+        "Loja Swift"
+      ],
+      "packageName": "com.swift.mercadocarne.client"
+    },
+    {
+      "appName": [
+        "Nojima"
+      ],
+      "packageName": "jp.mnoji.app"
+    },
+    {
+      "appName": [
+        "matsukiyococokara"
+      ],
+      "packageName": "jp.co.matsukiyococokara.app"
+    },
+    {
+      "packageName": "com.themallgroup.mcard"
+    },
+    {
+      "packageName": "com.lotuss.oneapp"
+    },
+    {
+      "packageName": "com.philseven.loyalty"
+    },
+    {
+      "packageName": "nz.co.vista.android.movie"
+    },
+    {
+      "packageName": "com.ahl.eventcinemas.nz"
+    },
+    {
+      "packageName": "nz.co.caltex"
+    },
+    {
+      "packageName": "com.bp.bpmenz"
+    },
+    {
+      "packageName": "com.zenergy.zenergyapp.android.prod"
+    },
+    {
+      "packageName": "nz.co.subcard.app"
+    },
+    {
+      "packageName": "com.woolworths.rewards"
+    },
+    {
+      "packageName": "eu.drmax.mobile"
+    },
+    {
+      "packageName": "com.dunnes.valueclubcard"
+    },
+    {
+      "packageName": "com.ammeon.supervalu"
+    },
+    {
+      "packageName": "com.lidl.eci.lidlplus"
+    },
+    {
+      "packageName": "com.costacoffee.club.ie"
+    },
+    {
+      "packageName": "ie.bwgfoods.myspar"
+    },
+    {
+      "packageName": "clients.topaz"
+    },
+    {
+      "packageName": "com.applegreen.mStore"
+    },
+    {
+      "packageName": "com.ingka.ikea.app"
+    },
+    {
+      "packageName": "com.ksdenki"
+    },
+    {
+      "packageName": "jp.co.tsuruhahd.tsuruhadrug"
+    },
+    {
+      "packageName": "jp.sugi.sugitomo"
+    },
+    {
+      "packageName": "jp.co.sundrug.android.app"
+    },
+    {
+      "packageName": "com.paditech.kirindo"
+    },
+    {
+      "packageName": "jp.co.nitori"
+    },
+    {
+      "packageName": "com.ingka.ikea.app"
+    },
+    {
+      "packageName": "jp.com.android.autobacs"
+    },
+    {
+      "packageName": "jp.co.toysrus"
+    },
+    {
+      "packageName": "com.y"
+    },
+    {
+      "packageName": "li.yapp.app98541418"
+    },
+    {
+      "packageName": "jp.co.aoyama_syouji.scout"
+    },
+    {
+      "packageName": "jp.co.bals.francfranc.app"
+    },
+    {
+      "packageName": "li.yapp.app18EB4D42"
+    },
+    {
+      "packageName": "com.daimaru_matsuzakaya.passport"
+    },
+    {
+      "packageName": "com.orihica.www.orihicamembers"
+    },
+    {
+      "packageName": "jp.co.melonbooks.appli"
+    },
+    {
+      "packageName": "jp.co.kinokuniya.android.pointApp"
+    },
+    {
+      "packageName": "jp.books.sanseido.cssd"
+    },
+    {
+      "packageName": "com.osharemaker"
+    },
+    {
+      "packageName": "jp.tower.shop"
+    },
+    {
+      "packageName": "jp.tomods.app.tomods"
+    },
+    {
+      "packageName": "com.vxtenpoapp.chain.tac01000"
+    },
+    {
+      "packageName": "jp.co.murasakisportsapp"
+    },
+    {
+      "packageName": "jp.co.br31ice.android.thirtyoneclub"
+    },
+    {
+      "packageName": "li.yapp.app4216A07A"
+    },
+    {
+      "packageName": "jp.co.aena.apps.ec"
+    },
+    {
+      "packageName": "jp.co.world.memberscardapp"
+    },
+    {
+      "packageName": "li.yapp.app5960C59A"
+    },
+    {
+      "packageName": "com.pal.shopapp"
+    },
+    {
+      "packageName": "com.shcom.android.wego"
+    },
+    {
+      "packageName": "jp.co.rakuten.golf.gora2"
+    },
+    {
+      "packageName": "com.accordiagolf.ag_mobile"
+    },
+    {
+      "packageName": "com.watashinogolf.mygolf"
+    },
+    {
+      "packageName": "li.yapp.appDCE55DA0"
+    },
+    {
+      "packageName": "com.yoshinoya.android.yoshinoya_official"
+    },
+    {
+      "packageName": "li.yapp.app8B395476"
+    },
+    {
+      "packageName": "li.yapp.appCC5F5901"
+    },
+    {
+      "packageName": "li.yapp.app922130C0"
+    },
+    {
+      "packageName": "com.adidas.app"
+    },
+    {
+      "packageName": "com.uniqlo.ja.catalogue"
+    },
+    {
+      "packageName": "jp.co.bookoff.bookoffapp"
+    },
+    {
+      "packageName": "jp.co.chateraise.android.members"
+    },
+    {
+      "packageName": "net.hands.handsapp"
+    },
+    {
+      "packageName": "life.nafco"
+    },
+    {
+      "packageName": "li.yapp.app7D6CED27"
+    },
+    {
+      "packageName": "jp.co.sej.app"
+    },
+    {
+      "packageName": "com.cainz.cainz"
+    },
+    {
+      "packageName": "jp.co.animate.mobileApp"
+    },
+    {
+      "packageName": "jp.mizuno_point"
+    },
+    {
+      "packageName": "mobi.abcmart.app"
+    },
+    {
+      "packageName": "li.yapp.app68E4A581"
+    },
+    {
+      "packageName": "li.yapp.appF5DFE99B"
+    },
+    {
+      "packageName": "li.yapp.app7C057045"
+    },
+    {
+      "packageName": "com.sanrio.sanrioplus"
+    },
+    {
+      "packageName": "li.yapp.appFB4627B6"
+    },
+    {
+      "packageName": "jp.asahi.cyclebase"
+    },
+    {
+      "packageName": "jp.co.fuller.snowpeak"
+    },
+    {
+      "packageName": "com.yamaha.jp.member.mmapp"
+    },
+    {
+      "packageName": "jp.wacoal.apl.carnetapp"
+    },
+    {
+      "packageName": "jp.co.united_arrows_ltd.app"
+    },
+    {
+      "packageName": "com.jins.sales"
+    },
+    {
+      "packageName": "com.urban_research.StaffStyle"
+    },
+    {
+      "packageName": "jp.co.shipsltd.ships"
+    },
+    {
+      "packageName": "biz.shopup.shimamura"
+    },
+    {
+      "packageName": "jp.co.geoonline.app"
+    },
+    {
+      "packageName": "jp.co.nishimatsuyachain.app.chirashi.android"
+    },
+    {
+      "packageName": "com.munrodev.crfmobile"
+    },
+    {
+      "packageName": "com.cepsa.xmartplace"
+    },
+    {
+      "packageName": "com.dylvian.mango.activities"
+    },
+    {
+      "packageName": "com.mcdonalds.mobileapp"
+    },
+    {
+      "packageName": "com.inditex.zara"
+    },
+    {
+      "packageName": "com.asisa"
+    },
+    {
+      "packageName": "com.tamimi.tmarkets"
+    },
+    {
+      "packageName": "com.alshaya.aura"
+    },
+    {
+      "packageName": "com.appemirates.clubapparel"
+    },
+    {
+      "packageName": "in.lulumall.www"
+    },
+    {
+      "packageName": "com.aswat.carrefouruae"
+    },
+    {
+      "packageName": "com.nahdi.main"
+    },
+    {
+      "packageName": "kr.co.burgerkinghybrid"
+    },
+    {
+      "packageName": "com.ingka.ikea.app"
+    },
+    {
+      "packageName": "com.coffeebeankorea.purpleorder"
+    },
+    {
+      "packageName": "com.socialapps.homeplus"
+    },
+    {
+      "packageName": "kr.co.theventi"
+    },
+    {
+      "packageName": "com.oliveyoung"
+    },
+    {
+      "packageName": "com.yougotagift.YouGotaGiftApp&pli=1"
+    }
+  ]
+}

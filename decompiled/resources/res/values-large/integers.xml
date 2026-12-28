@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <integer name="scroll_capture_guide_popup_percent">60</integer>
+</resources>

@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:height="50dp"
+    android:width="50dp"
+    android:viewportWidth="50"
+    android:viewportHeight="50"
+    aapt:fps="60">
+    <group
+        android:name="s9"
+        android:pivotX="8.326"
+        android:pivotY="9.701"
+        android:scaleX="0"
+        android:scaleY="0"
+        android:rotation="-180"
+        android:translateX="15.216"
+        android:translateY="27.593"
+        aapt:layer_name="Star A 40">
+        <clip-path
+            android:name="s9m1"
+            android:pathData="M -57560.36 -91211.31 H 200 V 200 H -200 V -200M -27.401 65.668 C -27.401 65.668 -27.35 65.565 -27.35 65.565 C -27.35 65.565 -22.432 52.881 -22.432 52.881 C -22.432 52.881 -12.974 48.019 -12.974 48.019 C -11.573 47.297 -10.702 45.866 -10.702 44.282 C -10.702 42.698 -11.573 41.266 -12.975 40.545 C -12.975 40.545 -22.432 35.683 -22.432 35.683 C -22.432 35.683 -27.308 23.107 -27.308 23.107 C -27.308 23.107 -27.401 22.896 -27.401 22.896 C -28.114 21.47 -29.543 20.584 -31.129 20.584 C -31.129 20.584 -31.129 20.584 -31.129 20.584 C -32.715 20.584 -34.144 21.469 -34.857 22.895 C -34.857 22.895 -34.909 22.999 -34.909 22.999 C -34.909 22.999 -39.826 35.683 -39.826 35.683 C -39.826 35.683 -49.284 40.545 -49.284 40.545 C -50.685 41.266 -51.556 42.698 -51.556 44.282 C -51.556 45.866 -50.685 47.297 -49.283 48.019 C -49.283 48.019 -39.826 52.881 -39.826 52.881 C -39.826 52.881 -34.95 65.457 -34.95 65.457 C -34.95 65.457 -34.857 65.669 -34.857 65.669 C -34.144 67.095 -32.716 67.98 -31.129 67.98 C -29.542 67.98 -28.114 67.094 -27.401 65.668 Z"/>
+        <group
+            android:name="s9pg1"
+            android:pivotX="8.326"
+            android:pivotY="9.701"
+            android:scaleX="4"
+            android:scaleY="4"
+            android:rotation="-180"
+            aapt:layer_name="Fill 7">
+            <path
+                android:name="s9pg1p10"
+                android:fillColor="@drawable/_intelligence_progress_color__1_res_0x7f080063"
+                android:pathData="M 5.204 6.579 C 5.204 6.579 7.623 0.432 7.623 0.432 C 7.915 -0.144 8.737 -0.144 9.029 0.432 C 9.029 0.432 11.447 6.579 11.447 6.579 C 11.447 6.579 16.219 8.998 16.219 8.998 C 16.795 9.29 16.795 10.112 16.219 10.404 C 16.219 10.404 11.447 12.822 11.447 12.822 C 11.447 12.822 9.029 18.969 9.029 18.969 C 8.737 19.545 7.915 19.545 7.623 18.969 C 7.623 18.969 5.204 12.822 5.204 12.822 C 5.204 12.822 0.432 10.404 0.432 10.404 C -0.144 10.112 -0.144 9.29 0.432 8.998 C 0.432 8.998 5.204 6.579 5.204 6.579 Z"
+                android:fillAlpha="0"
+                aapt:layer_name="Path 1"
+                aapt:style_name="Gradient Fill 1"/>
+        </group>
+    </group>
+    <group
+        android:name="s8"
+        android:pivotX="8.326"
+        android:pivotY="9.701"
+        android:scaleX="0.005"
+        android:scaleY="0.005"
+        android:rotation="-180"
+        android:translateX="16.074"
+        android:translateY="11.5"
+        aapt:layer_name="Star A 33">
+        <group
+            android:name="s8pg1"
+            android:pivotX="8.326"
+            android:pivotY="9.701"
+            android:scaleX="4"
+            android:scaleY="4"
+            android:rotation="-180"
+            aapt:layer_name="Fill 7">
+            <path
+                android:name="s8pg1p10"
+                android:fillColor="@drawable/_intelligence_progress_color__2_res_0x7f08006e"
+                android:pathData="M 5.204 6.579 C 5.204 6.579 7.623 0.432 7.623 0.432 C 7.915 -0.144 8.737 -0.144 9.029 0.432 C 9.029 0.432 11.447 6.579 11.447 6.579 C 11.447 6.579 16.219 8.998 16.219 8.998 C 16.795 9.29 16.795 10.112 16.219 10.404 C 16.219 10.404 11.447 12.822 11.447 12.822 C 11.447 12.822 9.029 18.969 9.029 18.969 C 8.737 19.545 7.915 19.545 7.623 18.969 C 7.623 18.969 5.204 12.822 5.204 12.822 C 5.204 12.822 0.432 10.404 0.432 10.404 C -0.144 10.112 -0.144 9.29 0.432 8.998 C 0.432 8.998 5.204 6.579 5.204 6.579 Z"
+                android:fillAlpha="0"
+                aapt:layer_name="Path 1"
+                aapt:style_name="Gradient Fill 1"/>
+        </group>
+    </group>
+    <group
+        android:name="s7"
+        android:pivotX="8.326"
+        android:pivotY="9.701"
+        android:scaleX="0.263"
+        android:scaleY="0.263"
+        android:rotation="-180"
+        android:translateX="8.27"
+        android:translateY="23.612"
+        aapt:layer_name="Star A 2">
+        <group
+            android:name="s7pg1"
+            android:pivotX="8.326"
+            android:pivotY="9.701"
+            android:scaleX="4"
+            android:scaleY="4"
+            android:rotation="-180"
+            aapt:layer_name="Fill 7">
+            <path
+                android:name="s7pg1p10"
+                android:fillColor="@drawable/_intelligence_progress_color__3_res_0x7f080079"
+                android:pathData="M 5.204 6.579 C 5.204 6.579 7.623 0.432 7.623 0.432 C 7.915 -0.144 8.737 -0.144 9.029 0.432 C 9.029 0.432 11.447 6.579 11.447 6.579 C 11.447 6.579 16.219 8.998 16.219 8.998 C 16.795 9.29 16.795 10.112 16.219 10.404 C 16.219 10.404 11.447 12.822 11.447 12.822 C 11.447 12.822 9.029 18.969 9.029 18.969 C 8.737 19.545 7.915 19.545 7.623 18.969 C 7.623 18.969 5.204 12.822 5.204 12.822 C 5.204 12.822 0.432 10.404 0.432 10.404 C -0.144 10.112 -0.144 9.29 0.432 8.998 C 0.432 8.998 5.204 6.579 5.204 6.579 Z"
+                android:fillAlpha="1"
+                aapt:layer_name="Path 1"
+                aapt:style_name="Gradient Fill 1"/>
+        </group>
+    </group>
+    <group
+        android:name="s6"
+        android:pivotX="8.326"
+        android:pivotY="9.701"
+        android:scaleX="0.33"
+        android:scaleY="0.33"
+        android:rotation="-180"
+        android:translateX="23.994"
+        android:translateY="17.63"
+        aapt:layer_name="Star A 1">
+        <group
+            android:name="s6pg1"
+            android:pivotX="8.326"
+            android:pivotY="9.701"
+            android:scaleX="4"
+            android:scaleY="4"
+            android:rotation="-180"
+            aapt:layer_name="Fill 7">
+            <path
+                android:name="s6pg1p10"
+                android:fillColor="@drawable/_intelligence_progress_color__4_res_0x7f080084"
+                android:pathData="M 5.204 6.579 C 5.204 6.579 7.623 0.432 7.623 0.432 C 7.915 -0.144 8.737 -0.144 9.029 0.432 C 9.029 0.432 11.447 6.579 11.447 6.579 C 11.447 6.579 16.219 8.998 16.219 8.998 C 16.795 9.29 16.795 10.112 16.219 10.404 C 16.219 10.404 11.447 12.822 11.447 12.822 C 11.447 12.822 9.029 18.969 9.029 18.969 C 8.737 19.545 7.915 19.545 7.623 18.969 C 7.623 18.969 5.204 12.822 5.204 12.822 C 5.204 12.822 0.432 10.404 0.432 10.404 C -0.144 10.112 -0.144 9.29 0.432 8.998 C 0.432 8.998 5.204 6.579 5.204 6.579 Z"
+                android:fillAlpha="1"
+                aapt:layer_name="Path 1"
+                aapt:style_name="Gradient Fill 1"/>
+        </group>
+    </group>
+    <group
+        android:name="s5"
+        android:pivotX="8.326"
+        android:pivotY="9.701"
+        android:scaleX="0.115"
+        android:scaleY="0.115"
+        android:rotation="-180"
+        android:translateX="0.948"
+        android:translateY="19.415"
+        aapt:layer_name="Star A 39">
+        <group
+            android:name="s5pg1"
+            android:pivotX="8.326"
+            android:pivotY="9.701"
+            android:scaleX="4"
+            android:scaleY="4"
+            android:rotation="-180"
+            aapt:layer_name="Fill 7">
+            <path
+                android:name="s5pg1p10"
+                android:fillColor="@drawable/_intelligence_progress_color__5_res_0x7f08008f"
+                android:pathData="M 5.204 6.579 C 5.204 6.579 7.623 0.432 7.623 0.432 C 7.915 -0.144 8.737 -0.144 9.029 0.432 C 9.029 0.432 11.447 6.579 11.447 6.579 C 11.447 6.579 16.219 8.998 16.219 8.998 C 16.795 9.29 16.795 10.112 16.219 10.404 C 16.219 10.404 11.447 12.822 11.447 12.822 C 11.447 12.822 9.029 18.969 9.029 18.969 C 8.737 19.545 7.915 19.545 7.623 18.969 C 7.623 18.969 5.204 12.822 5.204 12.822 C 5.204 12.822 0.432 10.404 0.432 10.404 C -0.144 10.112 -0.144 9.29 0.432 8.998 C 0.432 8.998 5.204 6.579 5.204 6.579 Z"
+                android:fillAlpha="0"
+                aapt:layer_name="Path 1"
+                aapt:style_name="Gradient Fill 1"/>
+        </group>
+    </group>
+    <group
+        android:name="s4"
+        android:pivotX="-7.82"
+        android:pivotY="-4.293"
+        android:scaleX="0.037"
+        android:scaleY="0.037"
+        android:rotation="-180"
+        android:translateX="46.638"
+        android:translateY="38.367"
+        aapt:layer_name="Star A 38">
+        <group
+            android:name="s4pg1"
+            android:pivotX="8.326"
+            android:pivotY="9.701"
+            android:scaleX="4"
+            android:scaleY="4"
+            android:rotation="-180"
+            aapt:layer_name="Fill 7">
+            <path
+                android:name="s4pg1p10"
+                android:fillColor="@drawable/_intelligence_progress_color__6_res_0x7f08009a"
+                android:pathData="M 8.503 9.34 C 8.503 9.34 11.493 1.739 11.493 1.739 C 11.854 1.027 12.87 1.027 13.231 1.739 C 13.231 1.739 16.221 9.34 16.221 9.34 C 16.221 9.34 22.122 12.33 22.122 12.33 C 22.834 12.691 22.834 13.707 22.122 14.068 C 22.122 14.068 16.221 17.058 16.221 17.058 C 16.221 17.058 13.231 24.659 13.231 24.659 C 12.87 25.371 11.854 25.371 11.493 24.659 C 11.493 24.659 8.503 17.058 8.503 17.058 C 8.503 17.058 2.602 14.068 2.602 14.068 C 1.89 13.707 1.89 12.691 2.602 12.33 C 2.602 12.33 8.503 9.34 8.503 9.34 Z"
+                android:fillAlpha="0"
+                aapt:layer_name="Path 1"
+                aapt:style_name="Gradient Fill 1"/>
+        </group>
+    </group>
+    <group
+        android:name="s3"
+        android:pivotX="8.326"
+        android:pivotY="9.701"
+        android:scaleX="0.082"
+        android:scaleY="0.082"
+        android:rotation="-180"
+        android:translateX="7.952"
+        android:translateY="5.214"
+        aapt:layer_name="Star A 32">
+        <group
+            android:name="s3pg1"
+            android:pivotX="8.326"
+            android:pivotY="9.701"
+            android:scaleX="4"
+            android:scaleY="4"
+            android:rotation="-180"
+            aapt:layer_name="Fill 7">
+            <path
+                android:name="s3pg1p10"
+                android:fillColor="@drawable/_intelligence_progress_color__7_res_0x7f0800a5"
+                android:pathData="M 5.204 6.579 C 5.204 6.579 7.623 0.432 7.623 0.432 C 7.915 -0.144 8.737 -0.144 9.029 0.432 C 9.029 0.432 11.447 6.579 11.447 6.579 C 11.447 6.579 16.219 8.998 16.219 8.998 C 16.795 9.29 16.795 10.112 16.219 10.404 C 16.219 10.404 11.447 12.822 11.447 12.822 C 11.447 12.822 9.029 18.969 9.029 18.969 C 8.737 19.545 7.915 19.545 7.623 18.969 C 7.623 18.969 5.204 12.822 5.204 12.822 C 5.204 12.822 0.432 10.404 0.432 10.404 C -0.144 10.112 -0.144 9.29 0.432 8.998 C 0.432 8.998 5.204 6.579 5.204 6.579 Z"
+                android:fillAlpha="0"
+                aapt:layer_name="Path 1"
+                aapt:style_name="Gradient Fill 1"/>
+        </group>
+    </group>
+    <group
+        android:name="s2"
+        android:pivotX="-7.82"
+        android:pivotY="-4.293"
+        android:scaleX="0.135"
+        android:scaleY="0.135"
+        android:rotation="-180"
+        android:translateX="28.452"
+        android:translateY="17.254"
+        aapt:layer_name="Star A 5">
+        <group
+            android:name="s2pg1"
+            android:pivotX="8.326"
+            android:pivotY="9.701"
+            android:scaleX="4"
+            android:scaleY="4"
+            android:rotation="-180"
+            aapt:layer_name="Fill 7">
+            <path
+                android:name="s2pg1p10"
+                android:fillColor="@drawable/_intelligence_progress_color__8_res_0x7f0800b0"
+                android:pathData="M 8.503 9.34 C 8.503 9.34 11.493 1.739 11.493 1.739 C 11.854 1.027 12.87 1.027 13.231 1.739 C 13.231 1.739 16.221 9.34 16.221 9.34 C 16.221 9.34 22.122 12.33 22.122 12.33 C 22.834 12.691 22.834 13.707 22.122 14.068 C 22.122 14.068 16.221 17.058 16.221 17.058 C 16.221 17.058 13.231 24.659 13.231 24.659 C 12.87 25.371 11.854 25.371 11.493 24.659 C 11.493 24.659 8.503 17.058 8.503 17.058 C 8.503 17.058 2.602 14.068 2.602 14.068 C 1.89 13.707 1.89 12.691 2.602 12.33 C 2.602 12.33 8.503 9.34 8.503 9.34 Z"
+                android:fillAlpha="1"
+                aapt:layer_name="Path 1"
+                aapt:style_name="Gradient Fill 1"/>
+        </group>
+    </group>
+    <group
+        android:name="s1"
+        android:pivotX="-7.82"
+        android:pivotY="-4.293"
+        android:scaleX="0.092"
+        android:scaleY="0.092"
+        android:rotation="-180"
+        android:translateX="27.913"
+        android:translateY="16.628"
+        aapt:layer_name="Star A 37">
+        <group
+            android:name="s1pg1"
+            android:pivotX="8.326"
+            android:pivotY="9.701"
+            android:scaleX="4"
+            android:scaleY="4"
+            android:rotation="-180"
+            aapt:layer_name="Fill 7">
+            <path
+                android:name="s1pg1p10"
+                android:fillColor="@drawable/_intelligence_progress_color__9_res_0x7f0800bb"
+                android:pathData="M 8.503 9.34 C 8.503 9.34 11.493 1.739 11.493 1.739 C 11.854 1.027 12.87 1.027 13.231 1.739 C 13.231 1.739 16.221 9.34 16.221 9.34 C 16.221 9.34 22.122 12.33 22.122 12.33 C 22.834 12.691 22.834 13.707 22.122 14.068 C 22.122 14.068 16.221 17.058 16.221 17.058 C 16.221 17.058 13.231 24.659 13.231 24.659 C 12.87 25.371 11.854 25.371 11.493 24.659 C 11.493 24.659 8.503 17.058 8.503 17.058 C 8.503 17.058 2.602 14.068 2.602 14.068 C 1.89 13.707 1.89 12.691 2.602 12.33 C 2.602 12.33 8.503 9.34 8.503 9.34 Z"
+                android:fillAlpha="0"
+                aapt:layer_name="Path 1"
+                aapt:style_name="Gradient Fill 1"/>
+        </group>
+    </group>
+</vector>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/flashannotate_toolbar_scroll_bg_color"/>
+    <corners android:radius="@dimen/screen_write_scroll_capture_radius"/>
+    <stroke
+        android:width="@dimen/toolbar_bg_stroke_width"
+        android:color="@color/flashannotate_toolbar_bg_stroke_color"/>
+</shape>

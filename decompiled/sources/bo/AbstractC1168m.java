@@ -1,0 +1,44 @@
+package bo;
+
+import com.sec.spac.shaded.google.protobuf.EnumC3451g0;
+
+/* JADX INFO: renamed from: bo.m */
+/* JADX INFO: loaded from: classes2.dex */
+public abstract /* synthetic */ class AbstractC1168m {
+
+    /* JADX INFO: renamed from: a */
+    public static final /* synthetic */ int[] f5034a;
+
+    static {
+        int[] iArr = new int[EnumC3451g0.values().length];
+        f5034a = iArr;
+        try {
+            iArr[EnumC3451g0.NEW_MUTABLE_INSTANCE.ordinal()] = 1;
+        } catch (NoSuchFieldError unused) {
+        }
+        try {
+            f5034a[EnumC3451g0.NEW_BUILDER.ordinal()] = 2;
+        } catch (NoSuchFieldError unused2) {
+        }
+        try {
+            f5034a[EnumC3451g0.BUILD_MESSAGE_INFO.ordinal()] = 3;
+        } catch (NoSuchFieldError unused3) {
+        }
+        try {
+            f5034a[EnumC3451g0.GET_DEFAULT_INSTANCE.ordinal()] = 4;
+        } catch (NoSuchFieldError unused4) {
+        }
+        try {
+            f5034a[EnumC3451g0.GET_PARSER.ordinal()] = 5;
+        } catch (NoSuchFieldError unused5) {
+        }
+        try {
+            f5034a[EnumC3451g0.GET_MEMOIZED_IS_INITIALIZED.ordinal()] = 6;
+        } catch (NoSuchFieldError unused6) {
+        }
+        try {
+            f5034a[EnumC3451g0.SET_MEMOIZED_IS_INITIALIZED.ordinal()] = 7;
+        } catch (NoSuchFieldError unused7) {
+        }
+    }
+}

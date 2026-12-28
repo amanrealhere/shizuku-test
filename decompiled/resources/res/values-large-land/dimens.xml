@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="main_toolbar_width">476dp</dimen>
+    <dimen name="smart_select_guided_tour_popup_side_bubble_width">144dp</dimen>
+</resources>

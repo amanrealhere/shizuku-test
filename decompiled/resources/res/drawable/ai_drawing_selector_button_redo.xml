@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="false">
+        <bitmap
+            android:src="@drawable/ic_redo_toolbar"
+            android:tint="@color/ai_drawing_toolbar_icon_color_light_dim"/>
+    </item>
+    <item>
+        <bitmap
+            android:src="@drawable/ic_redo_toolbar"
+            android:tint="@color/ai_drawing_toolbar_icon_color_light"/>
+    </item>
+</selector>

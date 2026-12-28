@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" android:key="top_level_ai_drawing_settings">
+    <PreferenceCategory>
+        <com.samsung.android.aidrawing.settings.AiDrawingCustomViewPreference
+            android:persistent="true"
+            android:key="settings_ai_drawing_custom_view"/>
+    </PreferenceCategory>
+    <PreferenceCategory android:key="ai_drawing_menu_category_1">
+        <Preference android:key="ai_drawing_menu_about_ai_drawing"/>
+    </PreferenceCategory>
+    <PreferenceCategory android:key="ai_drawing_menu_category_2">
+        <Preference
+            android:title="@string/settings_ai_drawing_menu_more_advanced_intelligence_features"
+            android:key="ai_drawing_menu_more_advanced_intelligence_features"/>
+    </PreferenceCategory>
+</PreferenceScreen>

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ai_drawing_child_account_notice">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Galaxy AI හි උසස් බුද්ධි විශේෂාංග භාවිතය සඳහා ඔබට අඩු තරමින් වයස අවුරුදු %dක් වීමට අවශ්‍ය වේ.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Galaxy AI හි උසස් බුද්ධි විශේෂාංග භාවිතය සඳහා ඔබට අඩු තරමින් වයස අවුරුදු %dක් වීමට අවශ්‍ය වේ.</item>
+    </plurals>
+    <plurals name="ai_select_settings_intelligence_feature_child_account_minimum_age_dialog_text">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">බුද්ධිමත් විශේෂාංග භාවිතය සඳහා ඔබට අඩු තරමින් වයස අවුරුදු %dක් වීමට අවශ්‍ය වේ.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">බුද්ධිමත් විශේෂාංග භාවිතය සඳහා ඔබට අඩු තරමින් වයස අවුරුදු %dක් වීමට අවශ්‍ය වේ.</item>
+    </plurals>
+    <plurals name="move_to_trash_file">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">ගොනු %dක් කසළට ගෙන යන්න ද?</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">ගොනු %dක් කසළට ගෙන යන්න ද?</item>
+    </plurals>
+    <plurals name="mtrl_badge_content_description">
+        <item quantity="one">නව දැනුම්දීම් %dක්</item>
+        <item quantity="other">නව දැනුම්දීම් %dක්</item>
+    </plurals>
+    <plurals name="multi_add_event_add_count">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d සිද්ධියක් එක් කරන්න</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">සිද්ධි %dක් එක් කරන්න</item>
+    </plurals>
+    <plurals name="multi_add_event_added">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d සිද්ධියක් දින දසුනට එක් කරන ලදි.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">සිද්ධි %dක් දින දසුනට එක් කරන ලදි.</item>
+    </plurals>
+    <plurals name="multi_select_areas_selected">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d ප්‍රදේශයක් තෝරා ඇත</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">ප්‍රදේශ %dක් තෝරා ඇත</item>
+    </plurals>
+    <plurals name="object_capture_toast_could_not_add_more_than_n_stickers">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d ස්ටිකරයකට වඩා එක් කළ නොහැක. ස්ටිකර් ඉවත් කිරීමට ගැලරියේ ඡායාරූප සංස්කාරකය වෙත යන්න.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">ස්ටිකර් %dකට වඩා එක් කළ නොහැක. ස්ටිකර් ඉවත් කිරීමට ගැලරියේ ඡායාරූප සංස්කාරකය වෙත යන්න.</item>
+    </plurals>
+    <plurals name="screen_recorder_minutes">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">විනාඩි %dක්</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">විනාඩි %dක්</item>
+    </plurals>
+    <plurals name="screen_recorder_seconds">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">තත්පර %dක්</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">තත්පර %dක්</item>
+    </plurals>
+    <plurals name="toast_cant_show_more_than_pd_colors">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">වර්ණ %dකට වඩා පෙන්විය නොහැක.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">වර්ණ %dකට වඩා පෙන්විය නොහැක.</item>
+    </plurals>
+</resources>

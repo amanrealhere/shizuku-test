@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.appcompat.graphics.drawable.SeslRecoilDrawable xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/partial_recording_toolbar_background"/>
+    <item
+        android:id="@android:id/mask"
+        android:drawable="@drawable/partial_toolbar_recoil_ripple_mask"/>
+</androidx.appcompat.graphics.drawable.SeslRecoilDrawable>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:ordering="together">
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__18_res_0x7f08006c"
+            android:duration="583"
+            android:valueFrom="0.005"
+            android:valueTo="0.082"
+            android:propertyName="scaleX"/>
+    </set>
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__19_res_0x7f08006d"
+            android:duration="583"
+            android:valueFrom="0.005"
+            android:valueTo="0.082"
+            android:propertyName="scaleY"/>
+    </set>
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__20_res_0x7f08006f"
+            android:duration="583"
+            android:valueFrom="16.074"
+            android:valueTo="7.952"
+            android:propertyName="translateX"/>
+    </set>
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__21_res_0x7f080070"
+            android:duration="583"
+            android:valueFrom="11.5"
+            android:valueTo="5.214"
+            android:propertyName="translateY"/>
+    </set>
+</set>

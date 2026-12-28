@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ai_drawing_child_account_notice">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Морате имати најмање %d годину да бисте користили функције напредне интелигенције услуге Galaxy AI.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Морате имати најмање %d године да бисте користили функције напредне интелигенције услуге Galaxy AI.</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Морате имати најмање %d година да бисте користили функције напредне интелигенције услуге Galaxy AI.</item>
+    </plurals>
+    <plurals name="ai_select_settings_intelligence_feature_child_account_minimum_age_dialog_text">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Морате имати најмање %d годину да бисте користили интелигентне функције.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Морате имати најмање %d године да бисте користили интелигентне функције.</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Морате имати најмање %d година да бисте користили интелигентне функције.</item>
+    </plurals>
+    <plurals name="move_to_trash_file">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Желите ли да преместите %d фајл у Смеће?</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Желите ли да преместите %d фајла у Смеће?</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Желите ли да преместите %d фајлова у Смеће?</item>
+    </plurals>
+    <plurals name="mtrl_badge_content_description">
+        <item quantity="one">%d ново обавештење</item>
+        <item quantity="few">%d нова обавештења</item>
+        <item quantity="other">%d нових обавештења</item>
+    </plurals>
+    <plurals name="multi_add_event_add_count">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Додај %d догађај</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Додај %d догађаја</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Додај %d догађаја</item>
+    </plurals>
+    <plurals name="multi_add_event_added">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d догађај је додат у Календар.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">%d догађаја су додата у Календар.</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d догађаја је додато у Календар.</item>
+    </plurals>
+    <plurals name="multi_select_areas_selected">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Изабрана је %d област</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Изабране су %d области</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Изабрано је %d области</item>
+    </plurals>
+    <plurals name="object_capture_toast_could_not_add_more_than_n_stickers">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Можете да додате највише %d налепницу. Идите у уређивач фотографија у Галерији да бисте уклонили налепнице.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Можете да додате највише %d налепнице. Идите у уређивач фотографија у Галерији да бисте уклонили налепнице.</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Можете да додате највише %d налепница. Идите у уређивач фотографија у Галерији да бисте уклонили налепнице.</item>
+    </plurals>
+    <plurals name="screen_recorder_minutes">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d минут</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">%d минута</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d минута</item>
+    </plurals>
+    <plurals name="screen_recorder_seconds">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d секунда</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">%d секунде</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d секунди</item>
+    </plurals>
+    <plurals name="toast_cant_show_more_than_pd_colors">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Можете да прикажете највише %d боју.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Можете да прикажете највише %d боје.</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Можете да прикажете највише %d боја.</item>
+    </plurals>
+</resources>

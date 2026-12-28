@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ai_drawing_child_account_notice">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Θα πρέπει να είστε τουλάχιστον %d έτους για να χρησιμοποιήσετε τις δυνατότητες προηγμένης νοημοσύνης του Galaxy AI.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Θα πρέπει να είστε τουλάχιστον %d ετών για να χρησιμοποιήσετε τις δυνατότητες προηγμένης νοημοσύνης του Galaxy AI.</item>
+    </plurals>
+    <plurals name="ai_select_settings_intelligence_feature_child_account_minimum_age_dialog_text">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Θα πρέπει να είστε τουλάχιστον %d έτους για να χρησιμοποιήσετε τις έξυπνες λειτουργίες.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Θα πρέπει να είστε τουλάχιστον %d ετών για να χρησιμοποιήσετε τις έξυπνες λειτουργίες.</item>
+    </plurals>
+    <plurals name="move_to_trash_file">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Μεταφορά %d αρχείου στα Απορρίμματα;</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Μεταφορά %d αρχείων στα Απορρίμματα;</item>
+    </plurals>
+    <plurals name="mtrl_badge_content_description">
+        <item quantity="one">%d νέα ειδοποίηση</item>
+        <item quantity="other">%d νέες ειδοποιήσεις</item>
+    </plurals>
+    <plurals name="multi_add_event_add_count">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Πρ.%d συμβάντος</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Πρ.%d συμβάντων</item>
+    </plurals>
+    <plurals name="multi_add_event_added">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d συμβάν προστέθηκε στο Ημερολόγιο.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d συμβάντα προστέθηκαν στο Ημερολόγιο.</item>
+    </plurals>
+    <plurals name="multi_select_areas_selected">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Επιλέχθηκε %d περιοχή</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Επιλέχθηκαν %d περιοχές</item>
+    </plurals>
+    <plurals name="object_capture_toast_could_not_add_more_than_n_stickers">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Δεν μπορείτε να προσθέσετε πάνω από %d αυτοκόλλητο. Μεταβείτε στην εφαρμογή επεξεργασίας φωτογραφιών στη Συλλογή για να αφαιρέσετε αυτοκόλλητα.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Δεν μπορείτε να προσθέσετε πάνω από %d αυτοκόλλητα. Μεταβείτε στην εφαρμογή επεξεργασίας φωτογραφιών στη Συλλογή για να αφαιρέσετε αυτοκόλλητα.</item>
+    </plurals>
+    <plurals name="screen_recorder_minutes">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d λεπτό</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d λεπτά</item>
+    </plurals>
+    <plurals name="screen_recorder_seconds">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d δευτερόλεπτο</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">%d δευτερόλεπτα</item>
+    </plurals>
+    <plurals name="toast_cant_show_more_than_pd_colors">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Δεν μπορεί να εμφανίζεται πάνω από %d χρώμα.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">N/A</item>
+        <item quantity="many">N/A</item>
+        <item quantity="other">Δεν μπορούν να εμφανίζονται πάνω από %d χρώματα.</item>
+    </plurals>
+</resources>

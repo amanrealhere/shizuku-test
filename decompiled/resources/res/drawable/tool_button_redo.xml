@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false">
+        <bitmap
+            android:src="@drawable/toolbar_ic_redo"
+            android:tint="@color/flashannotate_top_toolbar_button_disabled_tint"/>
+    </item>
+    <item>
+        <bitmap
+            android:src="@drawable/toolbar_ic_redo"
+            android:tint="@color/flashannotate_top_toolbar_button_tint"/>
+    </item>
+</selector>

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ai_drawing_child_account_notice">
+        <item quantity="zero">PLURAL_ZERO_IDLE_BODY_YOU_NEED_TO_BE_AT_LEAST_PD_YEARS_OLD_TO_USE_GALAXY_AIS_ADVANCED_INTELLIGENCE_FEATURES %d</item>
+        <item quantity="one">PLURAL_ONE_IDLE_BODY_YOU_NEED_TO_BE_AT_LEAST_PD_YEARS_OLD_TO_USE_GALAXY_AIS_ADVANCED_INTELLIGENCE_FEATURES %d</item>
+        <item quantity="two">PLURAL_TWO_IDLE_BODY_YOU_NEED_TO_BE_AT_LEAST_PD_YEARS_OLD_TO_USE_GALAXY_AIS_ADVANCED_INTELLIGENCE_FEATURES %d</item>
+        <item quantity="few">PLURAL_FEW_IDLE_BODY_YOU_NEED_TO_BE_AT_LEAST_PD_YEARS_OLD_TO_USE_GALAXY_AIS_ADVANCED_INTELLIGENCE_FEATURES %d</item>
+        <item quantity="many">PLURAL_MANY_IDLE_BODY_YOU_NEED_TO_BE_AT_LEAST_PD_YEARS_OLD_TO_USE_GALAXY_AIS_ADVANCED_INTELLIGENCE_FEATURES %d</item>
+        <item quantity="other">PLURAL_OTHER_IDLE_BODY_YOU_NEED_TO_BE_AT_LEAST_PD_YEARS_OLD_TO_USE_GALAXY_AIS_ADVANCED_INTELLIGENCE_FEATURES %d</item>
+    </plurals>
+    <plurals name="ai_select_settings_intelligence_feature_child_account_minimum_age_dialog_text">
+        <item quantity="zero">PLURAL_ZERO_IDLE_BODY_YOU_NEED_TO_BE_AT_LEAST_PD_YEARS_OLD_TO_USE_INTELLIGENT_FEATURES %d</item>
+        <item quantity="one">PLURAL_ONE_IDLE_BODY_YOU_NEED_TO_BE_AT_LEAST_PD_YEARS_OLD_TO_USE_INTELLIGENT_FEATURES %d</item>
+        <item quantity="two">PLURAL_TWO_IDLE_BODY_YOU_NEED_TO_BE_AT_LEAST_PD_YEARS_OLD_TO_USE_INTELLIGENT_FEATURES %d</item>
+        <item quantity="few">PLURAL_FEW_IDLE_BODY_YOU_NEED_TO_BE_AT_LEAST_PD_YEARS_OLD_TO_USE_INTELLIGENT_FEATURES %d</item>
+        <item quantity="many">PLURAL_MANY_IDLE_BODY_YOU_NEED_TO_BE_AT_LEAST_PD_YEARS_OLD_TO_USE_INTELLIGENT_FEATURES %d</item>
+        <item quantity="other">PLURAL_OTHER_IDLE_BODY_YOU_NEED_TO_BE_AT_LEAST_PD_YEARS_OLD_TO_USE_INTELLIGENT_FEATURES %d</item>
+    </plurals>
+    <plurals name="move_to_trash_file">
+        <item quantity="zero">PLURAL_ZERO_MF_BODY_MOVE_PD_FILES_TO_THE_TRASH_Q %d</item>
+        <item quantity="one">PLURAL_ONE_MF_BODY_MOVE_PD_FILES_TO_THE_TRASH_Q %d</item>
+        <item quantity="two">PLURAL_TWO_MF_BODY_MOVE_PD_FILES_TO_THE_TRASH_Q %d</item>
+        <item quantity="few">PLURAL_FEW_MF_BODY_MOVE_PD_FILES_TO_THE_TRASH_Q %d</item>
+        <item quantity="many">PLURAL_MANY_MF_BODY_MOVE_PD_FILES_TO_THE_TRASH_Q %d</item>
+        <item quantity="other">PLURAL_OTHER_MF_BODY_MOVE_PD_FILES_TO_THE_TRASH_Q %d</item>
+    </plurals>
+    <plurals name="multi_add_event_add_count">
+        <item quantity="zero">PLURAL_ZERO_SAP_BUTTON_ADD_PD_EVENTS_15 %d</item>
+        <item quantity="one">PLURAL_ONE_SAP_BUTTON_ADD_PD_EVENTS_15 %d</item>
+        <item quantity="two">PLURAL_TWO_SAP_BUTTON_ADD_PD_EVENTS_15 %d</item>
+        <item quantity="few">PLURAL_FEW_SAP_BUTTON_ADD_PD_EVENTS_15 %d</item>
+        <item quantity="many">PLURAL_MANY_SAP_BUTTON_ADD_PD_EVENTS_15 %d</item>
+        <item quantity="other">PLURAL_OTHER_SAP_BUTTON_ADD_PD_EVENTS_15 %d</item>
+    </plurals>
+    <plurals name="multi_add_event_added">
+        <item quantity="zero">PLURAL_ZERO_SAP_BODY_PD_EVENTS_ADDED_TO_CALENDAR %d</item>
+        <item quantity="one">PLURAL_ONE_SAP_BODY_PD_EVENTS_ADDED_TO_CALENDAR %d</item>
+        <item quantity="two">PLURAL_TWO_SAP_BODY_PD_EVENTS_ADDED_TO_CALENDAR %d</item>
+        <item quantity="few">PLURAL_FEW_SAP_BODY_PD_EVENTS_ADDED_TO_CALENDAR %d</item>
+        <item quantity="many">PLURAL_MANY_SAP_BODY_PD_EVENTS_ADDED_TO_CALENDAR %d</item>
+        <item quantity="other">PLURAL_OTHER_SAP_BODY_PD_EVENTS_ADDED_TO_CALENDAR %d</item>
+    </plurals>
+    <plurals name="multi_select_areas_selected">
+        <item quantity="zero">PLURAL_ZERO_CAM_STATUS_PD_AREAS_SELECTED %d</item>
+        <item quantity="one">PLURAL_ONE_CAM_STATUS_PD_AREAS_SELECTED %d</item>
+        <item quantity="two">PLURAL_TWO_CAM_STATUS_PD_AREAS_SELECTED %d</item>
+        <item quantity="few">PLURAL_FEW_CAM_STATUS_PD_AREAS_SELECTED %d</item>
+        <item quantity="many">PLURAL_MANY_CAM_STATUS_PD_AREAS_SELECTED %d</item>
+        <item quantity="other">PLURAL_OTHER_CAM_STATUS_PD_AREAS_SELECTED %d</item>
+    </plurals>
+    <plurals name="object_capture_toast_could_not_add_more_than_n_stickers">
+        <item quantity="zero">PLURAL_ZERO_GALLERY_BODY_CANT_ADD_MORE_THAN_PD_STICKERS_GO_TO_THE_PHOTO_EDITOR_IN_GALLERY_TO_REMOVE_STICKERS %d</item>
+        <item quantity="one">PLURAL_ONE_GALLERY_BODY_CANT_ADD_MORE_THAN_PD_STICKERS_GO_TO_THE_PHOTO_EDITOR_IN_GALLERY_TO_REMOVE_STICKERS %d</item>
+        <item quantity="two">PLURAL_TWO_GALLERY_BODY_CANT_ADD_MORE_THAN_PD_STICKERS_GO_TO_THE_PHOTO_EDITOR_IN_GALLERY_TO_REMOVE_STICKERS %d</item>
+        <item quantity="few">PLURAL_FEW_GALLERY_BODY_CANT_ADD_MORE_THAN_PD_STICKERS_GO_TO_THE_PHOTO_EDITOR_IN_GALLERY_TO_REMOVE_STICKERS %d</item>
+        <item quantity="many">PLURAL_MANY_GALLERY_BODY_CANT_ADD_MORE_THAN_PD_STICKERS_GO_TO_THE_PHOTO_EDITOR_IN_GALLERY_TO_REMOVE_STICKERS %d</item>
+        <item quantity="other">PLURAL_OTHER_GALLERY_BODY_CANT_ADD_MORE_THAN_PD_STICKERS_GO_TO_THE_PHOTO_EDITOR_IN_GALLERY_TO_REMOVE_STICKERS %d</item>
+    </plurals>
+    <plurals name="screen_recorder_minutes">
+        <item quantity="zero">PLURAL_ZERO_SA_TBOPT_PD_MINUTES %d</item>
+        <item quantity="one">PLURAL_ONE_SA_TBOPT_PD_MINUTES %d</item>
+        <item quantity="two">PLURAL_TWO_SA_TBOPT_PD_MINUTES %d</item>
+        <item quantity="few">PLURAL_FEW_SA_TBOPT_PD_MINUTES %d</item>
+        <item quantity="many">PLURAL_MANY_SA_TBOPT_PD_MINUTES %d</item>
+        <item quantity="other">PLURAL_OTHER_SA_TBOPT_PD_MINUTES %d</item>
+    </plurals>
+    <plurals name="screen_recorder_seconds">
+        <item quantity="zero">PLURAL_ZERO_VDOE_TBOPT_PD_SECONDS %d</item>
+        <item quantity="one">PLURAL_ONE_VDOE_TBOPT_PD_SECONDS %d</item>
+        <item quantity="two">PLURAL_TWO_VDOE_TBOPT_PD_SECONDS %d</item>
+        <item quantity="few">PLURAL_FEW_VDOE_TBOPT_PD_SECONDS %d</item>
+        <item quantity="many">PLURAL_MANY_VDOE_TBOPT_PD_SECONDS %d</item>
+        <item quantity="other">PLURAL_OTHER_VDOE_TBOPT_PD_SECONDS %d</item>
+    </plurals>
+    <plurals name="toast_cant_show_more_than_pd_colors">
+        <item quantity="zero">PLURAL_ZERO_NOTES_TPOP_CANT_SHOW_MORE_THAN_PD_COLORS %d</item>
+        <item quantity="one">PLURAL_ONE_NOTES_TPOP_CANT_SHOW_MORE_THAN_PD_COLORS %d</item>
+        <item quantity="two">PLURAL_TWO_NOTES_TPOP_CANT_SHOW_MORE_THAN_PD_COLORS %d</item>
+        <item quantity="few">PLURAL_FEW_NOTES_TPOP_CANT_SHOW_MORE_THAN_PD_COLORS %d</item>
+        <item quantity="many">PLURAL_MANY_NOTES_TPOP_CANT_SHOW_MORE_THAN_PD_COLORS %d</item>
+        <item quantity="other">PLURAL_OTHER_NOTES_TPOP_CANT_SHOW_MORE_THAN_PD_COLORS %d</item>
+    </plurals>
+</resources>

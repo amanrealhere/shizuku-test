@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="black_stroke_width">3dp</dimen>
+    <dimen name="dash_line_offset">1px</dimen>
+    <dimen name="estimate_stroke_width">2dp</dimen>
+    <dimen name="penable_min_crop_height">16dp</dimen>
+    <dimen name="penable_min_crop_width">16dp</dimen>
+    <dimen name="white_stroke_width">2dp</dimen>
+</resources>

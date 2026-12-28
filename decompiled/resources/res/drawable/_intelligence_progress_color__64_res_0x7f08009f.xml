@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:ordering="together">
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:duration="583"
+            android:valueFrom="0.082"
+            android:valueTo="0.082"
+            android:propertyName="scaleX"/>
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__65_res_0x7f0800a0"
+            android:duration="750"
+            android:valueFrom="0.082"
+            android:valueTo="0.357"
+            android:propertyName="scaleX"/>
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__66_res_0x7f0800a1"
+            android:duration="166"
+            android:valueFrom="0.357"
+            android:valueTo="0.33"
+            android:propertyName="scaleX"/>
+    </set>
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:duration="583"
+            android:valueFrom="0.082"
+            android:valueTo="0.082"
+            android:propertyName="scaleY"/>
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__67_res_0x7f0800a2"
+            android:duration="750"
+            android:valueFrom="0.082"
+            android:valueTo="0.357"
+            android:propertyName="scaleY"/>
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__68_res_0x7f0800a3"
+            android:duration="166"
+            android:valueFrom="0.357"
+            android:valueTo="0.33"
+            android:propertyName="scaleY"/>
+    </set>
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:duration="583"
+            android:valueFrom="7.952"
+            android:valueTo="7.952"
+            android:propertyName="translateX"/>
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__69_res_0x7f0800a4"
+            android:duration="916"
+            android:valueFrom="7.952"
+            android:valueTo="23.994"
+            android:propertyName="translateX"/>
+    </set>
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:duration="583"
+            android:valueFrom="5.214"
+            android:valueTo="5.214"
+            android:propertyName="translateY"/>
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__70_res_0x7f0800a6"
+            android:duration="916"
+            android:valueFrom="5.214"
+            android:valueTo="17.63"
+            android:propertyName="translateY"/>
+    </set>
+</set>

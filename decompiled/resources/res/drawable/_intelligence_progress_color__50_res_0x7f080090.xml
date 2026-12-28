@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:ordering="together">
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:duration="883"
+            android:valueFrom="0.115"
+            android:valueTo="0.115"
+            android:propertyName="scaleX"/>
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__51_res_0x7f080091"
+            android:duration="616"
+            android:valueFrom="0.115"
+            android:valueTo="0.263"
+            android:propertyName="scaleX"/>
+    </set>
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:duration="883"
+            android:valueFrom="0.115"
+            android:valueTo="0.115"
+            android:propertyName="scaleY"/>
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__52_res_0x7f080092"
+            android:duration="616"
+            android:valueFrom="0.115"
+            android:valueTo="0.263"
+            android:propertyName="scaleY"/>
+    </set>
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:duration="883"
+            android:valueFrom="0.948"
+            android:valueTo="0.948"
+            android:propertyName="translateX"/>
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__53_res_0x7f080093"
+            android:duration="616"
+            android:valueFrom="0.948"
+            android:valueTo="8.27"
+            android:propertyName="translateX"/>
+    </set>
+    <set android:ordering="sequentially">
+        <objectAnimator
+            android:duration="883"
+            android:valueFrom="19.415"
+            android:valueTo="19.415"
+            android:propertyName="translateY"/>
+        <objectAnimator
+            android:interpolator="@drawable/_intelligence_progress_color__54_res_0x7f080094"
+            android:duration="616"
+            android:valueFrom="19.415"
+            android:valueTo="23.612"
+            android:propertyName="translateY"/>
+    </set>
+</set>

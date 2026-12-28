@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <size
+        android:height="52dp"
+        android:width="52dp"/>
+    <solid android:color="@color/ai_select_gif_icon_background"/>
+    <corners android:radius="@dimen/stand_alone_capture_shape_radius"/>
+</shape>

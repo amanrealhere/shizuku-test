@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/transparency_seek_bar_layout"
+    android:tag="layout/ai_drawing_transparency_popup_layout_0"
+    android:background="@android:color/transparent"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <FrameLayout
+        android:id="@+id/blur_seek_bar_wrapper"
+        android:background="@drawable/ai_drawing_popup_bg"
+        android:visibility="gone"
+        android:clipChildren="true"
+        android:layout_width="@dimen/transparency_seek_bar_layout_width"
+        android:layout_height="@dimen/transparency_seek_bar_layout_height"
+        android:layout_margin="@dimen/transparency_seek_bar_layout_margin"
+        android:elevation="@dimen/transparency_seek_bar_layout_elevation">
+        <androidx.appcompat.widget.SeslSeekBar
+            android:layout_gravity="center"
+            android:id="@+id/blur_seek_bar"
+            android:background="@null"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:max="250"
+            android:progress="0"
+            android:paddingHorizontal="@dimen/transparency_seek_bar_layout_padding_horizontal"
+            app:seslSeekBarMode="expand"/>
+    </FrameLayout>
+</FrameLayout>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:background="?android:attr/selectableItemBackground"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:foreground="?attr/seslListChoiceBackgroundIndicatorFocusStroke">
+    <LinearLayout
+        android:orientation="vertical"
+        android:id="@+id/folder_picker_container"
+        android:paddingTop="@dimen/save_as_settings_folder_picker_top_bottom_padding"
+        android:paddingBottom="@dimen/save_as_settings_folder_picker_top_bottom_padding"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/save_as_settings_folder_picker_start_end_padding"
+        android:paddingEnd="@dimen/save_as_settings_folder_picker_start_end_padding">
+        <TextView
+            android:textSize="@dimen/save_as_settings_folder_picker_title_text_size"
+            android:textColor="?android:attr/textColorPrimary"
+            android:id="@+id/folder_picker_pref_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sec"
+            android:textFontWeight="400"/>
+        <TextView
+            android:textSize="@dimen/save_as_settings_folder_picker_saveinfo_text_size"
+            android:textColor="@color/folder_picker_text_color"
+            android:id="@+id/folder_picker_pref_path"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sec"
+            android:textAlignment="viewStart"
+            android:textFontWeight="400"/>
+    </LinearLayout>
+</LinearLayout>

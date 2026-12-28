@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:id="@+id/expandable_capsule_item"
+    android:background="@drawable/capsule_entity_item_background"
+    android:visibility="visible"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/capsule_extract_text_action_view_height"
+    android:paddingHorizontal="@dimen/capsule_extract_text_action_expanded_list_item_padding_horizontal">
+    <ImageView
+        android:layout_gravity="center"
+        android:id="@+id/expandable_capsule_list_item_icon"
+        android:focusable="false"
+        android:layout_width="@dimen/capsule_extract_text_action_icon_width_height"
+        android:layout_height="@dimen/capsule_extract_text_action_icon_width_height"
+        android:importantForAccessibility="no"
+        app:tint="@color/capsule_entity_tint_color"/>
+    <TextView
+        android:textSize="@dimen/capsule_text_size"
+        android:textColor="@color/capsule_entity_tint_color"
+        android:ellipsize="end"
+        android:id="@+id/expandable_capsule_list_item_text"
+        android:focusable="false"
+        android:visibility="visible"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:layout_weight="1"
+        android:importantForAccessibility="no"
+        android:textAlignment="textStart"
+        android:layout_marginStart="@dimen/capsule_extract_text_action_margin_between_image_text"
+        android:autoSizeMinTextSize="@dimen/capsule_text_size"
+        android:layout_marginVertical="@dimen/capsule_extract_text_action_margin_vertical"
+        android:autoSizeMaxTextSize="@dimen/capsule_text_size"
+        style="@style/sec_600"/>
+</LinearLayout>

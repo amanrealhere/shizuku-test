@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ai_drawing_child_account_notice">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Ak chcete používať funkcie pokročilej inteligencie v službe Galaxy AI, musíte mať aspoň %d rok.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Ak chcete používať funkcie pokročilej inteligencie v službe Galaxy AI, musíte mať aspoň %d roky.</item>
+        <item quantity="many">Ak chcete používať funkcie pokročilej inteligencie v službe Galaxy AI, musíte mať aspoň %d roka.</item>
+        <item quantity="other">Ak chcete používať funkcie pokročilej inteligencie v službe Galaxy AI, musíte mať aspoň %d rokov.</item>
+    </plurals>
+    <plurals name="ai_select_settings_intelligence_feature_child_account_minimum_age_dialog_text">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Ak chcete používať inteligentné funkcie, musíte mať aspoň %d rok.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Ak chcete používať inteligentné funkcie, musíte mať aspoň %d roky.</item>
+        <item quantity="many">Ak chcete používať inteligentné funkcie, musíte mať aspoň %d roka.</item>
+        <item quantity="other">Ak chcete používať inteligentné funkcie, musíte mať aspoň %d rokov.</item>
+    </plurals>
+    <plurals name="move_to_trash_file">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Premiestniť %d súbor do Koša?</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Premiestniť %d súbory do Koša?</item>
+        <item quantity="many">Premiestniť %d súboru do Koša?</item>
+        <item quantity="other">Premiestniť %d súborov do Koša?</item>
+    </plurals>
+    <plurals name="mtrl_badge_content_description">
+        <item quantity="one">%d nové upozornenie</item>
+        <item quantity="few">%d nové upozornenia</item>
+        <item quantity="many">%d new notifications</item>
+        <item quantity="other">%d nových upozornení</item>
+    </plurals>
+    <plurals name="multi_add_event_add_count">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Pridať %d udalosť</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Pridať %d udalosti</item>
+        <item quantity="many">Pridať %d udalosti</item>
+        <item quantity="other">Pridať %d udalostí</item>
+    </plurals>
+    <plurals name="multi_add_event_added">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d udalosť bola pridaná do Kalendára.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">%d udalosti boli pridané do Kalendára.</item>
+        <item quantity="many">%d udalosti bolo pridanej do Kalendára.</item>
+        <item quantity="other">%d udalostí bolo pridaných do Kalendára.</item>
+    </plurals>
+    <plurals name="multi_select_areas_selected">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Vybratá je %d oblasť</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Vybraté sú %d oblasti</item>
+        <item quantity="many">Vybratej je %d oblasti</item>
+        <item quantity="other">Vybratých je %d oblastí</item>
+    </plurals>
+    <plurals name="object_capture_toast_could_not_add_more_than_n_stickers">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Nedá sa pridať viac než %d nálepka. Ak chcete odstrániť nálepky, prejdite do editora fotografií v Galérii.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Nedajú sa pridať viac než %d nálepky. Ak chcete odstrániť nálepky, prejdite do editora fotografií v Galérii.</item>
+        <item quantity="many">Nedá sa pridať viac než %d nálepky. Ak chcete odstrániť nálepky, prejdite do editora fotografií v Galérii.</item>
+        <item quantity="other">Nedá sa pridať viac než %d nálepiek. Ak chcete odstrániť nálepky, prejdite do editora fotografií v Galérii.</item>
+    </plurals>
+    <plurals name="screen_recorder_minutes">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d minúta</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">%d minúty</item>
+        <item quantity="many">%d minúty</item>
+        <item quantity="other">%d minút</item>
+    </plurals>
+    <plurals name="screen_recorder_seconds">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">%d sekunda</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">%d sekundy</item>
+        <item quantity="many">%d sekundy</item>
+        <item quantity="other">%d sekúnd</item>
+    </plurals>
+    <plurals name="toast_cant_show_more_than_pd_colors">
+        <item quantity="zero">N/A</item>
+        <item quantity="one">Nedá sa zobraziť viac než %d farba.</item>
+        <item quantity="two">N/A</item>
+        <item quantity="few">Nedajú sa zobraziť viac než %d farby.</item>
+        <item quantity="many">Nedá sa zobraziť viac než %d farby.</item>
+        <item quantity="other">Nedá sa zobraziť viac než %d farieb.</item>
+    </plurals>
+</resources>

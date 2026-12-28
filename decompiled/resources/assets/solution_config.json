@@ -1,0 +1,16 @@
+{
+  "id": "solution_config",
+  "version": "0.0.4",
+  "screenClassificationConfig": {
+    "languagePolicy": {
+      "supportedLanguages": ["de","en", "es", "fr", "ja", "ko", "pt", "it", "zh", "vi", "hi", "pl", "th"]
+    },
+    "nShotPolicy": {
+      "supportedLanguages": ["en", "ko"]
+    },
+    "cloudProvisioning": {
+      "couponBrandsLanguages": [],
+      "memberShipBrandsLanguages": []
+    }
+  }
+}

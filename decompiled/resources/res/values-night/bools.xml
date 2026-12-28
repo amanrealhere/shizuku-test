@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="about_page_window_light_navigation_bar">false</bool>
+    <bool name="is_light_system_bar">false</bool>
+    <bool name="system_bar_colors">false</bool>
+</resources>

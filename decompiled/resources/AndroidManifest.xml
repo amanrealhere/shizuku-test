@@ -1,0 +1,1636 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    android:versionCode="635108000"
+    android:versionName="6.3.51.8"
+    android:compileSdkVersion="37"
+    android:compileSdkVersionCodename="17"
+    package="com.samsung.android.app.smartcapture"
+    platformBuildVersionCode="37"
+    platformBuildVersionName="17">
+    <uses-sdk
+        android:minSdkVersion="35"
+        android:targetSdkVersion="37"/>
+    <permission
+        android:name="com.sec.android.app.permission.ACCESS_FLASH_ANNOTATE"
+        android:protectionLevel="signature"/>
+    <permission
+        android:name="com.sec.android.app.permission.ACCESS_FLASH_ANNOTATE_SERVICE"
+        android:protectionLevel="signature"/>
+    <permission
+        android:name="com.samsung.android.app.smartcapture.SMART_SELECT_CROP_MODE_FINISHED_PERMISSION"
+        android:protectionLevel="signature"/>
+    <permission
+        android:name="com.sec.android.app.smartclipservice.permission.ACCESS_SMARTCLIP"
+        android:protectionLevel="signature"/>
+    <permission
+        android:name="com.samsung.android.app.screenrecorder.permission.ACCESS_SCREEN_RECORDER_SVC"
+        android:protectionLevel="signatureOrSystem"/>
+    <permission
+        android:name="com.samsung.android.permission.ACCESS_CAPTURE_AI_CONTENTS"
+        android:protectionLevel="signature"/>
+    <permission
+        android:name="com.samsung.android.permission.ACCESS_CAPTURE_PLUGIN_PROVIDER"
+        android:protectionLevel="signature"/>
+    <permission
+        android:name="com.samsung.android.app.permission.DELETE_AFTER_SHARING"
+        android:protectionLevel="signatureOrSystem"/>
+    <permission android:name="com.samsung.android.app.smartcapture.INVOKE_SEARCLE"/>
+    <uses-permission android:name="com.samsung.android.app.smartcapture.INVOKE_SEARCLE"/>
+    <uses-permission android:name="com.samsung.android.app.permission.DELETE_AFTER_SHARING"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.WRITE_MEDIA_STORAGE"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.STATUS_BAR_SERVICE"/>
+    <uses-permission android:name="android.permission.STATUS_BAR"/>
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR"/>
+    <uses-permission android:name="android.permission.REAL_GET_TASKS"/>
+    <uses-permission android:name="android.permission.MANAGE_ACTIVITY_TASKS"/>
+    <uses-permission android:name="com.samsung.clipboardsaveservice.CLIPBOARDSAVESERVICE_PERMISSION"/>
+    <uses-permission android:name="com.samsung.android.provider.smartclip.permission.WRITE"/>
+    <uses-permission android:name="com.samsung.android.provider.smartclip.permission.READ"/>
+    <uses-permission android:name="android.permission.READ_FRAME_BUFFER"/>
+    <uses-permission android:name="android.permission.SET_ORIENTATION"/>
+    <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE"/>
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL"/>
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="android.permission.SET_PROCESS_LIMIT"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="com.samsung.helphub.permission.HELP"/>
+    <uses-permission android:name="com.samsung.android.permission.EXTRACT_SMARTCLIP_DATA"/>
+    <uses-permission android:name="com.samsung.android.providers.context.permission.WRITE_USE_APP_FEATURE_SURVEY"/>
+    <uses-permission android:name="android.permission.SET_ACTIVITY_WATCHER"/>
+    <uses-permission android:name="com.samsung.android.permisson.START_DOCK_OR_HOME"/>
+    <uses-permission android:name="com.samsung.android.launcher.TASKBAR_PERFORMED"/>
+    <uses-permission android:name="com.sec.android.app.permission.ACCESS_FLASH_ANNOTATE"/>
+    <uses-permission android:name="android.permission.STOP_APP_SWITCHES"/>
+    <uses-permission android:name="com.samsung.ocr.permission.OCR_SERVICE"/>
+    <uses-permission android:name="com.samsung.ocrservice.permission.OCR_SERVICE"/>
+    <uses-permission android:name="com.sec.android.mimage.photoretouching"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.INTERNAL_SYSTEM_WINDOW"/>
+    <uses-permission android:name="android.permission.UPDATE_DEVICE_STATS"/>
+    <uses-permission android:name="com.samsung.android.app.aodservice.permission.AOD_PROVIDER"/>
+    <uses-permission android:name="android.permission.REMOTE_AUDIO_PLAYBACK"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="33"/>
+    <uses-permission android:name="com.samsung.android.app.scrollcapture.permission.ACCESS_SINGLE_SCREENSHOT_SVC"/>
+    <uses-permission android:name="com.samsung.android.app.scrollcapture.permission.ACCESS_REMOTE_SVC"/>
+    <uses-permission android:name="android.permission.INJECT_EVENTS"/>
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
+    <uses-permission android:name="com.samsung.knox.securefolder.REMOTE_CONTENT_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.permission.MULTI_WINDOW_MONITOR"/>
+    <uses-permission android:name="com.samsung.android.launcher.permission.TASKBAR_PERFORMED"/>
+    <uses-permission android:name="com.sec.spp.permission.TOKEN_c5c662b32b26c67dd63e41eddbcff60533d6c6909888750f85feb81d10b37cfb84794f72a19d9640811d093a643e8320434193068803930a98494cda4a2a2b6afbb8a1563173e49779503f5231e7ed5cbb1162c8771ae7959c281dc0c76c5b372199c393240d3efef92fd966cf696c9fa01013518206fa7cfc1eea851879980f"/>
+    <uses-permission android:name="com.samsung.android.app.smartcapture.SMART_SELECT_CROP_MODE_FINISHED_PERMISSION"/>
+    <uses-permission android:name="android.permission.SUBSTITUTE_NOTIFICATION_APP_NAME"/>
+    <uses-permission android:name="com.samsung.android.bixby.agent.permission.RECEIVE_BIXBY_VIEW_STATE"/>
+    <uses-permission android:name="com.samsung.android.bixby.agent.permission.LAUNCH_BIXBY_VOICE"/>
+    <uses-permission android:name="android.permission.MANAGE_USERS"/>
+    <uses-permission android:name="com.samsung.cmh.data.READ"/>
+    <uses-permission android:name="com.samsung.cmh.data.WRITE"/>
+    <uses-permission android:name="android.permission.READ_SEARCH_INDEXABLES"/>
+    <uses-permission android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE"/>
+    <uses-permission android:name="android.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS"/>
+    <uses-permission android:name="com.samsung.android.permission.WRITE_CAPTURED_URL"/>
+    <uses-permission android:name="com.samsung.android.permission.SEM_WRITE_CAPTURED_URL"/>
+    <uses-permission android:name="com.sec.android.settings.permission.SOFT_RESET"/>
+    <uses-permission android:name="com.samsung.sea.retailagent.permission.RETAILMODE"/>
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.UNLIMITED_TOASTS"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.DEVICE_POWER"/>
+    <uses-permission android:name="android.permission.MANAGE_MEDIA_PROJECTION"/>
+    <uses-permission android:name="com.sec.android.permission.IN_APP_SOUND"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.permission.SSRM_NOTIFICATION_PERMISSION"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.CONTROL_KEYGUARD"/>
+    <uses-permission android:name="android.permission.DISABLE_KEYGUARD"/>
+    <uses-permission android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND"/>
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="com.sec.android.app.ACCESS_SMART_SELECT_PLUS_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.app.cocktailbarservice.permission.ACCESS_PANEL"/>
+    <uses-permission android:name="com.samsung.android.scs.ai.image.permission.BIND_IMAGE_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.app.tips.permission.USE_INTENT_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.settings.permission.ACCESS_EPISODE"/>
+    <uses-permission android:name="com.samsung.android.aidrawing.permission.ACCESS_AIDRAWING_CONFIG"/>
+    <uses-permission android:name="com.samsung.android.app.sketchbook.permission.ACCESS_AIDRAWING_CONFIG"/>
+    <uses-permission android:name="com.samsung.android.providers.media.READ"/>
+    <uses-permission android:name="com.samsung.android.providers.media.WRITE"/>
+    <uses-permission android:name="com.samsung.android.permission.SEM_MEDIA_CONTENTS"/>
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
+    <uses-permission android:name="com.samsung.android.app.captureplugin.permission.ACCESS_CAPTURE_PLUGIN_SVC"/>
+    <uses-permission android:name="com.samsung.permission.CAPTURE"/>
+    <uses-permission android:name="com.samsung.android.service.tagservice.permission.ACCESS_PROVIDER"/>
+    <queries>
+        <package android:name="com.samsung.android.spay"/>
+        <package android:name="com.samsung.android.app.memory"/>
+        <package android:name="com.instagram.android"/>
+        <package android:name="com.samsung.android.scloud.config"/>
+        <provider
+            android:exported="false"
+            android:authorities="com.samsung.android.sdk.ocr.resourcemanager"/>
+        <package android:name="com.samsung.android.unicore.framework.service"/>
+        <package android:name="com.osp.app.signin"/>
+        <package android:name="com.samsung.android.app.sketchbook"/>
+        <package android:name="com.samsung.android.intellivoiceservice"/>
+        <intent>
+            <action android:name="com.samsung.android.scs.asr.action.SEARCH_LANGPACK"/>
+        </intent>
+        <intent>
+            <action android:name="com.samsung.android.utils.asset.action.REMOTE_ASSETS_INFO"/>
+        </intent>
+        <package android:name="com.samsung.android.spen.core"/>
+        <intent>
+            <action android:name="com.samsung.android.ia.action.SEND_EVENT"/>
+        </intent>
+        <package android:name="com.samsung.android.ia.agent"/>
+        <package android:name="com.samsung.android.aicraft"/>
+    </queries>
+    <uses-permission android:name="com.samsung.android.permission.SEM_VOLD_DATA_MOVE"/>
+    <uses-permission android:name="android.permission.CAPTURE_AUDIO_HOTWORD"/>
+    <uses-permission android:name="android.permission.CAPTURE_AUDIO_OUTPUT"/>
+    <uses-permission android:name="android.permission.CAPTURE_VIDEO_OUTPUT"/>
+    <uses-permission android:name="android.permission.CAPTURE_MEDIA_OUTPUT"/>
+    <uses-permission android:name="android.permission.CAPTURE_TUNER_AUDIO_INPUT"/>
+    <uses-permission android:name="android.permission.CAPTURE_VOICE_COMMUNICATION_OUTPUT"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+    <uses-permission android:name="com.samsung.android.provider.indexing.permission.ACCESS_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.providers.media.CMH"/>
+    <uses-permission android:name="com.samsung.android.permission.READ_FRAME_BUFFER_IGNORE_POLICY"/>
+    <queries>
+        <package android:name="com.samsung.android.spay"/>
+    </queries>
+    <uses-permission android:name="com.samsung.android.app.interpreter.permission.TRANSLATION_FINISH_NEEDED"/>
+    <uses-permission android:name="com.samsung.android.samsungaccount.permission.ACCOUNT_MANAGER"/>
+    <uses-permission android:name="com.samsung.android.service.airviewdictionary.permission.START"/>
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS"/>
+    <uses-permission android:name="com.samsung.android.permission.AIRVIEW_APPS_INTERACTION"/>
+    <uses-permission android:name="com.samsung.android.app.cocktailbarservice.permission.EDGE_HANDLER_STATE"/>
+    <uses-permission android:name="android.permission.RECORD_SENSITIVE_CONTENT"/>
+    <permission
+        android:name="com.samsung.android.aidrawing.permission.ACCESS_AIDRAWING"
+        android:protectionLevel="signature"/>
+    <permission
+        android:name="com.samsung.android.aidrawing.permission.ACCESS_AIDRAWING_CONFIG"
+        android:protectionLevel="signatureOrSystem"/>
+    <uses-permission android:name="com.samsung.android.aidrawing.permission.ACCESS_AIDRAWING"/>
+    <uses-permission android:name="com.samsung.android.bixby.agent.permission.READ_PUBLIC_SETTINGS"/>
+    <uses-permission android:name="com.samsung.android.app.reminder.permission.action.REGISTER"/>
+    <uses-permission android:name="com.samsung.android.app.reminder.permission.READ"/>
+    <uses-permission android:name="com.samsung.android.app.reminder.permission.WRITE"/>
+    <uses-permission android:name="android.permission.WRITE_CALENDAR"/>
+    <uses-permission android:name="com.samsung.android.app.memory.permission.READ"/>
+    <uses-permission android:name="com.samsung.android.onetouch.permission.READ"/>
+    <uses-permission android:name="com.samsung.systemui.permission.LTW_CAST_CHIP"/>
+    <permission
+        android:name="com.samsung.android.app.scrollcapture.permission.ACCESS_REMOTE_SVC"
+        android:protectionLevel="signatureOrSystem"/>
+    <permission
+        android:name="com.samsung.android.app.scrollcapture.permission.ACCESS_SINGLE_SCREENSHOT_SVC"
+        android:protectionLevel="signatureOrSystem"/>
+    <permission android:name="com.samsung.android.app.smartcapture.permission.PENDING_UPDATE"/>
+    <uses-permission android:name="com.android.systemui.permission.SELF"/>
+    <uses-permission android:name="com.samsung.android.app.smartcapture.permission.PENDING_UPDATE"/>
+    <uses-permission android:name="com.samsung.android.ssco.models.permission.READ"/>
+    <uses-permission android:name="com.samsung.android.ssco.models.permission.WRITE"/>
+    <uses-permission android:name="com.samsung.android.ssco.models.permission.UPDATE_MODEL"/>
+    <meta-data
+        android:name="com.google.mlkit.vision.DEPENDENCIES"
+        android:value="langid,ocr,ocr_chinese,ocr_devanagari,ocr_japanese,ocr_korean,barcode"/>
+    <uses-permission android:name="com.samsung.android.visual.cloudcore.permission.BIND_C2PA_SERVICE"/>
+    <uses-permission android:name="com.samsung.permission.READ_SEC_COMMON_POLICY"/>
+    <uses-permission android:name="com.samsung.android.permission.WRITE_SCPM"/>
+    <uses-permission android:name="com.samsung.android.permission.READ_SCPM"/>
+    <uses-permission android:name="com.msc.openprovider.OpenContentProvider.READ_CONTENT"/>
+    <uses-permission android:name="com.samsung.android.launcher.permission.READ_SETTINGS"/>
+    <uses-permission android:name="com.samsung.android.sdk.ocr.permission.PROVIDE_OCR_RESOURCE"/>
+    <uses-permission android:name="com.samsung.android.spay.permission.READ_SPAY_SHARE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="com.samsung.android.app.interpreter.permission.READ_TRANSLATION_SETTINGS"/>
+    <uses-permission android:name="com.samsung.android.settings.permission.MANAGE_LANGUAGE_PACK"/>
+    <uses-permission android:name="com.samsung.aimodelprovider.objectremovalmodels.AIProvider.READ"/>
+    <uses-permission android:name="com.samsung.android.samsungaccount.permission.PROFILE_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.app.deepsky.permission.ACCESS_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.stickercenter.service.ACCESS"/>
+    <uses-permission android:name="com.samsung.ipservice.EXECUTE"/>
+    <uses-permission android:name="com.samsung.android.scs.permission.SUPPORTED_FEATURE_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.scs.ai.suggestion.permission.SUGGESTION_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.scs.ai.image.permission.IMAGE_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.scs.ai.text.permission.TEXT_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.scs.ai.asr.permission.BIND_SPEECH_RECOGNITION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.scs.ai.asr.permission.SPEECH_RECOGNITION_SERVICE_CONFIG_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.scs.ai.asr.permission.SYSTEM_BIND_SPEECH_RECOGNITION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.scs.ai.asr.permission.SYSTEM_SPEECH_RECOGNITION_SERVICE_CONFIG_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.SUPPORTED_FEATURE_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.ai.asr.permission.BIND_SPEECH_RECOGNITION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.ai.asr.permission.SPEECH_RECOGNITION_SERVICE_CONFIG_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.ai.asr.permission.SYSTEM_BIND_SPEECH_RECOGNITION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.ai.asr.permission.SYSTEM_SPEECH_RECOGNITION_SERVICE_CONFIG_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_TONECONVERT_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_TONECONVERT_SERVICE_FOR_EXTERNAL"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_TRANSLATION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_SUMMARIZATION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_SUMMARIZATION_SERVICE_FOR_EXTERNAL"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_CORRECTION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_CORRECTION_SERVICE_FOR_EXTERNAL"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_SUGGESTION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_SUGGESTION_SERVICE_FOR_EXTERNAL"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_SMART_COVER_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_SMART_REPLY_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_SMART_REPLY_SERVICE_FOR_EXTERNAL"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_EMOJI_AUGMENTATION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_NOTES_ORGANIZATION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_SMART_CAPTURE_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_CLASSIFICATION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_EXTRACTION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_WRITING_COMPOSER_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_WRITING_COMPOSER_SERVICE_FOR_EXTERNAL"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_FORMAT_CONVERSION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_CONFIGURATION_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_GENERIC_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_USAGE_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_LLM_CLIENT_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_LLM_CLIENT_SERVICE_FOR_EXTERNAL"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.permission.BIND_SPAC_CLIENT_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.aitranslator.permission.BIND_TRANSLATION"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.aitranslator.permission.BIND_TRANSLATION_FOR_EXTERNAL"/>
+    <uses-permission android:name="com.samsung.android.aicore.permission.BIND_WALLPAPER_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.aicore.permission.BIND_ON_DEVICE_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.aicore.permission.BIND_DOWNLOAD_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.aicore.permission.SUPPORTED_FEATURE_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.visual.cloudcore.permission.BIND_PORTRAIT_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.visual.cloudcore.permission.SUPPORTED_FEATURE_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.visual.cloudcore.permission.BIND_IMAGE_EDITOR_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.visual.cloudcore.permission.BIND_DOWNLOAD_SERVICE"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.common.permission.SYSTEM_CONFIG_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.common.permission.CONFIG_PROVIDER"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.ai.tts.permission.BIND_TEXT_TO_SPEECH"/>
+    <uses-permission android:name="com.samsung.android.intellivoiceservice.ai.tts.permission.BIND_TEXT_TO_SPEECH_FOR_EXTERNAL"/>
+    <uses-permission android:name="com.samsung.android.app.routines.permission.READ_ROUTINE_INFO"/>
+    <uses-permission android:name="com.samsung.android.security.permission.SAMSUNG_KEYSTORE_PERMISSION"/>
+    <uses-permission android:name="com.samsung.android.app.deepsky.donation.provider.permission.DONATE_ACTION"/>
+    <uses-permission android:name="com.samsung.android.app.deepsky.feedback.provider.permission.SUBMIT_FEEDBACK"/>
+    <uses-permission android:name="com.samsung.android.app.telephonyui.permission.LAUNCH_QR_TRANSFER"/>
+    <permission
+        android:name="com.samsung.android.app.smartcapture.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        android:protectionLevel="signature"/>
+    <uses-permission android:name="com.samsung.android.app.smartcapture.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>
+    <uses-permission android:name="com.sec.android.app.apex.permission.ACCESS_APEX_SERVICE"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="com.samsung.android.sume.nn.service.permission.ACCESS_SUME_NN_SERVICE"/>
+    <application
+        android:theme="@style/AppTheme"
+        android:label="@string/samsung_capture"
+        android:icon="@drawable/samsung_capture_icon"
+        android:name="com.samsung.android.app.SmartCaptureApplication"
+        android:process="com.samsung.android.app.smartcapture"
+        android:allowBackup="false"
+        android:hardwareAccelerated="true"
+        android:largeHeap="true"
+        android:supportsRtl="true"
+        android:extractNativeLibs="true"
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory">
+        <meta-data
+            android:name="oneUiVersion"
+            android:value="80500"/>
+        <meta-data
+            android:name="android.supports_size_changes"
+            android:value="true"/>
+        <meta-data
+            android:name="com.samsung.android.service.pentastic.support"
+            android:value="false"/>
+        <meta-data
+            android:name="com.samsung.android.notification.blockable"
+            android:value="true"/>
+        <meta-data
+            android:name="android.nfc.disable_beam_default"
+            android:value="true"/>
+        <meta-data
+            android:name="DisplayCutoutBackground"
+            android:value="true"/>
+        <meta-data
+            android:name="ROUTINE_METADATA_XML_SOURCE"
+            android:value="asset"/>
+        <meta-data
+            android:name="com.samsung.android.sdk.routines.v3.meta.ACTION_ASSET"
+            android:value="metadata/smartcapture_actions_provider.xml"/>
+        <meta-data
+            android:name="com.samsung.android.sdk.routines.v3.meta.CONDITION_ASSET"
+            android:value="metadata/smartcapture_conditions_provider.xml"/>
+        <meta-data
+            android:name="pluginCommunicationDirection"
+            android:value="pluginToCapture"/>
+        <uses-library
+            android:name="com.sec.android.app.multiwindow"
+            android:required="false"/>
+        <uses-library
+            android:name="saiv"
+            android:required="false"/>
+        <uses-library
+            android:name="handwriting"
+            android:required="false"/>
+        <uses-library
+            android:name="SmpsManager"
+            android:required="false"/>
+        <uses-library
+            android:name="samsungkeystoreutils"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libStride.camera.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libnativeloader.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libSDKRecognitionOCR.spenocr.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libSDKRecognitionText.spensdk.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libSDKRecognitionText.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libOpenCv.camera.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libsrib_CNNInterface.camera.samsung.so"
+            android:required="false"/>
+        <service
+            android:name="com.samsung.android.app.smartcapture.aiassist.bixby.BixbyResponseService"
+            android:enabled="true"
+            android:exported="false"
+            android:process=":aiselect"
+            android:taskAffinity=".aiselect"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.baseutil.notification.NotificationReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCALE_CHANGED"/>
+            </intent-filter>
+        </receiver>
+        <activity
+            android:theme="@style/ScreenshotDeleteActivityTheme"
+            android:name="com.samsung.android.app.smartcapture.baseutil.notification.ScreenshotDeleteActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="screenSize|orientation"
+            android:noHistory="true">
+            <meta-data
+                android:name="com.samsung.android.multiwindow.nonresizeable"
+                android:value="true"/>
+        </activity>
+        <activity
+            android:theme="@style/ScreenshotDeleteActivityTheme"
+            android:name="com.samsung.android.app.smartcapture.baseutil.notification.ScreenshotShareActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout">
+            <meta-data
+                android:name="com.samsung.android.multiwindow.nonresizeable"
+                android:value="true"/>
+        </activity>
+        <activity
+            android:theme="@style/ScreenshotEditActivityTheme"
+            android:name="com.samsung.android.app.smartcapture.baseutil.notification.ScreenshotEditResolveActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="screenSize|orientation">
+            <meta-data
+                android:name="com.samsung.android.multiwindow.nonresizeable"
+                android:value="true"/>
+        </activity>
+        <activity
+            android:theme="@style/ScreenshotEditActivityTheme"
+            android:name="com.samsung.android.app.smartcapture.baseutil.notification.ScreenshotGifEditResolveActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="screenSize|orientation">
+            <meta-data
+                android:name="com.samsung.android.multiwindow.nonresizeable"
+                android:value="true"/>
+        </activity>
+        <activity
+            android:theme="@style/ScreenshotDeleteActivityTheme"
+            android:name="com.samsung.android.app.smartcapture.baseutil.notification.ScreenshotViewActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"/>
+        <activity
+            android:theme="@style/ActivityTheme"
+            android:name="com.samsung.android.app.smartcapture.baseutil.notification.ScreenshotEditorDownloadActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"/>
+        <receiver
+            android:name="com.samsung.android.app.settings.SoftResetReceiver"
+            android:permission="com.sec.android.settings.permission.SOFT_RESET"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.samsung.intent.action.SETTINGS_SOFT_RESET"/>
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.samsung.android.app.settings.RetailResetReceiver"
+            android:permission="com.samsung.sea.retailagent.permission.RETAILMODE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.samsung.sea.rm.DEMO_RESET_STARTED"/>
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.samsung.android.app.settings.KnoxRestrictionsReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.samsung.android.knox.intent.action.KNOX_RESTRICTIONS_CHANGED_INTERNAL"/>
+            </intent-filter>
+        </receiver>
+        <provider
+            android:name="com.samsung.android.app.settings.SearchIndexablesProvider"
+            android:permission="android.permission.READ_SEARCH_INDEXABLES"
+            android:exported="true"
+            android:authorities="com.samsung.android.app.settings.searchindexablesprovider"
+            android:grantUriPermissions="true">
+            <intent-filter>
+                <action android:name="android.content.action.SEARCH_INDEXABLES_PROVIDER"/>
+            </intent-filter>
+            <meta-data
+                android:name="com.android.settings.require_config_info"
+                android:value="true"/>
+            <meta-data
+                android:name="com.samsung.android.settings.intelligence.tag_preset"
+                android:resource="@raw/tag_preset"/>
+        </provider>
+        <provider
+            android:name="com.samsung.android.app.settings.SettingsEpisodeProvider"
+            android:permission="com.samsung.android.settings.permission.ACCESS_EPISODE"
+            android:exported="true"
+            android:authorities="com.samsung.android.app.settings.eternal">
+            <intent-filter>
+                <action android:name="com.samsung.android.intent.action.SCENE"/>
+            </intent-filter>
+        </provider>
+        <activity
+            android:theme="@style/SettingTheme"
+            android:label="@string/screenshots_and_screen_recordings"
+            android:icon="@drawable/samsung_capture_icon"
+            android:name="com.samsung.android.app.settings.SettingsActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:process=":settings"
+            android:excludeFromRecents="true"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS"/>
+                <action android:name="com.samsung.android.app.START_SETTINGS"/>
+                <action android:name="android.intent.action.MAIN"/>
+                <action android:name="android.content.action.SEARCH_INDEXABLES_PROVIDER"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <meta-data
+                android:name="com.android.settings.category"
+                android:value="com.samsung.android.settings.category.ia.usefulfeatures"/>
+            <meta-data
+                android:name="com.android.settings.keyhint"
+                android:value="screenshots_and_screen_recorder"/>
+            <meta-data
+                android:name="com.android.settings.title"
+                android:resource="@string/screenshots_and_screen_recordings"/>
+            <meta-data
+                android:name="com.android.settings.PREFERENCE_TYPE"
+                android:value="Preference"/>
+            <meta-data
+                android:name="com.android.settings.order"
+                android:value="1600000"/>
+            <meta-data
+                android:name="com.samsung.android.settings.support_summary_uri"
+                android:value="true"/>
+        </activity>
+        <activity-alias
+            android:label="@string/screenshots"
+            android:icon="@drawable/samsung_capture_icon"
+            android:name="com.samsung.android.app.settings.SettingsAliasActivity"
+            android:enabled="false"
+            android:exported="false"
+            android:targetActivity="com.samsung.android.app.settings.SettingsActivity">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS"/>
+                <action android:name="com.samsung.android.app.START_SETTINGS"/>
+                <action android:name="android.content.action.SEARCH_INDEXABLES_PROVIDER"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <meta-data
+                android:name="com.android.settings.category"
+                android:value="com.samsung.android.settings.category.ia.usefulfeatures"/>
+            <meta-data
+                android:name="com.android.settings.keyhint"
+                android:value="screenshots_and_screen_recorder"/>
+            <meta-data
+                android:name="com.android.settings.title"
+                android:resource="@string/screenshots"/>
+            <meta-data
+                android:name="com.android.settings.PREFERENCE_TYPE"
+                android:value="Preference"/>
+            <meta-data
+                android:name="com.android.settings.order"
+                android:value="1600000"/>
+            <meta-data
+                android:name="com.samsung.android.settings.support_summary_uri"
+                android:value="true"/>
+        </activity-alias>
+        <activity
+            android:theme="@style/AppPreferenceTheme"
+            android:name="com.samsung.android.app.settings.PreferenceSettingsActivity"
+            android:exported="true"
+            android:process=":settings"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|screenLayout|orientation"/>
+        <activity
+            android:theme="@style/AboutPageTheme"
+            android:name="com.samsung.android.app.settings.AboutSamsungCaptureActivity"
+            android:exported="true"
+            android:process=":settings"
+            android:launchMode="singleTop"
+            android:configChanges="smallestScreenSize|screenLayout|orientation|keyboardHidden">
+            <intent-filter>
+                <action android:name="com.samsung.android.app.START_ABOUT_CAPTURE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity
+            android:theme="@style/AppPreferenceTheme"
+            android:label="@string/about_page_link_open_source_license"
+            android:name="com.samsung.android.app.settings.OpenSourceLicensesActivity"
+            android:process=":settings"
+            android:launchMode="singleTop"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout"
+            android:windowSoftInputMode="adjustPan"/>
+        <provider
+            android:name="com.samsung.android.app.settings.SideButtonProvider"
+            android:permission="com.samsung.android.settings.permission.SETTINGS"
+            android:exported="true"
+            android:process=":settings"
+            android:authorities="com.samsung.android.app.settings.SideButtonProvider">
+            <intent-filter>
+                <action android:name="com.samsung.android.intent.action.SIDE_BUTTON_SETTINGS"/>
+            </intent-filter>
+            <meta-data
+                android:name="com.samsung.android.settings.category"
+                android:value="com.samsung.android.settings.category.ia.side_button.double_press"/>
+            <meta-data
+                android:name="com.android.settings.keyhint"
+                android:value="key_screen_capture_and_recording"/>
+            <meta-data
+                android:name="com.android.settings.title"
+                android:resource="@string/samsung_capture"/>
+            <meta-data
+                android:name="com.android.settings.icon"
+                android:resource="@drawable/samsung_capture_icon"/>
+            <meta-data
+                android:name="com.android.settings.order"
+                android:value="600000"/>
+            <meta-data
+                android:name="com.samsung.android.settings.side_button.action_key_list"
+                android:value="key_take_screenshot;key_smart_select;key_record_screen"/>
+        </provider>
+        <service
+            android:name="com.samsung.android.app.settings.SideButtonStarterService"
+            android:permission="com.samsung.android.settings.permission.SETTINGS"
+            android:exported="true"
+            android:process=":settings">
+            <intent-filter>
+                <action android:name="smartcapture.intent.action.side_button_action"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </service>
+        <service
+            android:label="@string/screen_recorder_tile"
+            android:icon="@drawable/quick_panel_icon_screen_recording"
+            android:name="com.samsung.android.app.screenrecorder.view.RecordScreenTile"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:enabled="true"
+            android:exported="true"
+            android:process=":tileservice">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.SEM_ACTIVE_TILE_SUPPORT_SEM_PLATFORM_VER"
+                android:value="130100"/>
+            <meta-data
+                android:name="android.service.quicksettings.SEM_DEFAULT_TILE_NAME"
+                android:value="ScreenRecorder"/>
+            <meta-data
+                android:name="android.service.quicksettings.SEM_DEFAULT_TILE_STATE"
+                android:value="OFF"/>
+            <meta-data
+                android:name="android.service.quicksettings.SEM_DEFAULT_TILE_SEARCH_KEYWORDS"
+                android:value="screen_recorder;screen_recorder_keyword"/>
+            <meta-data
+                android:name="android.service.quicksettings.TILE_CATEGORY"
+                android:value="android.service.quicksettings.CATEGORY_CAPTURE"/>
+        </service>
+        <service
+            android:label="@string/screen_recorder_tile"
+            android:icon="@drawable/quick_panel_icon_screen_recording"
+            android:name="com.samsung.android.app.screenrecorder.view.DexRecordScreenTile"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:enabled="true"
+            android:exported="true"
+            android:process=":screenrecorder">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.SEM_DEFAULT_TILE_NAME"
+                android:value="ScreenRecorder"/>
+            <meta-data
+                android:name="android.service.quicksettings.SEM_DEFAULT_TILE_STATE"
+                android:value="OFF"/>
+            <meta-data
+                android:name="android.service.quicksettings.SEM_DEFAULT_TILE_SEARCH_KEYWORDS"
+                android:value="screen_recorder;screen_recorder_keyword"/>
+            <meta-data
+                android:name="android.service.quicksettings.SEM_DEFAULT_TILE_DEXMODE_ONLY"
+                android:value="true"/>
+            <meta-data
+                android:name="android.service.quicksettings.TILE_CATEGORY"
+                android:value="android.service.quicksettings.CATEGORY_CAPTURE"/>
+        </service>
+        <receiver
+            android:name="com.samsung.android.app.SmartCaptureReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter android:priority="999">
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.LOCALE_CHANGED"/>
+            </intent-filter>
+        </receiver>
+        <activity
+            android:theme="@style/StarterActivityTheme"
+            android:name="com.samsung.android.smartcapture.edge.StarterActivity"
+            android:exported="false"
+            android:process=":smartselect"
+            android:taskAffinity=".smartselect"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:configChanges="screenSize|orientation"/>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:exported="false"
+            android:authorities="com.samsung.android.app.smartcapture.fileprovider"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/provider_paths"/>
+        </provider>
+        <provider
+            android:name="com.samsung.android.app.smartcapture.baseutil.captureplugin.CapturePluginProvider"
+            android:permission="com.samsung.android.permission.ACCESS_CAPTURE_PLUGIN_PROVIDER"
+            android:exported="true"
+            android:authorities="com.samsung.android.app.smartcapture.capturepluginprovider"/>
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:exported="false"
+            android:authorities="com.samsung.android.app.smartcapture.androidx-startup">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                android:value="androidx.startup"/>
+            <meta-data
+                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+                android:value="androidx.startup"/>
+            <meta-data
+                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+                android:value="androidx.startup"/>
+        </provider>
+        <uses-native-library
+            android:name="libSDKMoireDetector.spenocr.samsung.so"
+            android:required="false"/>
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name="com.samsung.android.app.settings.developermenu.DeveloperMenuActivity"
+            android:exported="false"/>
+        <activity
+            android:theme="@style/SetupWizardPermission"
+            android:name="com.samsung.android.app.smartcapture.setupwizardpermission.SetupWizardPermissionActivity"
+            android:permission="com.samsung.android.app.permission.SetupWizardPermissionActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:uiOptions="none">
+            <intent-filter>
+                <action android:name="com.sec.android.app.secsetupwizard.APP_PERMISSIONS_FOR_CHINA"/>
+                <action android:name="com.samsung.android.spv.ACTION_VIEW_DETAIL"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <provider
+            android:name="com.samsung.android.aidrawing.settings.AiDrawingSearchIndexablesProvider"
+            android:permission="android.permission.READ_SEARCH_INDEXABLES"
+            android:exported="true"
+            android:process=":aidrawing"
+            android:authorities="com.samsung.android.aidrawing"
+            android:grantUriPermissions="true">
+            <intent-filter>
+                <action android:name="android.content.action.SEARCH_INDEXABLES_PROVIDER"/>
+            </intent-filter>
+            <meta-data
+                android:name="com.samsung.android.settings.require_settings_key"
+                android:value="top_level_ai_drawing_settings"/>
+            <meta-data
+                android:name="com.samsung.android.settings.require_settings_title"
+                android:value="@string/settings_ai_drawing_title"/>
+            <meta-data
+                android:name="com.samsung.android.settings.intelligence.tag_preset"
+                android:resource="@raw/tag_preset_ai_drawing"/>
+        </provider>
+        <provider
+            android:name="com.samsung.android.aidrawing.provider.AiDrawingConfigProvider"
+            android:permission="com.samsung.android.aidrawing.permission.ACCESS_AIDRAWING_CONFIG"
+            android:enabled="true"
+            android:exported="true"
+            android:process=":aidrawing"
+            android:authorities="com.samsung.android.aidrawing.ConfigProvider"/>
+        <provider
+            android:name="com.samsung.android.aidrawing.provider.GalaxyAiGuideProvider"
+            android:permission="com.samsung.android.permission.SEC_DYNAMIC_MENU_PROVIDER"
+            android:enabled="true"
+            android:exported="true"
+            android:authorities="com.samsung.android.aidrawing.provider.GalaxyAiGuideProvider">
+            <intent-filter>
+                <action android:name="com.samsung.android.settings.DYNAMIC_MENU_PROVIDER"/>
+            </intent-filter>
+        </provider>
+        <activity
+            android:label="@string/ai_drawing_app_name_sketch_to_image"
+            android:icon="@drawable/ai_drawing_icon"
+            android:name="com.samsung.android.aidrawing.application.DrawingActivity"
+            android:exported="true"
+            android:process=":aidrawing"
+            android:launchMode="singleInstance"
+            android:configChanges="colorMode|density|smallestScreenSize|screenSize|uiMode|screenLayout|orientation|keyboardHidden|keyboard"
+            android:resizeableActivity="false">
+            <intent-filter>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <action android:name="com.samsung.android.drawing.START_DRAWING_PANEL"/>
+            </intent-filter>
+            <meta-data
+                android:name="com.samsung.android.foldable.task_removal_on_display_change"
+                android:value="true"/>
+            <meta-data
+                android:name="com.samsung.android.multiwindow.nonresizeable"
+                android:value="true"/>
+        </activity>
+        <activity
+            android:name="com.samsung.android.aidrawing.saccount.AiDrawingSaActivity"
+            android:process=":aidrawing"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:configChanges="screenSize|orientation"/>
+        <activity
+            android:theme="@style/aiDrawingSettingTheme"
+            android:icon="@drawable/ai_drawing_icon"
+            android:name="com.samsung.android.aidrawing.settings.AiDrawingSettingsActivity"
+            android:permission="android.permission.READ_SEARCH_INDEXABLES"
+            android:exported="true"
+            android:process=":aidrawing"
+            android:excludeFromRecents="true"
+            android:configChanges="colorMode|density|smallestScreenSize|screenSize|screenLayout|orientation">
+            <intent-filter>
+                <action android:name="com.samsung.android.settings.action.INTELLIGENCE_SERVICE_SETTINGS"/>
+                <action android:name="com.android.settings.MANUFACTURER_APPLICATION_SETTING"/>
+            </intent-filter>
+            <meta-data
+                android:name="com.android.settings.title"
+                android:resource="@string/settings_ai_drawing_title"/>
+            <meta-data
+                android:name="com.android.settings.summary"
+                android:resource="@string/ai_drawing_transform_simple_drawings_description"/>
+            <meta-data
+                android:name="com.android.settings.icon"
+                android:resource="@drawable/ai_drawing_icon"/>
+            <meta-data
+                android:name="com.android.settings.category"
+                android:value="com.samsung.android.settings.category.ia.intelligenceservice"/>
+            <meta-data
+                android:name="com.android.settings.order"
+                android:value="302000"/>
+            <meta-data
+                android:name="com.samsung.android.settings.is.order"
+                android:value="302000"/>
+            <meta-data
+                android:name="com.samsung.android.settings.is.category"
+                android:value="com.samsung.android.settings.is.category.image"/>
+            <meta-data
+                android:name="com.android.settings.keyhint"
+                android:value="key_air_command"/>
+            <meta-data
+                android:name="com.android.settings.keywords"
+                android:value="@string/settings_ai_drawing_synonym"/>
+        </activity>
+        <receiver
+            android:name="com.samsung.android.aidrawing.receiver.AiDrawingBroadcastReceiver"
+            android:permission="com.samsung.android.aidrawing.permission.ACCESS_AIDRAWING"
+            android:exported="true"
+            android:process=":aidrawing">
+            <intent-filter>
+                <action android:name="com.samsung.android.knox.intent.action.KNOX_RESTRICTIONS_CHANGED_INTERNAL"/>
+                <action android:name="com.samsung.android.drawing.START_AIDRAWING_BATCH_TEST"/>
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.samsung.android.aidrawing.saccount.receiver.SASignOutBroadcastReceiver"
+            android:permission="com.osp.app.signin.BROADCAST_PERMISSION"
+            android:exported="true"
+            android:process=":aidrawing">
+            <intent-filter>
+                <action android:name="com.samsung.account.SAMSUNGACCOUNT_SIGNOUT_COMPLETED"/>
+                <action android:name="com.samsung.account.SAMSUNGACCOUNT_SIGNIN_COMPLETED"/>
+            </intent-filter>
+        </receiver>
+        <activity
+            android:theme="@style/ConfirmDialogActivityTheme"
+            android:name="com.samsung.android.aidrawing.settings.AiDrawingFtuDialogActivity"
+            android:exported="true"
+            android:process=":aidrawing"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:noHistory="true">
+            <intent-filter>
+                <action android:name="com.samsung.android.drawing.START_FTU_DIALOG"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity
+            android:theme="@style/TransparentTheme"
+            android:label="@string/ai_select"
+            android:icon="@drawable/ai_select_icon"
+            android:name="com.samsung.android.app.smartcapture.aiassist.controller.AiAssistSmartSelectActivity"
+            android:exported="true"
+            android:process=":aiselect"
+            android:taskAffinity=".aiselect"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstancePerTask"
+            android:configChanges="fontScale|layoutDirection|density|smallestScreenSize|screenSize|uiMode|screenLayout|orientation|navigation|keyboardHidden|keyboard|locale"
+            android:resizeableActivity="false">
+            <intent-filter>
+                <action android:name="com.sec.spen.smartselect.SMART_SELECT_PLUS_SERVICE"/>
+            </intent-filter>
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true"/>
+            <meta-data
+                android:name="com.samsung.android.multiwindow.nonresizeable"
+                android:value="true"/>
+        </activity>
+        <activity-alias
+            android:theme="@style/TransparentTheme"
+            android:label="@string/ai_select"
+            android:icon="@drawable/ai_select_icon"
+            android:name="com.samsung.android.app.aiassist.controller.AiAssistSelectionHandler"
+            android:exported="true"
+            android:process=":aiselect"
+            android:taskAffinity=".aiselect"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstancePerTask"
+            android:configChanges="fontScale|layoutDirection|density|smallestScreenSize|screenSize|uiMode|screenLayout|orientation|navigation|keyboardHidden|keyboard|locale"
+            android:targetActivity="com.samsung.android.app.smartcapture.aiassist.controller.AiAssistSmartSelectActivity"
+            android:resizeableActivity="false">
+            <intent-filter>
+                <action android:name="com.sec.spen.smartselect.SMART_SELECT_PLUS_SERVICE"/>
+            </intent-filter>
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true"/>
+            <meta-data
+                android:name="com.samsung.android.multiwindow.nonresizeable"
+                android:value="true"/>
+        </activity-alias>
+        <activity
+            android:theme="@style/AiSelectSettingsTheme"
+            android:name="com.samsung.android.app.smartcapture.aiassist.setting.AiSelectIntelligentSettingsActivity"
+            android:protectionLevel="signatureOrSystem"
+            android:exported="true"/>
+        <activity
+            android:theme="@style/TransparentTheme"
+            android:name="com.samsung.android.app.smartcapture.aiassist.setting.AiSelectSALoginActivity"
+            android:exported="false"
+            android:process=":aiselect"
+            android:taskAffinity=".aiselect"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:configChanges="screenSize|orientation"/>
+        <activity
+            android:theme="@style/TransparentThemeContextual"
+            android:name="com.samsung.android.app.smartcapture.aiassist.translate.contextual.ContextualTranslationActivity"
+            android:exported="false"
+            android:process=":aiselect"
+            android:excludeFromRecents="true"
+            android:screenOrientation="locked"
+            android:resizeableActivity="false">
+            <meta-data
+                android:name="com.samsung.android.edge.hide_edge_screen_handle"
+                android:value="true"/>
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true"/>
+            <meta-data
+                android:name="com.samsung.android.multiwindow.nonresizeable"
+                android:value="true"/>
+        </activity>
+        <activity
+            android:theme="@style/TransparentThemeContextual"
+            android:name="com.samsung.android.app.smartcapture.aiassist.contextual.multievent.MultiAddEventActivity"
+            android:exported="false"
+            android:process=":aiselect"
+            android:excludeFromRecents="true"
+            android:configChanges="screenSize|uiMode|screenLayout|orientation|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data
+                android:name="com.samsung.android.multiwindow.nonresizeable"
+                android:value="true"/>
+        </activity>
+        <activity
+            android:theme="@style/TransparentTheme"
+            android:name="com.samsung.android.app.smartcapture.aiassist.setting.FirstTimeUseAiSelectActivity"
+            android:exported="false"
+            android:process=":aiselect"
+            android:excludeFromRecents="true"
+            android:noHistory="true"/>
+        <activity
+            android:theme="@style/TransparentTheme"
+            android:name="com.samsung.android.app.smartcapture.aiassist.setting.FirstTimeUseAiSelectByPalmSwipeActivity"
+            android:exported="false"
+            android:process=":aiselect"
+            android:excludeFromRecents="true"
+            android:noHistory="true"/>
+        <activity
+            android:theme="@style/TransparentTheme"
+            android:name="com.samsung.android.app.smartcapture.aiassist.sticker.StickerCenterPopOverActivity"
+            android:exported="false"
+            android:process=":aiselect"
+            android:excludeFromRecents="true"
+            android:noHistory="true">
+            <meta-data
+                android:name="com.samsung.android.edge.hide_edge_screen_handle"
+                android:value="true"/>
+            <property
+                android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+                android:value="true"/>
+            <meta-data
+                android:name="com.samsung.android.multiwindow.nonresizeable"
+                android:value="true"/>
+        </activity>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.aiassist.receiver.DeleteAfterSharingCheckboxReceiver"
+            android:permission="com.samsung.android.app.permission.DELETE_AFTER_SHARING"
+            android:enabled="true"
+            android:exported="true"
+            android:process=":aiselect"
+            android:taskAffinity=".aiselect">
+            <intent-filter>
+                <action android:name="com.android.intentresolver.action.DELETE_AFTER_SHARING"/>
+            </intent-filter>
+        </receiver>
+        <service
+            android:label="@string/screen_write"
+            android:icon="@drawable/screen_write_icon"
+            android:name="com.samsung.android.app.smartcapture.screenwriter.capture.ScreenWriterService"
+            android:permission="com.sec.android.app.permission.ACCESS_FLASH_ANNOTATE_SERVICE"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="com.sec.spen.flashannotate.FLASH_ANNOTATE_ANIMATION_SERVICE"/>
+            </intent-filter>
+        </service>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.screenwriter.DeleteAfterSharingCheckboxReceiver"
+            android:permission="com.samsung.android.app.permission.DELETE_AFTER_SHARING"
+            android:enabled="true"
+            android:exported="true"
+            android:process=":screenWriter">
+            <intent-filter>
+                <action android:name="com.android.intentresolver.action.DELETE_AFTER_SHARING"/>
+            </intent-filter>
+        </receiver>
+        <activity
+            android:theme="@style/FlashAnnotate"
+            android:label="@string/screen_write"
+            android:icon="@drawable/screen_write_icon"
+            android:name="com.samsung.android.app.smartcapture.screenwriter.ScreenWriterActivity"
+            android:permission="com.sec.android.app.permission.ACCESS_FLASH_ANNOTATE"
+            android:exported="true"
+            android:process=":screenWriter"
+            android:taskAffinity=".screenWriter"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:configChanges="fontScale|layoutDirection|density|smallestScreenSize|screenSize|uiMode|screenLayout|orientation|navigation|keyboardHidden|keyboard|locale">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <action android:name="com.samsung.android.service.aircommand.SEM_DISABLE_AIRCOMMAND"/>
+            </intent-filter>
+            <meta-data
+                android:name="com.samsung.android.service.aircommand.SEM_DISABLE_AIRCOMMAND"
+                android:value="button_noaction|detach_noaction"/>
+        </activity>
+        <provider
+            android:name="com.samsung.android.app.smartcapture.screenrecorder.overlay.RecorderOverlayProvider"
+            android:exported="false"
+            android:process=":screenrecorder"
+            android:authorities="com.samsung.android.app.smartcapture.recorderoverlay"/>
+        <activity
+            android:theme="@style/NoDisplay"
+            android:name="com.samsung.android.app.smartcapture.screenrecorder.ScreenRecorderStarterActivity"
+            android:exported="false"
+            android:process=":screenrecorder"
+            android:excludeFromRecents="true"/>
+        <service
+            android:name="com.samsung.android.app.screenrecorder.ScreenRecorderService"
+            android:permission="com.samsung.android.app.screenrecorder.permission.ACCESS_SCREEN_RECORDER_SVC"
+            android:exported="true"
+            android:process=":screenrecorder"
+            android:foregroundServiceType="microphone|camera|mediaProjection"/>
+        <service
+            android:name="com.samsung.android.app.smartcapture.screenrecorder.ScreenRecorderService"
+            android:permission="com.samsung.android.app.screenrecorder.permission.ACCESS_SCREEN_RECORDER_SVC"
+            android:exported="true"
+            android:process=":screenrecorder"
+            android:foregroundServiceType="microphone|camera|mediaProjection"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.screenrecorder.ScreenRecorderReceiver"
+            android:enabled="true"
+            android:exported="false"
+            android:process=":settings">
+            <intent-filter android:priority="999">
+                <action android:name="com.samsung.intent.action.EMERGENCY_STATE_CHANGED"/>
+                <action android:name="com.samsung.android.app.screenrecorder.sound_mute_checked"/>
+                <action android:name="com.samsung.android.app.screenrecorder.sound_media_checked"/>
+                <action android:name="com.samsung.android.app.screenrecorder.sound_all_checked"/>
+                <action android:name="com.samsung.android.app.screenrecorder.video_1080_checked"/>
+                <action android:name="com.samsung.android.app.screenrecorder.video_720_checked"/>
+                <action android:name="com.samsung.android.app.screenrecorder.video_480_checked"/>
+            </intent-filter>
+        </receiver>
+        <activity
+            android:theme="@style/NoDisplay"
+            android:name="com.samsung.android.app.smartcapture.screenrecorder.permission.PermissionCheckActivity"
+            android:exported="false"
+            android:process=":screenrecorder"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance">
+            <meta-data
+                android:name="com.samsung.android.multiwindow.nonresizeable"
+                android:value="true"/>
+        </activity>
+        <activity
+            android:theme="@style/ScreenshotDeleteActivityTheme"
+            android:name="com.samsung.android.app.smartcapture.screenrecorder.notification.NotificationActivity"
+            android:excludeFromRecents="true"
+            android:configChanges="screenSize|orientation"
+            android:noHistory="true"/>
+        <activity
+            android:theme="@style/ActivityTheme"
+            android:name="com.samsung.android.app.smartcapture.screenrecorder.profile.permission.CameraPermissionRequestActivity"
+            android:exported="false"
+            android:process=":screenrecorder"
+            android:excludeFromRecents="true"
+            android:configChanges="screenSize|orientation"/>
+        <provider
+            android:name="com.samsung.android.app.smartcapture.screenrecorder.provider.ScreenRecorderProvider"
+            android:permission="com.samsung.android.app.screenrecorder.permission.ACCESS_SCREEN_RECORDER_SVC"
+            android:exported="true"
+            android:process=":screenrecorder"
+            android:authorities="com.samsung.android.app.screenrecorder.provider"/>
+        <service
+            android:name="com.samsung.android.app.smartcapture.screenshot.ScreenshotUiService"
+            android:exported="false"/>
+        <service
+            android:name="com.samsung.android.app.smartcapture.screenshot.core.ScreenshotRemoteService"
+            android:permission="com.samsung.android.app.scrollcapture.permission.ACCESS_REMOTE_SVC"
+            android:exported="true"/>
+        <service
+            android:name="com.samsung.android.app.smartcapture.screenshot.singlescreenshot.SingleScreenshotService"
+            android:permission="com.samsung.android.app.scrollcapture.permission.ACCESS_SINGLE_SCREENSHOT_SVC"
+            android:exported="true"
+            android:process=":screenWriter"
+            android:taskAffinity=".screenwriter"/>
+        <service
+            android:name="com.samsung.android.app.smartcapture.screenshot.DragCancelForMainUiService"
+            android:enabled="true"
+            android:exported="false"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.screenshot.DeleteAfterSharingCheckboxReceiver"
+            android:permission="com.samsung.android.app.permission.DELETE_AFTER_SHARING"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.intentresolver.action.DELETE_AFTER_SHARING"/>
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.screenshot.assistcontent.AssistContentUpdateReceiver"
+            android:permission="com.samsung.android.app.smartcapture.permission.PENDING_UPDATE"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.samsung.android.app.smartcapture.PENDING_UPDATE"/>
+            </intent-filter>
+        </receiver>
+        <activity
+            android:theme="@style/ActivityTheme"
+            android:name="com.samsung.android.app.smartcapture.screenshot.fragment.ServiceFragmentGatewayActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="layoutDirection|screenSize|screenLayout|orientation|keyboardHidden|locale"/>
+        <activity
+            android:theme="@style/TextExtractionActivityTheme"
+            android:name="com.samsung.android.app.smartcapture.screenshot.CaptureTextExtractionActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation">
+            <intent-filter>
+                <action android:name="com.samsung.android.settings.action.INTELLIGENCE_SERVICE_SETTINGS"/>
+            </intent-filter>
+            <meta-data
+                android:name="com.samsung.android.settings.is.category"
+                android:value="com.samsung.android.settings.is.category.communicate"/>
+        </activity>
+        <activity
+            android:theme="@style/GalleryStarterActivityTheme"
+            android:name="com.samsung.android.app.smartcapture.screenshot.toolbar.controller.GalleryStarterActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"/>
+        <service
+            android:label="@string/ai_select"
+            android:icon="@drawable/smart_select_icon"
+            android:name="com.samsung.android.app.smartcapture.smartselect.SmartClipMainService"
+            android:permission="com.sec.android.app.smartclipservice.permission.ACCESS_SMARTCLIP"
+            android:enabled="true"
+            android:exported="true"
+            android:process=":smartselect"
+            android:taskAffinity=".smartselect">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <action android:name="com.mirrorlink.android.app.LAUNCH"/>
+            </intent-filter>
+        </service>
+        <activity
+            android:theme="@style/ActivityTheme"
+            android:label="@string/ai_select"
+            android:name="com.samsung.android.app.smartcapture.smartselect.preview.RectanglePreviewActivity"
+            android:exported="false"
+            android:process=":smartselect"
+            android:taskAffinity=".smartselect"
+            android:excludeFromRecents="true"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation"/>
+        <activity
+            android:theme="@style/ActivityTheme"
+            android:label="@string/ai_select"
+            android:name="com.samsung.android.app.smartcapture.smartselect.preview.OvalPreviewActivity"
+            android:exported="false"
+            android:process=":smartselect"
+            android:taskAffinity=".smartselect"
+            android:excludeFromRecents="true"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation"/>
+        <activity
+            android:theme="@style/ActivityTheme"
+            android:label="@string/ai_select"
+            android:name="com.samsung.android.app.smartcapture.smartselect.preview.LassoPreviewActivity"
+            android:exported="false"
+            android:process=":smartselect"
+            android:taskAffinity=".smartselect"
+            android:excludeFromRecents="true"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation"/>
+        <activity
+            android:theme="@style/ActivityTheme"
+            android:label="@string/ai_select"
+            android:name="com.samsung.android.app.smartcapture.smartselect.preview.GifPreviewActivity"
+            android:exported="false"
+            android:process=":smartselect"
+            android:taskAffinity=".smartselect"
+            android:excludeFromRecents="true"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.smartselect.preview.SharedComponentReceiver"
+            android:enabled="true"
+            android:exported="false"
+            android:process=":smartselect"
+            android:taskAffinity=".smartselect">
+            <intent-filter android:priority="999">
+                <action android:name="action_share_component"/>
+            </intent-filter>
+        </receiver>
+        <activity
+            android:theme="@style/TextExtractionActivityTheme"
+            android:label="@string/ai_select"
+            android:name="com.samsung.android.app.smartcapture.smartselect.preview.ShapePreviewTextExtractionActivity"
+            android:exported="false"
+            android:process=":smartselect"
+            android:taskAffinity=".smartselect"
+            android:excludeFromRecents="true"
+            android:configChanges="smallestScreenSize|screenSize|screenLayout|orientation"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.smartselect.preview.DeleteAfterSharingCheckboxReceiver"
+            android:permission="com.samsung.android.app.permission.DELETE_AFTER_SHARING"
+            android:enabled="true"
+            android:exported="true"
+            android:process=":smartselect">
+            <intent-filter>
+                <action android:name="com.android.intentresolver.action.DELETE_AFTER_SHARING"/>
+            </intent-filter>
+        </receiver>
+        <service
+            android:name="com.samsung.android.app.smartcapture.pinscreen.pin.PinUiService"
+            android:enabled="true"
+            android:exported="false"
+            android:process=":pinui"
+            android:taskAffinity=".smartselect"/>
+        <meta-data
+            android:name="com.samsung.android.app.smartcapture.og.support_package"
+            android:resource="@array/og_packages"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.solution.provisioning.configuration.SolutionConfigUpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.samsung.android.app.smartcapture.solution.UPDATE.SOLUTION_CONFIG"/>
+                <action android:name="com.samsung.android.app.smartcapture.solution.UPDATE.SMART_CAPTURE_APP_ALLOWLIST"/>
+                <action android:name="com.samsung.android.app.smartcapture.solution.UPDATE.SMART_CAPTURE_EN"/>
+                <action android:name="com.samsung.android.app.smartcapture.solution.UPDATE.SMART_CAPTURE_KO"/>
+                <action android:name="com.samsung.android.app.smartcapture.solution.UPDATE.SMART_CAPTURE_FR"/>
+                <action android:name="com.samsung.android.app.smartcapture.solution.UPDATE.SMART_CAPTURE_JA"/>
+                <action android:name="com.samsung.android.app.smartcapture.solution.UPDATE.SMART_CAPTURE_DE"/>
+                <action android:name="com.samsung.android.app.smartcapture.solution.UPDATE.SMART_CAPTURE_ES"/>
+                <action android:name="com.samsung.android.app.smartcapture.solution.UPDATE.SMART_CAPTURE_PT"/>
+                <action android:name="com.samsung.android.app.smartcapture.solution.UPDATE.SMART_CAPTURE_IT"/>
+            </intent-filter>
+        </receiver>
+        <service
+            android:name="com.samsung.android.app.smartcapture.solution.scheduling.ScreenshotWorkerService"
+            android:exported="false"
+            android:process=":screenshotworker"/>
+        <service
+            android:name="com.samsung.android.app.smartcapture.solution.scheduling.OnDemandScreenshotWorkerService"
+            android:exported="false"
+            android:process=":ondemandscreenshotworker"/>
+        <provider
+            android:name="com.samsung.android.app.smartcapture.baseutil.cloud.scpm.provider.SCPMPolicyContentProvider"
+            android:exported="false"
+            android:authorities="com.samsung.android.app.smartcapture.scpmpolicy.provider"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.baseutil.cloud.scpm.control.SCPMPolicyUpdateReceiver"
+            android:permission="com.samsung.android.permission.READ_SCPM"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.samsung.android.scpm.policy.UPDATE.SOLUTION_CONFIG"/>
+                <action android:name="com.samsung.android.scpm.policy.UPDATE.rewind-app-allowlist"/>
+                <action android:name="com.samsung.android.scpm.policy.CLEAR_DATA"/>
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.baseutil.process.MainProcessKiller"
+            android:exported="false"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.baseutil.process.AiSelectProcessKiller"
+            android:exported="false"
+            android:process=":aiselect"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.baseutil.process.ScreenWriterProcessKiller"
+            android:exported="false"
+            android:process=":screenWriter"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.baseutil.process.AiDrawingProcessKiller"
+            android:exported="false"
+            android:process=":aidrawing"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.baseutil.process.SettingsProcessKiller"
+            android:exported="false"
+            android:process=":settings"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.baseutil.process.TileServiceProcessKiller"
+            android:exported="false"
+            android:process=":tileservice"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.baseutil.process.ScreenRecorderProcessKiller"
+            android:exported="false"
+            android:process=":screenrecorder"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.baseutil.process.PinUiProcessKiller"
+            android:exported="false"
+            android:process=":pinui"/>
+        <receiver
+            android:name="com.samsung.android.app.smartcapture.baseutil.process.SmartSelectProcessKiller"
+            android:exported="false"
+            android:process=":smartselect"/>
+        <uses-native-library
+            android:name="libSDKRecognitionOCR.spenocr.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libSDKMoireDetector.spenocr.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libStride.camera.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libOpenCv.camera.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libLttEngine_RR.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libimagecodec.quram.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libsavscmn.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libLttEngine.camera.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libcommon-jni.vexfwk.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libsdk-jni.vexfwk.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libsdk-v2-jni.vexfwk.samsung.so"
+            android:required="false"/>
+        <meta-data
+            android:name="com.samsung.android.app.sdk.deepsky.textextraction.versionName"
+            android:value="9.5.40"/>
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libobjectcapture_jni.arcsoft.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libobjectcapture.arcsoft.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libdvs.camera.samsung.so"
+            android:required="false"/>
+        <meta-data
+            android:name="com.samsung.android.app.sdk.deepsky.objectcapture.versionName"
+            android:value="9.5.9"/>
+        <activity
+            android:name="com.samsung.android.app.smartcapture.selectopia.SelectopiaActivity"
+            android:exported="false"/>
+        <provider
+            android:name="com.samsung.android.sdk.routines.p070v3.internal.RoutineSdkContentProvider"
+            android:permission="com.samsung.android.permission.sdk.routines.v3.ACCESS_ROUTINES"
+            android:exported="true"
+            android:authorities="com.samsung.android.app.smartcapture.provider.routines.v3">
+            <intent-filter>
+                <action android:name="com.samsung.android.sdk.routines.v3.ROUTINE_PROVIDER"/>
+            </intent-filter>
+            <meta-data
+                android:name="com.samsung.android.sdk.routines.v3.version"
+                android:value="4.0.27"/>
+            <meta-data
+                android:name="com.samsung.android.sdk.routines.v3.version_code"
+                android:value="40270"/>
+        </provider>
+        <activity
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:name="com.samsung.android.sdk.routines.p070v3.permission.RoutinePermissionRequestActivity"
+            android:permission="com.samsung.android.app.routines.actuator.permission.REQUEST_PLUGIN_PERMISSION"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:configChanges="screenSize|uiMode|screenLayout|orientation|keyboardHidden">
+            <intent-filter>
+                <action android:name="com.samsung.android.sdk.routines.v3.action.REQUEST_PERMISSIONS"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <provider
+            android:name="com.sec.spac.core.infra.logging.LogProvider"
+            android:exported="false"
+            android:authorities="com.samsung.android.app.smartcapture.sdk.log"
+            android:grantUriPermissions="true"/>
+        <meta-data
+            android:name="com.samsung.android.app.sdk.deepsky.versionName"
+            android:value="9.5.1"/>
+        <provider
+            android:name="com.samsung.android.sdk.bixby2.provider.CapsuleProvider"
+            android:exported="true"
+            android:authorities="com.samsung.android.app.smartcapture.CapsuleProvider"/>
+        <meta-data
+            android:name="com.samsung.android.sdk.bixby2.companionApp"
+            android:value="true"/>
+        <meta-data
+            android:name="com.samsung.android.sdk.bixby2.version"
+            android:value="@string/sdk_version"/>
+        <activity
+            android:theme="@style/seslEyeDropper"
+            android:name="androidx.picker.eyeDropper.SeslEyeDropperActivity"
+            android:exported="false"
+            android:screenOrientation="locked"
+            android:configChanges="fontScale|colorMode|layoutDirection|density|smallestScreenSize|screenSize|uiMode|screenLayout|orientation|navigation|keyboardHidden|keyboard|touchscreen|locale|mnc|mcc"/>
+        <service
+            android:name="androidx.work.multiprocess.RemoteWorkManagerService"
+            android:exported="false"/>
+        <service
+            android:name="androidx.work.impl.background.systemjob.SystemJobService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:enabled="@bool/enable_system_job_service_default"
+            android:exported="true"
+            android:directBootAware="false"/>
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:enabled="@bool/enable_system_foreground_service_default"
+            android:exported="false"
+            android:directBootAware="false"/>
+        <receiver
+            android:name="androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver"
+            android:enabled="true"
+            android:exported="false"
+            android:directBootAware="false"/>
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver"
+            android:enabled="false"
+            android:exported="false"
+            android:directBootAware="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
+            android:permission="android.permission.DUMP"
+            android:enabled="true"
+            android:exported="true"
+            android:directBootAware="false">
+            <intent-filter>
+                <action android:name="androidx.work.diagnostics.REQUEST_DIAGNOSTICS"/>
+            </intent-filter>
+        </receiver>
+        <uses-native-library
+            android:name="libQREngine.camera.samsung.so"
+            android:required="false"/>
+        <receiver
+            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            android:permission="android.permission.DUMP"
+            android:enabled="true"
+            android:exported="true"
+            android:directBootAware="false">
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.SKIP_FILE"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION"/>
+            </intent-filter>
+        </receiver>
+        <service
+            android:name="androidx.room.MultiInstanceInvalidationService"
+            android:exported="false"
+            android:directBootAware="true"/>
+        <uses-library
+            android:name="androidx.window.extensions"
+            android:required="false"/>
+        <uses-library
+            android:name="androidx.window.sidecar"
+            android:required="false"/>
+        <service
+            android:name="com.google.mlkit.common.internal.MlKitComponentDiscoveryService"
+            android:exported="false"
+            android:directBootAware="true">
+            <meta-data
+                android:name="com.google.firebase.components:com.google.mlkit.vision.text.internal.TextRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar"/>
+            <meta-data
+                android:name="com.google.firebase.components:com.google.mlkit.vision.barcode.internal.BarcodeRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar"/>
+            <meta-data
+                android:name="com.google.firebase.components:com.google.mlkit.nl.languageid.thin.internal.ThinLanguageIdRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar"/>
+            <meta-data
+                android:name="com.google.firebase.components:com.google.mlkit.vision.common.internal.VisionCommonRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar"/>
+            <meta-data
+                android:name="com.google.firebase.components:com.google.mlkit.nl.languageid.internal.LanguageIdRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar"/>
+            <meta-data
+                android:name="com.google.firebase.components:com.google.mlkit.common.internal.CommonComponentRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar"/>
+        </service>
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:exported="false"
+            android:authorities="com.samsung.android.app.smartcapture.mlkitinitprovider"
+            android:initOrder="99"/>
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            android:exported="false">
+            <meta-data
+                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                android:value="cct"/>
+        </service>
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false"/>
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            android:exported="false"/>
+        <activity
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:name="com.google.android.gms.common.api.GoogleApiActivity"
+            android:exported="false"/>
+        <meta-data
+            android:name="com.google.android.gms.version"
+            android:value="@integer/google_play_services_version"/>
+        <provider
+            android:name="com.samsung.android.sdk.command.provider.CommandProvider"
+            android:permission="com.samsung.android.permission.sdk.command.ACCESS_COMMANDS"
+            android:enabled="@bool/command_provider_enabled"
+            android:exported="true"
+            android:authorities="com.samsung.android.app.smartcapture.command">
+            <intent-filter>
+                <action android:name="com.samsung.android.sdk.command.COMMAND_PROVIDER"/>
+            </intent-filter>
+            <meta-data
+                android:name="sdk_version"
+                android:value="2.0.8"/>
+        </provider>
+        <uses-native-library
+            android:name="libsrib_CNNInterface.camera.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libsnap_aidl.snap.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libcdsprpc.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libOpenCv.camera.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libFace_Landmark_API.camera.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libenn_user_lib.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libmidas_core.camera.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libmidas_DNNInterface.camera.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libcommon-jni.vexfwk.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libsdk-jni.vexfwk.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libsdk-v2-jni.vexfwk.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libQREngine.camera.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libapex_jni.media.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libapex_motionphoto_utils_jni.media.samsung.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libOpenCL-car.so"
+            android:required="false"/>
+        <uses-native-library
+            android:name="libOpenCL-pixel.so"
+            android:required="false"/>
+        <meta-data
+            android:name="SPDE.build.signature"
+            android:value="3f140456b507f6533cf718d6615f0450391d5d78/191725311/ai-release/SmartCapture-608000-6.3.51"/>
+        <meta-data
+            android:name="SPDE.env.version"
+            android:value="8.13.2/G37.1.14/1.2.19"/>
+    </application>
+</manifest>

@@ -1,0 +1,6 @@
+package p042c2;
+
+/* JADX INFO: renamed from: c2.m */
+/* JADX INFO: loaded from: classes.dex */
+public interface InterfaceC1447m {
+}

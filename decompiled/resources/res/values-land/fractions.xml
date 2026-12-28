@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <fraction name="ai_drawing_bar_type_watermark_margin">3.7%</fraction>
+    <fraction name="ai_drawing_bar_type_watermark_size">3.7%</fraction>
+    <fraction name="ai_drawing_bar_type_watermark_text_margin_start">0.4%</fraction>
+    <fraction name="ai_drawing_fold_watermark_margin">2.1%</fraction>
+    <fraction name="ai_drawing_fold_watermark_size">2.1%</fraction>
+    <fraction name="ai_drawing_ftu_fold_start_button_bottom_margin">9.8%</fraction>
+    <fraction name="ai_drawing_ftu_fold_textview_bottom_margin">18.7%</fraction>
+    <fraction name="ai_drawing_result_image_margin_horizontal">40%</fraction>
+    <fraction name="ai_drawing_result_image_max_width">45%</fraction>
+    <fraction name="ai_drawing_result_image_min_width">29.31%</fraction>
+    <fraction name="ai_drawing_small_result_image_margin_horizontal">61.13%</fraction>
+    <fraction name="ai_drawing_small_result_image_max_width">33.87%</fraction>
+    <fraction name="ai_drawing_small_result_image_min_width">33.87%</fraction>
+    <fraction name="ai_drawing_viewpager_top_margin_clam_shell">3.3%</fraction>
+</resources>
