@@ -50,7 +50,7 @@ public class ScreenshotUserService extends IScreenshotUserService.Stub {
     }
 
     private static final String DEFAULT_SCREENSHOT_DIRECTORY =
-            "/storage/emulated/0/Pictures/Screenshot Test";
+            "/storage/emulated/0/Pictures/Screenshot";
 
     private CaptureReportStore reportStore;
     private ScreenshotCaptureEngine captureEngine;
