@@ -88,12 +88,29 @@ jobs:
           OUTPUT="$GITHUB_WORKSPACE/research/decompiled"
           rm -rf "$OUTPUT"
           mkdir -p "$OUTPUT"
+          set +e
           "$JADX_BIN" --show-bad-code --deobf -d "$OUTPUT" "$SAMSUNG_APK"
+          JADX_STATUS=$?
+          set -e
+
           test -d "$OUTPUT/sources" || {
             echo "::error::JADX did not produce the expected sources directory."
             exit 1
           }
-          echo "Decompiled source files: $(find "$OUTPUT/sources" -type f | wc -l)"
+          SOURCE_COUNT="$(find "$OUTPUT/sources" -type f -name '*.java' | wc -l)"
+          test "$SOURCE_COUNT" -gt 0 || {
+            echo "::error::JADX produced no Java source files."
+            exit 1
+          }
+
+          if [[ "$JADX_STATUS" -eq 3 ]]; then
+            echo "::warning::JADX completed with decompilation errors. Preserving all generated source and resource output for research."
+          elif [[ "$JADX_STATUS" -ne 0 ]]; then
+            echo "::error::JADX failed with unexpected exit code $JADX_STATUS."
+            exit "$JADX_STATUS"
+          fi
+
+          echo "Decompiled source files: $SOURCE_COUNT"
           echo "Resource files: $(find "$OUTPUT/resources" -type f 2>/dev/null | wc -l || true)"
           du -sh "$OUTPUT"
 
