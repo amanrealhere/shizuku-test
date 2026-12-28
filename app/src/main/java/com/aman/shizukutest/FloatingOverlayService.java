@@ -91,7 +91,6 @@ public class FloatingOverlayService extends Service {
     private static final String KEY_TIMER_DURATION = "assistant_timer_duration_seconds";
     private static final String KEY_TIMER_WALL_START = "assistant_timer_wall_start";
 
-    private static final long CAPTURE_BIND_TIMEOUT_MS = 15000L;
 
     private final Handler mainHandler =
             new Handler(Looper.getMainLooper());
@@ -130,13 +129,6 @@ public class FloatingOverlayService extends Service {
     private boolean pendingTimerCapture;
     private int pendingTimerDurationSeconds;
     private long pendingTimerStartedElapsedRealtime;
-    private String activeCaptureSource = "Floating Overlay";
-    private int activeTimerDurationSeconds;
-    private long activeTimerElapsedMillis;
-    private long activeTimerStartedElapsedRealtime;
-    private String activeCaptureCategoryId = "";
-    private String activeCaptureCategoryName = "";
-    private String activeCaptureCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;
     private String pendingTimerCategoryId = "";
     private String pendingTimerCategoryName = "";
     private String pendingTimerCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;

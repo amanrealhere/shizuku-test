@@ -7,7 +7,6 @@ import android.content.IntentFilter;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.Intent;
-import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -24,7 +23,6 @@ import java.io.IOException;
 import java.util.Locale;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.UUID;
 import org.json.JSONObject;
 import org.json.JSONArray;
 import java.util.concurrent.ExecutorService;
@@ -36,9 +34,6 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
     private static final int SHIZUKU_REQUEST_CODE = 100;
     private static final String PREF_DIAGNOSTIC_LOGGING_ENABLED = "diagnostic_logging_enabled";
-    private String activeCaptureCategoryId = "";
-    private String activeCaptureCategoryName = "";
-    private String activeCaptureCategoryPath = CaptureCategoryStore.DEFAULT_DIRECTORY;
     private final MainScreenStateHolder uiState = new MainScreenStateHolder();
     private final CaptureCategoryStore.Listener categoryListener =
             snapshot -> uiState.setCategories(snapshot.categories, snapshot.activeCategoryId);
@@ -46,12 +41,6 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
     private boolean overlayPermissionRequested;
 
-    private volatile long screenshotStartNanos;
-    private volatile long scheduleStartNanos;
-    private volatile long bindStartNanos;
-    private volatile long userServiceConnectedNanos;
-    private volatile long screenshotCallStartNanos;
-    private volatile long screenshotReturnNanos;
 
     private final Handler mainHandler =
             new Handler(Looper.getMainLooper());
@@ -67,15 +56,11 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
 
     private ScreenshotUserServiceManager userServiceManager;
     private String activeCaptureId;
-    private long activeCaptureCreatedAtMillis;
-    private int activeCompressionLevel = 1;
-    private boolean activeReportSaved;
 
     private final ScreenshotUserServiceManager.Listener userServiceListener =
             new ScreenshotUserServiceManager.Listener() {
                 @Override
                 public void onUserServiceConnected(IScreenshotUserService service) {
-                    userServiceConnectedNanos = userServiceManager.getLastConnectedNanos();
                     refreshDiagnosticLoggingSetting(service);
                     logDiagnosticEvent(null, "APP_USER_SERVICE_CONNECTED",
                             "Shared Shizuku UserService connection is ready.");
@@ -415,10 +400,6 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
                     "Main Activity", 0, 0L, category, compressionLevel, SystemClock.elapsedRealtimeNanos());
             ScreenshotCaptureCoordinator.get(this).capture(request, outcome -> {
                 activeCaptureId = outcome.captureId;
-                activeCaptureCreatedAtMillis = outcome.createdAtMillis;
-                activeCaptureCategoryId = outcome.categoryId;
-                activeCaptureCategoryName = outcome.categoryName;
-                activeCaptureCategoryPath = outcome.categoryPath;
                 if (outcome.isSuccess()) {
                     setCaptureMessage("Screenshot saved successfully.");
                     String addedSuffix = reportValue(outcome.resultText, "FILENAME_SUFFIX");
@@ -799,16 +780,6 @@ public class MainActivity extends AppCompatActivity implements MainScreenActions
         return null;
     }
 
-    private static String formatMilliseconds(long nanos) {
-        if (nanos < 0) {
-            return "N/A";
-        }
-        return String.format(
-                Locale.US,
-                "%.3f",
-                nanos / 1_000_000.0
-        );
-    }
 
     @Override
     protected void onDestroy() {
